@@ -5,7 +5,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <SpaRoot>ClientApp\</SpaRoot>
-    <DefaultItemExcludes>$(DefaultItemExcludes);$(SpaRoot)node_modules\**;tests\**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);$(SpaRoot)node_modules\**;tests\**;tools\**</DefaultItemExcludes>
     <TypeScriptCompileBlocked>true</TypeScriptCompileBlocked>
   </PropertyGroup>
 
@@ -88,6 +88,7 @@
     <None Include="ClientApp\src\ux\images\figma-privacy.svg" />
     <None Include="ClientApp\src\ux\images\figma-signout.svg" />
     <None Include="tests\ActiveRolesDashboard.Tests\ActiveRolesDashboard.Tests.csproj" />
+    <None Include="tools\ActiveRolesAssessmentTool\ActiveRolesAssessmentTool.csproj" />
   </ItemGroup>
 
   <ItemGroup>

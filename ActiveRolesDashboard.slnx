@@ -3,4 +3,7 @@
     <Project Path="tests/ActiveRolesDashboard.Tests/ActiveRolesDashboard.Tests.csproj" />
   </Folder>
   <Project Path="ActiveRolesDashboard.csproj" />
+  <Project Path="tools/ActiveRolesAssessmentTool.Tests/ActiveRolesAssessmentTool.Tests.csproj">
+    <Build Solution="Debug|*" Project="false" />
+  </Project>
 </Solution>

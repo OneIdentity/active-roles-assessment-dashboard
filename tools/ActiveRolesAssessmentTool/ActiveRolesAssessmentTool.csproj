@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+	<OutputType>WinExe</OutputType>
+	<TargetFramework>net9.0-windows</TargetFramework>
+	<UseWindowsForms>true</UseWindowsForms>
+	<Nullable>enable</Nullable>
+	<ImplicitUsings>enable</ImplicitUsings>
+	<RootNamespace>ActiveRolesAssessmentTool</RootNamespace>
+	<AssemblyName>ActiveRolesAssessmentTool</AssemblyName>
+	<RuntimeIdentifier>win-x64</RuntimeIdentifier>
+	<SelfContained>true</SelfContained>
+	<PublishSingleFile>true</PublishSingleFile>
+	<IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+	<SharedRoot>..\..\</SharedRoot>
+  </PropertyGroup>
+
+  <ItemGroup>
+	<PackageReference Include="Azure.Identity" Version="1.21.0" />
+	<PackageReference Include="System.DirectoryServices.Protocols" Version="9.0.0" />
+	<PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.3" />
+	<PackageReference Include="Microsoft.Extensions.Options" Version="10.0.3" />
+	<PackageReference Include="Microsoft.Extensions.Localization.Abstractions" Version="10.0.3" />
+  </ItemGroup>
+
+  <!-- Shared dashboard source compiled into the tool unchanged. -->
+  <ItemGroup>
+	<Compile Include="$(SharedRoot)Models\Definitions\**\*.cs" Link="Shared\Models\Definitions\%(RecursiveDir)%(Filename)%(Extension)" />
+	<Compile Include="$(SharedRoot)Services\Definitions\**\*.cs" Link="Shared\Services\Definitions\%(RecursiveDir)%(Filename)%(Extension)" />
+	<Compile Include="$(SharedRoot)Models\AssessmentModels.cs" Link="Shared\Models\AssessmentModels.cs" />
+	<Compile Include="$(SharedRoot)Models\DashboardModels.cs" Link="Shared\Models\DashboardModels.cs" />
+	<Compile Include="$(SharedRoot)Models\KpiThresholdModels.cs" Link="Shared\Models\KpiThresholdModels.cs" />
+	<Compile Include="$(SharedRoot)Models\KpiExclusionModels.cs" Link="Shared\Models\KpiExclusionModels.cs" />
+	<Compile Include="$(SharedRoot)Services\KpiExclusionService.cs" Link="Shared\Services\KpiExclusionService.cs" />
+	<Compile Include="$(SharedRoot)Services\KpiThresholdService.cs" Link="Shared\Services\KpiThresholdService.cs" />
+	<Compile Include="$(SharedRoot)Models\MitreModels.cs" Link="Shared\Models\MitreModels.cs" />	<Compile Include="$(SharedRoot)Models\SnapshotModels.cs" Link="Shared\Models\SnapshotModels.cs" />
+	<Compile Include="$(SharedRoot)Services\KpiLocalizer.cs" Link="Shared\Services\KpiLocalizer.cs" />
+	<Compile Include="$(SharedRoot)Services\AssessmentLocalizer.cs" Link="Shared\Services\AssessmentLocalizer.cs" />
+	<Compile Include="$(SharedRoot)Models\Reporting\ReportModel.cs" Link="Shared\Models\Reporting\ReportModel.cs" />
+	<Compile Include="$(SharedRoot)Models\AssessmentUpdates\AssessmentUpdatePack.cs" Link="Shared\Models\AssessmentUpdates\AssessmentUpdatePack.cs" />
+	<Compile Include="$(SharedRoot)Services\AssessmentService.cs" Link="Shared\Services\AssessmentService.cs" />
+	<Compile Include="$(SharedRoot)Services\AssessmentRuleProvider.cs" Link="Shared\Services\AssessmentRuleProvider.cs" />
+	<Compile Include="$(SharedRoot)Services\AssessmentUpdateStore.cs" Link="Shared\Services\AssessmentUpdateStore.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+	<Using Include="Microsoft.Extensions.Logging" />
+	<Using Include="Microsoft.AspNetCore.Hosting" />
+  </ItemGroup>
+
+  <ItemGroup>
+	<EmbeddedResource Include="$(SharedRoot)Definitions\ActiveDirectory.definitions.json" LogicalName="ActiveRolesDashboard.Definitions.ActiveDirectory.definitions.json" />
+	<EmbeddedResource Include="$(SharedRoot)Definitions\EntraId.definitions.json" LogicalName="ActiveRolesDashboard.Definitions.EntraId.definitions.json" />
+	<EmbeddedResource Include="$(SharedRoot)Definitions\Exchange.definitions.json" LogicalName="ActiveRolesDashboard.Definitions.Exchange.definitions.json" />
+	<EmbeddedResource Include="$(SharedRoot)Definitions\Main.definitions.json" LogicalName="ActiveRolesDashboard.Definitions.Main.definitions.json" />
+  </ItemGroup>
+
+</Project>
+
