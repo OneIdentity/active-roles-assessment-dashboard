@@ -226,4 +226,6 @@
   <data name="Kpi_EntraCircularGroupNesting" xml:space="preserve"><value>Annidamento circolare di gruppi</value></data>
   <data name="Kpi_EntraDeepGroupNesting" xml:space="preserve"><value>Annidamento profondo di gruppi</value></data>
   <data name="Kpi_EntraMultiPathGroupMemberships" xml:space="preserve"><value>Appartenenze a percorsi multipli</value></data>
+  <data name="Kpi_DynamicGroupsNoRules" xml:space="preserve"><value>Gruppi dinamici senza regole</value></data>
+  <data name="Kpi_ManagedUnitsNoRules" xml:space="preserve"><value>Unità gestite senza regole</value></data>
 </root>

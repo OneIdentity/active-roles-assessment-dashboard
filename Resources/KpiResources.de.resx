@@ -226,4 +226,6 @@
   <data name="Kpi_EntraCircularGroupNesting" xml:space="preserve"><value>Zirkuläre Gruppenverschachtelung</value></data>
   <data name="Kpi_EntraDeepGroupNesting" xml:space="preserve"><value>Tiefe Gruppenverschachtelung</value></data>
   <data name="Kpi_EntraMultiPathGroupMemberships" xml:space="preserve"><value>Mehrfachpfad-Mitgliedschaften</value></data>
+  <data name="Kpi_DynamicGroupsNoRules" xml:space="preserve"><value>Dynamische Gruppen ohne Regeln</value></data>
+  <data name="Kpi_ManagedUnitsNoRules" xml:space="preserve"><value>Verwaltete Einheiten ohne Regeln</value></data>
 </root>

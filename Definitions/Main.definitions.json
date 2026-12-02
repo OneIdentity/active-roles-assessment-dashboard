@@ -59,7 +59,19 @@
         "member",
         "mail",
         "edsvaGFIsGroupFamily",
-        "edsaDomainNetbiosName"
+        "edsaDomainNetbiosName",
+        "edsaDGConditionsList",
+        "edsvaCGIsControlledGroup"
+      ],
+      "enrichments": [
+        {
+          "name": "membershipRules",
+          "optional": true,
+          "args": {
+            "attribute": "edsaDGConditionsList",
+            "allowIdu": "false"
+          }
+        }
       ]
     },
     {

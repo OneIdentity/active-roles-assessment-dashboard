@@ -31,6 +31,7 @@
   "kpi:Domains": "0",
   "kpi:DynamicGroups": "0",
   "kpi:DynamicGroupsBrokenRules": "0",
+  "kpi:DynamicGroupsNoRules": "0",
   "kpi:EmptyAccessTemplates": "0",
   "kpi:EmptyGroups": "2",
   "kpi:EnabledComputers": "1",
@@ -99,6 +100,7 @@
   "kpi:ManagedObjects": "0",
   "kpi:ManagedUnits": "0",
   "kpi:ManagedUnitsBrokenRules": "0",
+  "kpi:ManagedUnitsNoRules": "0",
   "kpi:MultiPathGroupMemberships": "0",
   "kpi:MustChangePassword": "0",
   "kpi:NeverLoggedIn": "5",
@@ -209,6 +211,7 @@
   "rows:Domains": [],
   "rows:DynamicGroups": [],
   "rows:DynamicGroupsBrokenRules": [],
+  "rows:DynamicGroupsNoRules": [],
   "rows:EmptyAccessTemplates": [],
   "rows:EmptyGroups": [
     "Domain Admins||CN=Domain Admins,CN=Users,DC=test,DC=local",
@@ -298,6 +301,7 @@
   ],
   "rows:ManagedUnits": [],
   "rows:ManagedUnitsBrokenRules": [],
+  "rows:ManagedUnitsNoRules": [],
   "rows:MultiPathGroupMemberships": [],
   "rows:MustChangePassword": [],
   "rows:NeverLoggedIn": [

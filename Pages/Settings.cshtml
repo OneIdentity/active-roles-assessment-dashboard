@@ -298,12 +298,28 @@
                         <input type="hidden" name="KpiSettings.DynamicGroupsBrokenRulesEnabled" value="false" />
                     </div>
                     <div class="toggle-row">
+                        <span class="toggle-label">Dynamic Groups With No Rules</span>
+                        <label class="toggle-switch">
+                            <input type="checkbox" name="KpiSettings.DynamicGroupsNoRulesEnabled" value="true" @(Model.KpiSettings.DynamicGroupsNoRulesEnabled ? "checked" : "") />
+                            <span class="toggle-slider"></span>
+                        </label>
+                        <input type="hidden" name="KpiSettings.DynamicGroupsNoRulesEnabled" value="false" />
+                    </div>
+                    <div class="toggle-row">
                         <span class="toggle-label">Managed Units With Broken Rules</span>
                         <label class="toggle-switch">
                             <input type="checkbox" name="KpiSettings.ManagedUnitsBrokenRulesEnabled" value="true" @(Model.KpiSettings.ManagedUnitsBrokenRulesEnabled ? "checked" : "") />
                             <span class="toggle-slider"></span>
                         </label>
                         <input type="hidden" name="KpiSettings.ManagedUnitsBrokenRulesEnabled" value="false" />
+                    </div>
+                    <div class="toggle-row">
+                        <span class="toggle-label">Managed Units With No Rules</span>
+                        <label class="toggle-switch">
+                            <input type="checkbox" name="KpiSettings.ManagedUnitsNoRulesEnabled" value="true" @(Model.KpiSettings.ManagedUnitsNoRulesEnabled ? "checked" : "") />
+                            <span class="toggle-slider"></span>
+                        </label>
+                        <input type="hidden" name="KpiSettings.ManagedUnitsNoRulesEnabled" value="false" />
                     </div>
                     <div class="toggle-row">
                         <span class="toggle-label">Script Modules</span>

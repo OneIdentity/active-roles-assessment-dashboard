@@ -230,8 +230,8 @@ public class ActiveRolesService
             || settings.IsKpiEnabled("ADGroupsCategory", "CircularGroupNesting")
             || settings.IsKpiEnabled("ADGroupsCategory", "DeepGroupNesting")
             || settings.IsKpiEnabled("ADGroupsCategory", "MultiPathGroupMemberships")
-            || settings.IsKpiEnabled("ARConfiguration", "GroupFamilies")
-            || settings.IsKpiEnabled("ARConfiguration", "DynamicGroups");
+            || settings.IsKpiEnabled("ARAutomation", "GroupFamilies")
+            || settings.IsKpiEnabled("ARAutomation", "DynamicGroups");
 
         if (needsADGroups)
         {
@@ -724,7 +724,7 @@ public class ActiveRolesService
             // dominant cost of this query, and fails (HTTP 400) on large directories. We compute
             // indirect (transitive) membership locally below ï¿½ once per collection ï¿½ reproducing
             // edsaMemberIndirect's semantics (validated against a live AR directory).
-            var attributes = "name,distinguishedName,groupType,edsaIsDynamicGroup,member,mail,edsvaGFIsGroupFamily,edsaDomainNetbiosName";
+            var attributes = "name,distinguishedName,groupType,edsaIsDynamicGroup,member,mail,edsvaGFIsGroupFamily,edsaDomainNetbiosName,edsaDGConditionsList,edsvaCGIsControlledGroup";
             _logger.LogInformation("GetADGroupsAsync: querying base '{BaseDn}' with filter '{Filter}'", baseDn, filter);
             var items = await SearchObjectsAsync(token, baseDn, filter, "sub", attributes);
             result.Items = items;
@@ -1797,61 +1797,82 @@ public class ActiveRolesService
     private static readonly System.Text.RegularExpressions.Regex GuidTokenRegex =
         new(@"[{]?[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}[}]?", System.Text.RegularExpressions.RegexOptions.Compiled);
 
-    // Dynamic Groups whose membership condition references a GUID that no longer resolves.
-    // Mirrors the assessment script's Find_Broken_Dynamic_Group_Membership_Rules check.
+    // Dynamic Groups (cached AD groups flagged edsaIsDynamicGroup) whose membership rules are broken.
     public async Task<BrokenRuleSummary> GetDynamicGroupsBrokenRulesAsync(string token)
     {
-        return await GetBrokenRulesAsync(token, KpiInfo.DynamicGroupsBrokenRules.Searches[0], "edsaDGConditionsList");
+        return await GetBrokenRulesAsync(token, KpiInfo.DynamicGroupsBrokenRules.Searches[0], "edsaDGConditionsList", allowIdu: false);
     }
 
-    // Managed Units whose membership condition references a GUID that no longer resolves.
-    // Mirrors the assessment script's ManagedUnitsWithBrokenRules check.
+    // Managed Units whose membership rules are broken.
     public async Task<BrokenRuleSummary> GetManagedUnitsBrokenRulesAsync(string token)
     {
-        return await GetBrokenRulesAsync(token, KpiInfo.ManagedUnitsBrokenRules.Searches[0], "edsaMUConditionsList");
+        return await GetBrokenRulesAsync(token, KpiInfo.ManagedUnitsBrokenRules.Searches[0], "edsaMUConditionsList", allowIdu: true);
     }
 
-    private async Task<BrokenRuleSummary> GetBrokenRulesAsync(string token, KpiSearchDefinition search, string conditionsAttribute)
+    private async Task<BrokenRuleSummary> GetBrokenRulesAsync(string token, KpiSearchDefinition search, string conditionsAttribute, bool allowIdu)
     {
         var result = new BrokenRuleSummary();
         try
         {
             var items = await ExecuteKpiSearchAsync(token, search);
-            var guidCache = new Dictionary<string, bool>();
+            var classCache = new Dictionary<string, IReadOnlyList<string>?>(StringComparer.OrdinalIgnoreCase);
             var broken = new List<BrokenRuleInfo>();
 
             foreach (var i in items)
             {
-                var conditions = GetAttr(i, conditionsAttribute);
-                if (string.IsNullOrWhiteSpace(conditions)) continue;
+                var conditions = GetAttrValues(i, conditionsAttribute).ToList();
+                if (conditions.All(string.IsNullOrWhiteSpace)) continue;
 
-                var hasBroken = false;
-                foreach (System.Text.RegularExpressions.Match m in GuidTokenRegex.Matches(conditions))
+                var parsed = Definitions.MembershipRuleValidator.Parse(conditions, allowIdu);
+                var problems = new List<string>(parsed.Problems);
+                foreach (var rule in parsed.Rules)
                 {
-                    var normalized = NormalizeGuid(m.Value);
-                    if (string.IsNullOrEmpty(normalized)) continue;
-
-                    if (!guidCache.TryGetValue(normalized, out var exists))
-                    {
-                        exists = await GuidExistsAsync(token, normalized);
-                        guidCache[normalized] = exists;
-                    }
-
-                    if (!exists) { hasBroken = true; break; }
+                    if (rule.Guid is null) continue;
+                    if (!classCache.TryGetValue(rule.Guid, out var classes))
+                        classCache[rule.Guid] = classes = await GetObjectClassesAsync(token, rule.Guid);
+                    if (classes is null)
+                        problems.Add($"Rule {rule.Index} ({rule.Type}): object {rule.Guid} does not exist");
+                    else if (Definitions.MembershipRuleValidator.GroupTargetTypes.Contains(rule.Type) && classes.Count > 0
+                             && !classes.Contains("group", StringComparer.OrdinalIgnoreCase))
+                        problems.Add($"Rule {rule.Index} ({rule.Type}): object {rule.Guid} is not a group");
                 }
 
-                if (hasBroken)
+                if (problems.Count > 0)
                 {
                     broken.Add(new BrokenRuleInfo
                     {
                         Name = GetAttr(i, "name"),
-                        Dn = GetAttr(i, "distinguishedName")
+                        Dn = GetAttr(i, "distinguishedName"),
+                        Problems = string.Join("; ", problems)
                     });
                 }
             }
 
             result.TotalCount = broken.Count;
             result.Items = broken;
+        }
+        catch (Exception ex) { result.Error = $"No data ({ex.GetType().Name}: {ex.Message})"; }
+        return result;
+    }
+
+    // Dynamic Groups / Managed Units with no membership rules at all.
+    public Task<BrokenRuleSummary> GetDynamicGroupsNoRulesAsync(string token) =>
+        GetNoRulesAsync(token, KpiInfo.DynamicGroupsNoRules.Searches[0], "edsaDGConditionsList");
+
+    public Task<BrokenRuleSummary> GetManagedUnitsNoRulesAsync(string token) =>
+        GetNoRulesAsync(token, KpiInfo.ManagedUnitsNoRules.Searches[0], "edsaMUConditionsList");
+
+    private async Task<BrokenRuleSummary> GetNoRulesAsync(string token, KpiSearchDefinition search, string conditionsAttribute)
+    {
+        var result = new BrokenRuleSummary();
+        try
+        {
+            var items = await ExecuteKpiSearchAsync(token, search);
+            result.Items = items
+                .Where(i => GetAttrValues(i, conditionsAttribute).All(string.IsNullOrWhiteSpace))
+                .Select(i => new BrokenRuleInfo { Name = GetAttr(i, "name"), Dn = GetAttr(i, "distinguishedName") })
+                .ToList();
+            result.TotalCount = result.Items.Count;
         }
         catch (Exception ex) { result.Error = $"No data ({ex.GetType().Name}: {ex.Message})"; }
         return result;
@@ -1873,6 +1894,25 @@ public class ActiveRolesService
         }
         catch { }
         return false;
+    }
+
+    // Returns the objectClass values of the object, or null when the GUID does not resolve.
+    private async Task<IReadOnlyList<string>?> GetObjectClassesAsync(string token, string guid)
+    {
+        try
+        {
+            var doc = await GetObjectDetailsAsync(token, guid, "name,objectClass");
+            if (doc != null)
+            {
+                using (doc)
+                {
+                    if (!string.IsNullOrEmpty(GetAttr(doc.RootElement, "name")))
+                        return GetAttrValues(doc.RootElement, "objectClass").ToList();
+                }
+            }
+        }
+        catch { }
+        return null;
     }
 
     /// <summary>Resolves a trustee SID (S-1-... or base64) to a display name; returns the SID when unresolvable.</summary>
@@ -3466,6 +3506,7 @@ public class ActiveRolesService
     private sealed class DirectoryLookup(ActiveRolesService service, string token) : Definitions.IDirectoryLookup
     {
         public Task<bool> GuidExistsAsync(string guid) => service.GuidExistsAsync(token, guid);
+        public Task<IReadOnlyList<string>?> GetObjectClassesAsync(string guid) => service.GetObjectClassesAsync(token, guid);
         public Task<string> ResolveSidAsync(string sid) => service.ResolveSidToNameAsync(token, sid);
         public Task<bool> IsUserSidAsync(string sid) => service.IsUserTrusteeAsync(token, sid);
         public Task<bool> IsRootScopeAsync(string guid) => service.IsRootScopeAsync(token, guid);

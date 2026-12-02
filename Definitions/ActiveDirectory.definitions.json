@@ -211,6 +211,14 @@
             {
               "kpiId": "UniversalGroups",
               "color": "slate"
+            },
+            {
+              "kpiId": "GroupFamilies",
+              "color": "orange"
+            },
+            {
+              "kpiId": "DynamicGroups",
+              "color": "red"
             }
           ],
           "fallbackText": "Groups by Type"
@@ -2108,7 +2116,7 @@
       "dataSource": "ActiveDirectory",
       "sourceDatasetId": "ADGroups",
       "evaluation": {
-        "filter": "edsvaGFIsGroupFamily != 'TRUE' && groupType >= 0"
+        "filter": "groupType >= 0"
       },
       "display": {
         "color": "blue",
@@ -2147,7 +2155,7 @@
       "dataSource": "ActiveDirectory",
       "sourceDatasetId": "ADGroups",
       "evaluation": {
-        "filter": "edsvaGFIsGroupFamily != 'TRUE' && hasFlag(groupType, 0x4)"
+        "filter": "hasFlag(groupType, 0x4)"
       },
       "display": {
         "color": "blue",
@@ -2187,7 +2195,7 @@
       "dataSource": "ActiveDirectory",
       "sourceDatasetId": "ADGroups",
       "evaluation": {
-        "filter": "edsvaGFIsGroupFamily != 'TRUE' && hasFlag(groupType, 0x2)"
+        "filter": "hasFlag(groupType, 0x2)"
       },
       "display": {
         "color": "blue",
@@ -2227,7 +2235,7 @@
       "dataSource": "ActiveDirectory",
       "sourceDatasetId": "ADGroups",
       "evaluation": {
-        "filter": "edsvaGFIsGroupFamily != 'TRUE' && groupType < 0 && !isEmpty(mail)"
+        "filter": "groupType < 0 && !isEmpty(mail)"
       },
       "display": {
         "color": "blue",
@@ -2267,7 +2275,7 @@
       "dataSource": "ActiveDirectory",
       "sourceDatasetId": "ADGroups",
       "evaluation": {
-        "filter": "edsvaGFIsGroupFamily != 'TRUE' && groupType < 0"
+        "filter": "groupType < 0"
       },
       "display": {
         "color": "blue",
@@ -2307,7 +2315,7 @@
       "dataSource": "ActiveDirectory",
       "sourceDatasetId": "ADGroups",
       "evaluation": {
-        "filter": "edsvaGFIsGroupFamily != 'TRUE' && hasFlag(groupType, 0x8)"
+        "filter": "hasFlag(groupType, 0x8)"
       },
       "display": {
         "color": "blue",

@@ -623,11 +623,13 @@ public class ChartInfo
             new() { KpiKey = "GlobalGroups", CssColor = "green" },
             new() { KpiKey = "MailEnabledSecurityGroups", CssColor = "amber" },
             new() { KpiKey = "SecurityGroups", CssColor = "purple" },
-            new() { KpiKey = "UniversalGroups", CssColor = "slate" }
+            new() { KpiKey = "UniversalGroups", CssColor = "slate" },
+            new() { KpiKey = "GroupFamilies", CssColor = "orange" },
+            new() { KpiKey = "DynamicGroups", CssColor = "red" }
         ]
     };
 
-    // AD Groups category: group hygiene issues can overlap per group (not a partition),
+    // AD Groups category: group hygiene
     // so this is a column-only chart with the toggle disabled.
     public static readonly ChartInfo GroupHygiene = new()
     {
@@ -678,7 +680,8 @@ public class ChartInfo
             new() { KpiKey = "PolicyObjectsNoRules", CssColor = "orange" },
             new() { KpiKey = "UnlinkedPolicyObjects", CssColor = "amber" },
             new() { KpiKey = "OrphanPolicyObjectLinks", CssColor = "red" },
-            new() { KpiKey = "DynamicGroupsBrokenRules", CssColor = "purple" }
+            new() { KpiKey = "DynamicGroupsBrokenRules", CssColor = "purple" },
+            new() { KpiKey = "DynamicGroupsNoRules", CssColor = "orange" }
         ]
     };
 
@@ -1422,7 +1425,7 @@ public class RoleGroupsConfig
 /// </summary>
 public class DefaultFiltersConfig
 {
-    public string NoGroupOwner { get; set; } = "(&(objectClass=group)(!(managedBy=*))(!(edsvaSecondaryOwners=*)))";
+    public string NoGroupOwner { get; set; } = "(&(objectClass=group)(!(managedBy=*))(!(edsvaSecondaryOwners=*))(!(edsvaCGIsControlledGroup=TRUE)))";
     public string NoManagerUser { get; set; } = "(&(objectClass=user)(objectCategory=person)(!(manager=*)))";
     public string NoManagerServiceAccount { get; set; } = "(&(objectClass=user)(objectCategory=person)(servicePrincipalName=*)(!(manager=*)))";
     public string ServiceAccounts { get; set; } = "(&(objectClass=user)(objectCategory=person)(servicePrincipalName=*))";
@@ -1631,7 +1634,7 @@ public class KpiInfo
 
     // Overview KPIs (use config-driven filters/attributes; SharedSearchKey enables reuse)
     public static readonly KpiInfo ADUserAccounts = new() { Key = "ADUserAccounts", DisplayName = "Total Users", CategoryKey = "Overview", DataSource = Definitions.DataSource.ActiveDirectory, CssColor = "blue", SortOrder = 0, HasDrilldown = false, Searches = [new() { BaseDn = "{DefaultADDN}", Filter = "{ConfigFilter:ADUserAccounts}", Attributes = "{ConfigAttributes:ADUserAccounts}", SharedSearchKey = "ADUserAccounts" }] };
-    public static readonly KpiInfo ADGroups = new() { Key = "ADGroups", DisplayName = "Total Groups", CategoryKey = "Overview", DataSource = Definitions.DataSource.ActiveDirectory, CssColor = "green", SortOrder = 1, HasDrilldown = false, Searches = [new() { BaseDn = "{DefaultADDN}", Filter = "{ConfigFilter:ADGroups}", Attributes = "name,distinguishedName,groupType,edsaIsDynamicGroup,member,mail,edsvaGFIsGroupFamily,edsaDomainNetbiosName", SharedSearchKey = "ADGroups" }] };
+    public static readonly KpiInfo ADGroups = new() { Key = "ADGroups", DisplayName = "Total Groups", CategoryKey = "Overview", DataSource = Definitions.DataSource.ActiveDirectory, CssColor = "green", SortOrder = 1, HasDrilldown = false, Searches = [new() { BaseDn = "{DefaultADDN}", Filter = "{ConfigFilter:ADGroups}", Attributes = "name,distinguishedName,groupType,edsaIsDynamicGroup,member,mail,edsvaGFIsGroupFamily,edsaDomainNetbiosName,edsaDGConditionsList,edsvaCGIsControlledGroup", SharedSearchKey = "ADGroups" }] };
     public static readonly KpiInfo Computers = new() { Key = "Computers", DisplayName = "Total Computers", CategoryKey = "Overview", DataSource = Definitions.DataSource.ActiveDirectory, CssColor = "teal", SortOrder = 2, HasDrilldown = false, Searches = [new() { BaseDn = "{DefaultADDN}", Filter = "(objectClass=computer)", Attributes = "name,distinguishedName,userAccountControl,edsaDomainNetbiosName,operatingSystem,operatingSystemVersion,msDS-SiteName,pwdLastSet,lastLogonTimestamp" }] };
     // Main Overview mailbox total. Carries no Searches of its own: the value is sourced from the
     // already-computed Exchange ExchangeTotalMailboxes KPI (see GetKpiResult). Rendered on the main
@@ -1681,7 +1684,7 @@ public class KpiInfo
     public static readonly KpiInfo AccessTemplateLinks = new() { Key = "AccessTemplateLinks", DisplayName = "Access Template Links", CategoryKey = "ARDelegation", DataSource = Definitions.DataSource.ActiveRoles, CssColor = "orange", SectionId = "atlinks", SortOrder = 103, HasDrilldown = true, Searches = [new() { BaseDn = "CN=AT Links,CN=Configuration", Filter = "(objectClass=edsACE)", Attributes = "name,distinguishedName,edsaTrusteeSID,edsaSecObjectGUID,edsaAccessTemplateGUID,edsaIsPredefined,edsaSystemObject" }] };
     public static readonly KpiInfo AccessTemplates = new() { Key = "AccessTemplates", DisplayName = "Access Templates", CategoryKey = "ARDelegation", DataSource = Definitions.DataSource.ActiveRoles, CssColor = "red", SectionId = "accesstemplates", SortOrder = 104, HasDrilldown = true, Searches = [new() { BaseDn = "CN=Access Templates,CN=Configuration", Filter = "(objectClass=edsAccessTemplate)", Attributes = "name,distinguishedName,edsvaParentCanonicalName,edsaIsPredefined,edsaSystemObject" }] };
     public static readonly KpiInfo DynamicGroups = new() { Key = "DynamicGroups", DisplayName = "Dynamic Groups", CategoryKey = "ARAutomation", DataSource = Definitions.DataSource.ActiveRoles, CssColor = "purple", SectionId = "dynamicgroups", SortOrder = 105, HasDrilldown = true, Searches = [new() { BaseDn = "CN=Configuration", Filter = "(objectClass=edsDynamicGroup)", Attributes = "name,distinguishedName,edsaDGConditionsList,edsvaDGControllingService" }] };
-    public static readonly KpiInfo GroupFamilies = new() { Key = "GroupFamilies", DisplayName = "Group Families", CategoryKey = "ARConfiguration", DataSource = Definitions.DataSource.ActiveRoles, CssColor = "purple", SectionId = "groupfamilies", SortOrder = 106, HasDrilldown = true };
+    public static readonly KpiInfo GroupFamilies = new() { Key = "GroupFamilies", DisplayName = "Group Families", CategoryKey = "ARAutomation", DataSource = Definitions.DataSource.ActiveRoles, CssColor = "purple", SectionId = "groupfamilies", SortOrder = 106, HasDrilldown = true };
     public static readonly KpiInfo ManagedUnits = new() { Key = "ManagedUnits", DisplayName = "Managed Units", CategoryKey = "ARConfiguration", DataSource = Definitions.DataSource.ActiveRoles, CssColor = "teal", SectionId = "managedunits", SortOrder = 107, HasDrilldown = true, Searches = [new() { BaseDn = "CN=Managed Units,CN=Configuration", Filter = "(objectClass=edsManagedUnit)", Attributes = "name,distinguishedName,edsaMUConditionsList" }] };
     public static readonly KpiInfo PolicyObjectLinks = new() { Key = "PolicyObjectLinks", DisplayName = "Policy Object Links", CategoryKey = "ARAutomation", DataSource = Definitions.DataSource.ActiveRoles, CssColor = "amber", SectionId = "polinks", SortOrder = 108, HasDrilldown = true, Searches = [new() { BaseDn = "CN=AP Links,CN=Configuration", Filter = "(objectClass=edsPolicyObjectLink)", Attributes = "name,distinguishedName" }] };
     public static readonly KpiInfo PolicyObjects = new() { Key = "PolicyObjects", DisplayName = "Policy Objects", CategoryKey = "ARAutomation", DataSource = Definitions.DataSource.ActiveRoles, CssColor = "slate", SectionId = "policies", SortOrder = 109, HasDrilldown = true, Searches = [new() { BaseDn = "CN=Policies,CN=Configuration", Filter = "(objectClass=edsPolicyObject)", Attributes = "name,distinguishedName,edsaAPEListXML,edsaIsPredefined,edsaSystemObject" }] };
@@ -1695,8 +1698,10 @@ public class KpiInfo
     public static readonly KpiInfo UserDelegationLinks = new() { Key = "UserDelegationLinks", DisplayName = "Delegated Directly to Users", CategoryKey = "ARDelegation", DataSource = Definitions.DataSource.ActiveRoles, CssColor = "amber", SectionId = "userdelegationlinks", SortOrder = 122, HasDrilldown = true, IsRiskKpi = true };
     public static readonly KpiInfo RootDelegationLinks = new() { Key = "RootDelegationLinks", DisplayName = "Delegated at Domain Root", CategoryKey = "ARDelegation", DataSource = Definitions.DataSource.ActiveRoles, CssColor = "orange", SectionId = "rootdelegationlinks", SortOrder = 123, HasDrilldown = true, IsRiskKpi = true };
     public static readonly KpiInfo OrphanPolicyObjectLinks = new() { Key = "OrphanPolicyObjectLinks", DisplayName = "Orphaned Policy Object Links", CategoryKey = "ARAutomation", DataSource = Definitions.DataSource.ActiveRoles, CssColor = "red", SectionId = "orphanpolicyobjectlinks", SortOrder = 121, HasDrilldown = true, IsRiskKpi = true, Searches = [new() { BaseDn = "CN=AP Links,CN=Configuration", Filter = "(objectClass=edsPolicyObjectLink)", Attributes = "name,distinguishedName,edsaAPOGUID,edsaSecObjectGUID" }] };
-    public static readonly KpiInfo DynamicGroupsBrokenRules = new() { Key = "DynamicGroupsBrokenRules", DisplayName = "Dynamic Groups With Broken Rules", CategoryKey = "ARAutomation", DataSource = Definitions.DataSource.ActiveRoles, CssColor = "red", SectionId = "dynamicgroupsbrokenrules", SortOrder = 122, HasDrilldown = true, IsRiskKpi = true, Searches = [new() { BaseDn = "CN=Configuration", Filter = "(objectClass=edsDynamicGroup)", Attributes = "name,distinguishedName,edsaDGConditionsList" }] };
+    public static readonly KpiInfo DynamicGroupsBrokenRules = new() { Key = "DynamicGroupsBrokenRules", DisplayName = "Dynamic Groups With Broken Rules", CategoryKey = "ARAutomation", DataSource = Definitions.DataSource.ActiveRoles, CssColor = "red", SectionId = "dynamicgroupsbrokenrules", SortOrder = 122, HasDrilldown = true, IsRiskKpi = true, Searches = [new() { BaseDn = "{DefaultADDN}", Filter = "(&(objectClass=group)(edsaIsDynamicGroup=TRUE))", Attributes = "name,distinguishedName,edsaDGConditionsList" }] };
+    public static readonly KpiInfo DynamicGroupsNoRules = new() { Key = "DynamicGroupsNoRules", DisplayName = "Dynamic Groups With No Rules", CategoryKey = "ARAutomation", DataSource = Definitions.DataSource.ActiveRoles, CssColor = "orange", SectionId = "dynamicgroupsnorules", SortOrder = 122, HasDrilldown = true, IsRiskKpi = true, Searches = [new() { BaseDn = "{DefaultADDN}", Filter = "(&(objectClass=group)(edsaIsDynamicGroup=TRUE))", Attributes = "name,distinguishedName,edsaDGConditionsList" }] };
     public static readonly KpiInfo ManagedUnitsBrokenRules = new() { Key = "ManagedUnitsBrokenRules", DisplayName = "Managed Units With Broken Rules", CategoryKey = "ARConfiguration", DataSource = Definitions.DataSource.ActiveRoles, CssColor = "red", SectionId = "managedunitsbrokenrules", SortOrder = 123, HasDrilldown = true, IsRiskKpi = true, Searches = [new() { BaseDn = "CN=Managed Units,CN=Configuration", Filter = "(objectClass=edsManagedUnit)", Attributes = "name,distinguishedName,edsaMUConditionsList" }] };
+    public static readonly KpiInfo ManagedUnitsNoRules = new() { Key = "ManagedUnitsNoRules", DisplayName = "Managed Units With No Rules", CategoryKey = "ARConfiguration", DataSource = Definitions.DataSource.ActiveRoles, CssColor = "orange", SectionId = "managedunitsnorules", SortOrder = 123, HasDrilldown = true, IsRiskKpi = true, Searches = [new() { BaseDn = "CN=Managed Units,CN=Configuration", Filter = "(objectClass=edsManagedUnit)", Attributes = "name,distinguishedName,edsaMUConditionsList" }] };
     public static readonly KpiInfo ScriptModules = new() { Key = "ScriptModules", DisplayName = "Script Modules", CategoryKey = "ARConfiguration", DataSource = Definitions.DataSource.ActiveRoles, CssColor = "teal", SectionId = "scriptmodules", SortOrder = 124, HasDrilldown = true, Searches = [new() { BaseDn = "CN=Script Modules,CN=Configuration", Filter = "(objectClass=edsScriptModule)", Attributes = "name,distinguishedName,edsaScriptLanguage,edsaScriptType,edsaSystemObject,edsaIsPredefined" }] };
     // Inventory of Entra/Azure tenants managed by Active Roles. The Azure configuration base DN
     // is resolved at runtime from configuration (DefaultAzureConfigurationDN), so the search is
@@ -1849,7 +1854,7 @@ public class KpiInfo
         EntraOverviewUsers, EntraOverviewGroups,
         EntraEnabledUsers, EntraDisabledUsers, EntraNoManagerUser, EntraGuestUsers, EntraInternalUsers, EntraExternalUsers, EntraHybridUsers, EntraCloudOnlyUsers, EntraManagedUsers,
         EntraDistributionGroups, EntraDynamicDistributionGroups, EntraMicrosoft365Groups, EntraSecurityGroups, EntraEmptyGroups, EntraNoGroupOwner, EntraGuestContainingGroups, EntraPublicGroups, EntraOnPremSyncedGroups, EntraSingleOwnerGroups, EntraLargeGroups, EntraCircularGroupNesting, EntraDeepGroupNesting, EntraMultiPathGroupMemberships,
-        ActiveRolesAdmins, Servers, Domains, AccessTemplateLinks, AccessTemplates, DynamicGroups, GroupFamilies, ManagedUnits, PolicyObjectLinks, PolicyObjects, VirtualAttributes, Workflows, ConfigDatabases, HistoryDatabases, ScheduledTasks, EmptyAccessTemplates, PolicyObjectsNoRules, UnlinkedAccessTemplates, DenyAccessTemplates, UnlinkedPolicyObjects, OrphanAccessTemplateLinks, BroadDelegationLinks, UserDelegationLinks, RootDelegationLinks, OrphanPolicyObjectLinks, DynamicGroupsBrokenRules, ManagedUnitsBrokenRules, ScriptModules, EntraManagedTenants,
+        ActiveRolesAdmins, Servers, Domains, AccessTemplateLinks, AccessTemplates, DynamicGroups, GroupFamilies, ManagedUnits, PolicyObjectLinks, PolicyObjects, VirtualAttributes, Workflows, ConfigDatabases, HistoryDatabases, ScheduledTasks, EmptyAccessTemplates, PolicyObjectsNoRules, UnlinkedAccessTemplates, DenyAccessTemplates, UnlinkedPolicyObjects, OrphanAccessTemplateLinks, BroadDelegationLinks, UserDelegationLinks, RootDelegationLinks, OrphanPolicyObjectLinks, DynamicGroupsBrokenRules, DynamicGroupsNoRules, ManagedUnitsBrokenRules, ManagedUnitsNoRules, ScriptModules, EntraManagedTenants,
         NoGroupOwner, NoManagerUser, NoManagerServiceAccount, UserAccountLockedOut, EmptyGroups, NeverLoggedIn, ExpiredUsers, ReversibleEncryption,
         AccountOperators, Administrators, BackupOperators, DomainAdmins, ServerOperators, EnterpriseAdmins, SchemaAdmins,
         EnabledUsers, DisabledUsers, ExpiringUsers, PasswordNeverExpires,
@@ -1955,9 +1960,9 @@ public class SupportedLanguage
     public static readonly IReadOnlyList<SupportedLanguage> All = new List<SupportedLanguage>
     {
         new() { Code = "en", DisplayName = "English", FlagImage = "img/flags/en.svg" },
-        new() { Code = "fr", DisplayName = "Français", FlagImage = "img/flags/fr.svg" },
+        new() { Code = "fr", DisplayName = "Fran�ais", FlagImage = "img/flags/fr.svg" },
         new() { Code = "it", DisplayName = "Italiano", FlagImage = "img/flags/it.svg" },
-        new() { Code = "es", DisplayName = "Español", FlagImage = "img/flags/es.svg" },
+        new() { Code = "es", DisplayName = "Espa�ol", FlagImage = "img/flags/es.svg" },
         new() { Code = "de", DisplayName = "Deutsch", FlagImage = "img/flags/de.svg" },
         new() { Code = "hu", DisplayName = "Magyar", FlagImage = "img/flags/hu.svg" }
     };
@@ -2001,7 +2006,9 @@ public class KpiSettings
     public bool RootDelegationLinksEnabled { get; set; } = true;
     public bool OrphanPolicyObjectLinksEnabled { get; set; } = true;
     public bool DynamicGroupsBrokenRulesEnabled { get; set; } = true;
+    public bool DynamicGroupsNoRulesEnabled { get; set; } = true;
     public bool ManagedUnitsBrokenRulesEnabled { get; set; } = true;
+    public bool ManagedUnitsNoRulesEnabled { get; set; } = true;
     public bool ScriptModulesEnabled { get; set; } = true;
     public bool EntraManagedTenantsEnabled { get; set; } = true;
     public bool ManagedObjectsEnabled { get; set; } = true;
@@ -2187,7 +2194,9 @@ public class KpiSettings
             "RootDelegationLinks" => RootDelegationLinksEnabled && AccessTemplateLinksEnabled,
             "OrphanPolicyObjectLinks" => OrphanPolicyObjectLinksEnabled,
             "DynamicGroupsBrokenRules" => DynamicGroupsBrokenRulesEnabled,
+            "DynamicGroupsNoRules" => DynamicGroupsNoRulesEnabled,
             "ManagedUnitsBrokenRules" => ManagedUnitsBrokenRulesEnabled,
+            "ManagedUnitsNoRules" => ManagedUnitsNoRulesEnabled,
             "ScriptModules" => ScriptModulesEnabled,
             "EntraManagedTenants" => EntraManagedTenantsEnabled,
             "ManagedObjects" => ManagedObjectsEnabled,
@@ -3682,6 +3691,7 @@ public class BrokenRuleInfo
 {
     public string Name { get; set; } = string.Empty;
     public string Dn { get; set; } = string.Empty;
+    public string Problems { get; set; } = string.Empty;
 }
 
 public class ScriptModuleSummary

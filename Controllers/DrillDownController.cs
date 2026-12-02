@@ -212,6 +212,24 @@ public class DrillDownController : ControllerBase
         return Ok(result);
     }
 
+    [HttpGet("dynamicgroupsnorules")]
+    public async Task<IActionResult> GetDynamicGroupsNoRules()
+    {
+        var token = GetToken();
+        if (string.IsNullOrEmpty(token)) return Unauthorized();
+        var result = await _arService.GetDynamicGroupsNoRulesAsync(token);
+        return Ok(result);
+    }
+
+    [HttpGet("managedunitsnorules")]
+    public async Task<IActionResult> GetManagedUnitsNoRules()
+    {
+        var token = GetToken();
+        if (string.IsNullOrEmpty(token)) return Unauthorized();
+        var result = await _arService.GetManagedUnitsNoRulesAsync(token);
+        return Ok(result);
+    }
+
     [HttpGet("scriptmodules")]
     public async Task<IActionResult> GetScriptModules()
     {

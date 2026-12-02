@@ -13,6 +13,10 @@ public interface IDirectoryLookup
     /// <summary>True when an object with the GUID resolves.</summary>
     Task<bool> GuidExistsAsync(string guid);
 
+    /// <summary>objectClass values of the object with the GUID; null when it does not resolve.</summary>
+    async Task<IReadOnlyList<string>?> GetObjectClassesAsync(string guid) =>
+        await GuidExistsAsync(guid) ? [] : null;
+
     /// <summary>Display name of a SID (base64 or string form); empty when unresolved.</summary>
     Task<string> ResolveSidAsync(string sid);
 
@@ -49,9 +53,11 @@ public static class DatasetEnricher
         foreach (var enrichment in dataset.Enrichments)
         {
             var step = Create(enrichment, lookup);
+            var applies = AppliesTo(enrichment);
             var result = new List<JsonElement>(items.Count);
             foreach (var item in items)
             {
+                if (!applies(item)) { result.Add(item); continue; }
                 var node = JsonNode.Parse(item.GetRawText()) as JsonObject ?? [];
                 await step(item, node);
                 result.Add(JsonSerializer.SerializeToElement(node));
@@ -61,6 +67,16 @@ public static class DatasetEnricher
         }
 
         return items;
+    }
+
+    // Membership rule validation only touches items carrying the rule attribute, so large
+    // shared datasets such as ADGroups are not re-serialised for every group.
+    private static Func<JsonElement, bool> AppliesTo(EnrichmentDefinition e)
+    {
+        if (!e.Name.Equals(EnrichmentNames.MembershipRules, StringComparison.OrdinalIgnoreCase))
+            return _ => true;
+        var attribute = e.Args.TryGetValue("attribute", out var a) ? a : "";
+        return item => Evaluation.ExpressionEvaluator.ReadAttribute(item, attribute) is { } v && Values(v).Any(s => !string.IsNullOrWhiteSpace(s));
     }
 
     private static Func<JsonElement, JsonObject, Task> Create(EnrichmentDefinition e, IDirectoryLookup lookup)
@@ -88,6 +104,33 @@ public static class DatasetEnricher
                     }
 
                     node["unresolvedGuids"] = missing;
+                };
+            }
+            case "membershiprules":
+            {
+                var attribute = Arg("attribute");
+                var allowIdu = bool.TryParse(Arg("allowIdu", "false"), out var idu) && idu;
+                var cache = new Cache<IReadOnlyList<string>?>();
+                return async (item, node) =>
+                {
+                    var values = Evaluation.ExpressionEvaluator.ReadAttribute(item, attribute) is { } v ? Values(v) : [];
+                    var parsed = MembershipRuleValidator.Parse(values, allowIdu);
+                    var problems = new JsonArray();
+                    foreach (var p in parsed.Problems) problems.Add(p);
+                    foreach (var rule in parsed.Rules)
+                    {
+                        if (rule.Guid is null) continue;
+                        var classes = await cache.GetAsync(rule.Guid, lookup.GetObjectClassesAsync);
+                        if (classes is null)
+                            problems.Add($"Rule {rule.Index} ({rule.Type}): object {rule.Guid} does not exist");
+                        else if (MembershipRuleValidator.GroupTargetTypes.Contains(rule.Type) && classes.Count > 0
+                                 && !classes.Contains("group", StringComparer.OrdinalIgnoreCase))
+                            problems.Add($"Rule {rule.Index} ({rule.Type}): object {rule.Guid} is not a group");
+                    }
+
+                    node["ruleCount"] = parsed.Rules.Count + parsed.Problems.Count;
+                    node["ruleProblems"] = problems;
+                    node["ruleProblemSummary"] = string.Join("; ", problems.Select(p => p!.GetValue<string>()));
                 };
             }
             case "trustee":
