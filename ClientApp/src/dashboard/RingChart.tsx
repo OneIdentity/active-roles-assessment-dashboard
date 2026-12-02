@@ -12,7 +12,7 @@ const RADIUS = 48;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 /** Static SVG ring + legend used by Overview categories (120x120, stroke 24). Bar charts render as horizontal bars and can be toggled unless disableTypeToggle is set. */
-export function RingChart({ chart }: { chart: ChartDataset }) {
+export function RingChart({ chart, variant, extraLegendItem }: { chart: ChartDataset; variant?: 'source'; extraLegendItem?: React.ReactNode }) {
   const [asBar, setAsBar] = useState(chart.type === 'bar');
   const total = chart.values.reduce((sum, v) => sum + v, 0);
   const max = Math.max(1, ...chart.values);
@@ -65,6 +65,18 @@ export function RingChart({ chart }: { chart: ChartDataset }) {
             <span className="chart-ring-caption">{t.total}</span>
           </div>
         </div>
+        {variant === 'source' ? (
+          <ul className="ad-source-legend ad-source-legend-stacked" aria-label={chart.title}>
+            {chart.labels.map((label, i) => (
+              <li key={label}>
+                <span className="ad-source-swatch" style={{ ['--source-color' as string]: ringColor(chart.colorTokens[i]) }} />
+                <span>{label}</span>
+                <strong>{formatNumber(chart.values[i])}</strong>
+              </li>
+            ))}
+            {extraLegendItem}
+          </ul>
+        ) : (
         <ul className="chart-ring-legend">
           {chart.labels.map((label, i) => (
             <li key={label}>
@@ -73,6 +85,7 @@ export function RingChart({ chart }: { chart: ChartDataset }) {
             </li>
           ))}
         </ul>
+        )}
       </div>
       )}
     </div>
