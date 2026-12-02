@@ -21,11 +21,6 @@ const RISK_GROUPS = [
   ['CircularGroupNesting', 'ExpiredUsers', 'NeverLoggedIn', 'ReversibleEncryption', 'StaleUsers', 'UnconstrainedComputers'],
 ];
 
-const SOURCE_COLOR: Record<string, string> = {
-  'Active Directory': 'var(--chart-ring-blue-400)',
-  'Entra ID': 'var(--chart-ring-green-300)',
-};
-
 const kpiValue = (kpi: ViewKpi) => kpi.error ?? formatNumber(kpi.count);
 /** A KPI needs attention on error, or when its threshold severity is above none (any count when no thresholds apply). */
 const hasRisk = (kpi: ViewKpi) => kpi.error != null || (kpi.severity ? kpi.severity !== 'none' : kpi.count > 0);
@@ -75,26 +70,19 @@ function SourceDistribution({ category, view }: { category: ViewCategory; view: 
         <div className="category-charts-wrap">
           <div className="category-charts-toolbar" />
           <div className="category-charts">
-            {category.charts.map((chart) => <RingChart key={chart.key} chart={chart} />)}
+            {category.charts.map((chart) => (
+              <RingChart key={chart.key} chart={chart} variant="source"
+                extraLegendItem={chart.key === 'OverviewUsersBySource' && view.managedObjects ? (
+                  <li className="ad-source-ars" title={t.arsLicensedUsersHint}>
+                    <span className="ad-source-swatch" aria-hidden="true" />
+                    <span>{t.arsManagedObjects}</span>
+                    <strong>{kpiValue(view.managedObjects)}</strong>
+                  </li>
+                ) : undefined} />
+            ))}
           </div>
         </div>
       )}
-      <ul className="ad-source-legend" aria-label={t.dataSources}>
-        {view.sourceSplit.map((s) => (
-          <li key={s.source}>
-            <span className="ad-source-swatch" style={{ ['--source-color' as string]: SOURCE_COLOR[s.source] ?? 'var(--chart-ring-blue-400)' }} />
-            <span>{s.source}</span>
-            <strong>{formatNumber(s.count)}</strong>
-          </li>
-        ))}
-        {view.managedObjects && (
-          <li className="ad-source-ars">
-            <span className="ad-source-swatch" aria-hidden="true" />
-            <span>{t.arsManagedObjects}</span>
-            <strong>{kpiValue(view.managedObjects)}</strong>
-          </li>
-        )}
-      </ul>
     </section>
   );
 }

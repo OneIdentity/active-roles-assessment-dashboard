@@ -664,10 +664,33 @@
 }
 
 .ad-source-swatch {
+    flex: 0 0 auto;
     width: 14px;
     height: 14px;
     border-radius: 20px;
     background: var(--source-color);
+}
+
+.ad-source-legend-stacked {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 8px;
+    margin: 12px 0 0;
+    padding: 0;
+    min-width: 180px;
+}
+
+.ad-source-legend-stacked strong {
+    margin-left: auto;
+    padding-left: 16px;
+}
+
+.ad-source-legend-stacked .ad-source-ars {
+    margin-top: 4px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--oi-border-color-muted);
+    cursor: help;
 }
 
 .ad-source-ars .ad-source-swatch {
