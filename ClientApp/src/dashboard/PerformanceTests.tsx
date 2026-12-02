@@ -259,6 +259,10 @@ function TrendChart({ title, series }: { title: string; series: PerfTrendSeries[
   const y = (v: number) => PAD.top + (H - PAD.top - PAD.bottom) * (1 - v / max);
   const ticks = [0, 0.5, 1].map((f) => Math.round(max * f));
   const timeFmt = (t: number) => new Date(t).toLocaleTimeString(document.documentElement.lang || undefined, { hour: '2-digit', minute: '2-digit' });
+  // Same server can appear once per role (e.g. DC and GC); qualify duplicates with the role.
+  const nameCounts = series.reduce((m, s) => m.set(s.targetName, (m.get(s.targetName) ?? 0) + 1), new Map<string, number>());
+  const seriesLabel = (s: PerfTrendSeries) =>
+    (nameCounts.get(s.targetName) ?? 0) > 1 ? `${serverLabel(s.serverType)} (${s.targetName})` : s.targetName;
 
   return (
     <div className="category-chart perf-trend-chart">
@@ -281,7 +285,7 @@ function TrendChart({ title, series }: { title: string; series: PerfTrendSeries[
                 points={pts.map((p) => `${x(Date.parse(p.timestampUtc))},${y(p.latencyMs ?? 0)}`).join(' ')} />
               {pts.map((p, i) => (
                 <circle key={i} cx={x(Date.parse(p.timestampUtc))} cy={y(p.latencyMs ?? 0)} r="2.5" fill={seriesColor(si)}>
-                  <title>{`${s.targetName}: ${formatNumber(p.latencyMs ?? 0)} ms – ${timeFmt(Date.parse(p.timestampUtc))}`}</title>
+                  <title>{`${seriesLabel(s)}: ${formatNumber(p.latencyMs ?? 0)} ms – ${timeFmt(Date.parse(p.timestampUtc))}`}</title>
                 </circle>
               ))}
             </g>
@@ -294,7 +298,7 @@ function TrendChart({ title, series }: { title: string; series: PerfTrendSeries[
           return (
             <li key={s.targetId + s.testType}>
               <span className="ad-source-swatch" style={{ ['--source-color' as string]: seriesColor(si) }} />
-              <span>{s.targetName}</span>
+              <span>{seriesLabel(s)}</span>
               <strong>{last ? `${formatNumber(last.latencyMs ?? 0)} ms` : '—'}</strong>
             </li>
           );
