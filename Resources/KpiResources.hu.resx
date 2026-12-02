@@ -286,4 +286,6 @@
   <data name="Kpi_EntraCircularGroupNesting" xml:space="preserve"><value>Körkörös csoportbeágyazás</value></data>
   <data name="Kpi_EntraDeepGroupNesting" xml:space="preserve"><value>Mély csoportbeágyazás</value></data>
   <data name="Kpi_EntraMultiPathGroupMemberships" xml:space="preserve"><value>Többútvonalas tagságok</value></data>
+  <data name="Kpi_DynamicGroupsNoRules" xml:space="preserve"><value>Szabály nélküli dinamikus csoportok</value></data>
+  <data name="Kpi_ManagedUnitsNoRules" xml:space="preserve"><value>Szabály nélküli felügyelt egységek</value></data>
 </root>

@@ -275,4 +275,6 @@
   <data name="Kpi_EntraCircularGroupNesting" xml:space="preserve"><value>Circular Group Nesting</value></data>
   <data name="Kpi_EntraDeepGroupNesting" xml:space="preserve"><value>Deep Group Nesting</value></data>
   <data name="Kpi_EntraMultiPathGroupMemberships" xml:space="preserve"><value>Multi-Path Memberships</value></data>
+  <data name="Kpi_DynamicGroupsNoRules" xml:space="preserve"><value>Dynamic Groups With No Rules</value></data>
+  <data name="Kpi_ManagedUnitsNoRules" xml:space="preserve"><value>Managed Units With No Rules</value></data>
 </root>

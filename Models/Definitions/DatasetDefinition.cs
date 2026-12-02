@@ -37,6 +37,9 @@ public sealed class EnrichmentDefinition
     public string Name { get; init; } = string.Empty;
 
     public IReadOnlyDictionary<string, string> Args { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>When true the dataset is still collected (unenriched) if no directory lookup is available.</summary>
+    public bool Optional { get; init; }
 }
 
 /// <summary>The fixed set of enrichments; definitions cannot run arbitrary lookups.</summary>
@@ -60,9 +63,15 @@ public static class EnrichmentNames
     /// <summary>Adds <c>trustees</c>: explicit non-system grantees of a mailbox right. Args: <c>right</c> (SendAs or FullAccess).</summary>
     public const string MailboxPermissions = "mailboxPermissions";
 
+    /// <summary>
+    /// Adds <c>ruleCount</c>, <c>ruleProblems</c> and <c>ruleProblemSummary</c> by validating Dynamic Group /
+    /// Managed Unit membership rules. Args: <c>attribute</c>, <c>allowIdu</c>. Items without the attribute are left unchanged.
+    /// </summary>
+    public const string MembershipRules = "membershipRules";
+
     public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
-        UnresolvedGuids, Trustee, RootScope, DescendantCount, MailboxPermissions, ObjectName
+        UnresolvedGuids, Trustee, RootScope, DescendantCount, MailboxPermissions, ObjectName, MembershipRules
     };
 }
 

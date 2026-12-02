@@ -52,12 +52,12 @@ internal static class LegacyDefinitionExporter
             ["AdOverviewComputers"] = ("Computers", ""),
             ["DomainControllers"] = ("Computers", "hasFlag(userAccountControl, 0x2000)"),
             ["ManagedEnabledUsers"] = ("ADUserAccounts", "!hasFlag(userAccountControl, 0x2) && !containsAny(edsvaAPOLinksEffective, $excludeLinkDns)"),
-            ["DistributionGroups"] = ("ADGroups", NotGroupFamily + " && groupType >= 0"),
-            ["SecurityGroups"] = ("ADGroups", NotGroupFamily + " && groupType < 0"),
-            ["DomainLocalGroups"] = ("ADGroups", NotGroupFamily + " && hasFlag(groupType, 0x4)"),
-            ["GlobalGroups"] = ("ADGroups", NotGroupFamily + " && hasFlag(groupType, 0x2)"),
-            ["UniversalGroups"] = ("ADGroups", NotGroupFamily + " && hasFlag(groupType, 0x8)"),
-            ["MailEnabledSecurityGroups"] = ("ADGroups", NotGroupFamily + " && groupType < 0 && !isEmpty(mail)"),
+            ["DistributionGroups"] = ("ADGroups", "groupType >= 0"),
+            ["SecurityGroups"] = ("ADGroups", "groupType < 0"),
+            ["DomainLocalGroups"] = ("ADGroups", "hasFlag(groupType, 0x4)"),
+            ["GlobalGroups"] = ("ADGroups", "hasFlag(groupType, 0x2)"),
+            ["UniversalGroups"] = ("ADGroups", "hasFlag(groupType, 0x8)"),
+            ["MailEnabledSecurityGroups"] = ("ADGroups", "groupType < 0 && !isEmpty(mail)"),
             ["EnabledComputers"] = ("Computers", "!hasFlag(userAccountControl, 0x2)"),
             ["DisabledComputers"] = ("Computers", "hasFlag(userAccountControl, 0x2)"),
             ["UnconstrainedComputers"] = ("Computers", "hasFlag(userAccountControl, 0x80000)"),
@@ -114,8 +114,10 @@ internal static class LegacyDefinitionExporter
             ["RootDelegationLinks"] = (DelegationLinks, NotPredefined + " && isRootScope"),
             ["AccessTemplateLinks"] = (DelegationLinks, ""),
             ["OrphanAccessTemplateLinks"] = (DelegationLinks, "isBlank(edsaAccessTemplateGUID) || isBlank(edsaSecObjectGUID) || isBlank(edsaTrusteeSID)"),
-            ["DynamicGroupsBrokenRules"] = (DynamicGroupsBrokenRulesId, "count(unresolvedGuids) > 0"),
-            ["ManagedUnitsBrokenRules"] = (ManagedUnitsBrokenRulesId, "count(unresolvedGuids) > 0"),
+            ["DynamicGroupsBrokenRules"] = ("ADGroups", "edsaIsDynamicGroup == 'TRUE' && count(ruleProblems) > 0"),
+            ["DynamicGroupsNoRules"] = ("ADGroups", "edsaIsDynamicGroup == 'TRUE' && isBlank(edsaDGConditionsList)"),
+            ["ManagedUnitsBrokenRules"] = (ManagedUnitsBrokenRulesId, "count(ruleProblems) > 0"),
+            ["ManagedUnitsNoRules"] = (ManagedUnitsBrokenRulesId, "isBlank(edsaMUConditionsList)"),
             ["EntraManagedTenants"] = (EntraTenantsId, ""),
             ["ExchangeSendAsKpi"] = (ExchangeSendAsId, "count(trustees) > 0"),
             ["ExchangeFullAccessDelegatesKpi"] = (ExchangeFullAccessId, "count(trustees) > 0"),
@@ -195,7 +197,6 @@ internal static class LegacyDefinitionExporter
     private const string IsServer = "contains(operatingSystem, 'server')";
     private const string EnabledNonDc = "!hasFlag(userAccountControl, 0x2) && !hasFlag(userAccountControl, 0x2000)";
 
-    private const string NotGroupFamily = "edsvaGFIsGroupFamily != 'TRUE'";
 
     private const string Entra = EntraTotalsSummary.DatasetId;
     private const string EntraUser = "entraObjectType == 'User'";
@@ -206,7 +207,6 @@ internal static class LegacyDefinitionExporter
     private const string EntraExternal = "contains(edsaAzureUserPrincipalName, '#EXT#')";
 
     private const string DelegationLinks = "DelegationLinks";
-    private const string DynamicGroupsBrokenRulesId = "DynamicGroupsWithBrokenRules";
     private const string ManagedUnitsBrokenRulesId = "ManagedUnitsWithBrokenRules";
     private const string EntraTenantsId = "EntraTenants";
     private const string ExchangeSendAsId = "ExchangeSendAsMailboxes";
@@ -220,8 +220,8 @@ internal static class LegacyDefinitionExporter
     /// </summary>
     private static DatasetDefinition? ResolvedDatasetDefinition(string id, DataSource source) => id switch
     {
-        DynamicGroupsBrokenRulesId => Enriched(id, source, KpiInfo.DynamicGroupsBrokenRules.Searches[0], Enrich(EnrichmentNames.UnresolvedGuids, "edsaDGConditionsList")),
-        ManagedUnitsBrokenRulesId => Enriched(id, source, KpiInfo.ManagedUnitsBrokenRules.Searches[0], Enrich(EnrichmentNames.UnresolvedGuids, "edsaMUConditionsList")),
+        ManagedUnitsBrokenRulesId => Enriched(id, source, KpiInfo.ManagedUnitsBrokenRules.Searches[0],
+            new EnrichmentDefinition { Name = EnrichmentNames.MembershipRules, Args = new Dictionary<string, string> { ["attribute"] = "edsaMUConditionsList", ["allowIdu"] = "true" } }),
         EntraTenantsId => Enriched(id, source,
             new KpiSearchDefinition { BaseDn = DatasetRequestResolver.DefaultAzureConfigDnToken, Filter = "(objectClass=edsAzureTenantcontainer)", Scope = "one", Attributes = "name,distinguishedName" },
             new EnrichmentDefinition { Name = EnrichmentNames.DescendantCount }),
@@ -461,7 +461,7 @@ internal static class LegacyDefinitionExporter
         Add([Col("Name", "name"), Col("Distinguished Name", "distinguishedName"), Col("Description", "description")], "DeprovisionedUsers");
         Add([Col("Name", "name"), Col("Domain", "edsaDomainNetbiosName"), Col("Site", "msDS-SiteName"), Col("Distinguished Name", "distinguishedName")], "DomainControllers");
         Add(NameDn, "EmptyAccessTemplates", "UnlinkedAccessTemplates", "DenyAccessTemplates", "PolicyObjectsNoRules", "UnlinkedPolicyObjects",
-            "DynamicGroupsBrokenRules", "ManagedUnitsBrokenRules", "PolicyObjectLinks", "GroupFamilies", "DynamicGroups");
+            "DynamicGroupsBrokenRules", "ManagedUnitsBrokenRules", "DynamicGroupsNoRules", "ManagedUnitsNoRules", "PolicyObjectLinks", "GroupFamilies", "DynamicGroups");
         Add(NameTenantDn, "EntraDistributionGroups", "EntraDynamicDistributionGroups", "EntraMicrosoft365Groups", "EntraSecurityGroups",
             "EntraEmptyGroups", "EntraNoGroupOwner", "EntraGuestContainingGroups", "EntraPublicGroups", "EntraOnPremSyncedGroups",
             "EntraSingleOwnerGroups", "EntraLargeGroups", "EntraCircularGroupNesting");

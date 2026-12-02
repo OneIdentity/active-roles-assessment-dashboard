@@ -80,6 +80,10 @@
             {
               "kpiId": "DynamicGroupsBrokenRules",
               "color": "purple"
+            },
+            {
+              "kpiId": "DynamicGroupsNoRules",
+              "color": "orange"
             }
           ],
           "sortOrder": 1,
@@ -397,28 +401,6 @@
       ]
     },
     {
-      "id": "DynamicGroupsWithBrokenRules",
-      "dataSource": "ActiveRoles",
-      "retrieval": {
-        "base": "CN=Configuration",
-        "filter": "(objectClass=edsDynamicGroup)"
-      },
-      "attributes": [
-        "name",
-        "distinguishedName",
-        "edsaDGConditionsList"
-      ],
-      "keyAttribute": "distinguishedName",
-      "enrichments": [
-        {
-          "name": "unresolvedGuids",
-          "args": {
-            "attribute": "edsaDGConditionsList"
-          }
-        }
-      ]
-    },
-    {
       "id": "ManagedUnitsWithBrokenRules",
       "dataSource": "ActiveRoles",
       "retrieval": {
@@ -433,9 +415,10 @@
       "keyAttribute": "distinguishedName",
       "enrichments": [
         {
-          "name": "unresolvedGuids",
+          "name": "membershipRules",
           "args": {
-            "attribute": "edsaMUConditionsList"
+            "attribute": "edsaMUConditionsList",
+            "allowIdu": "true"
           }
         }
       ]
@@ -664,6 +647,10 @@
             "header": "Name"
           },
           {
+            "expression": "membershipRuleCount(edsaDGConditionsList)",
+            "header": "Membership Rules"
+          },
+          {
             "attribute": "distinguishedName",
             "header": "Distinguished Name"
           }
@@ -675,7 +662,7 @@
     {
       "kind": "Derived",
       "id": "GroupFamilies",
-      "categoryId": "ARConfiguration",
+      "categoryId": "ARAutomation",
       "dataSource": "ActiveRoles",
       "sourceDatasetId": "ADGroups",
       "evaluation": {
@@ -1340,13 +1327,47 @@
       "id": "DynamicGroupsBrokenRules",
       "categoryId": "ARAutomation",
       "dataSource": "ActiveRoles",
-      "sourceDatasetId": "DynamicGroupsWithBrokenRules",
+      "sourceDatasetId": "ADGroups",
       "evaluation": {
-        "filter": "count(unresolvedGuids) > 0"
+        "filter": "edsaIsDynamicGroup == 'TRUE' && count(ruleProblems) > 0"
       },
       "display": {
         "color": "red",
         "sectionId": "dynamicgroupsbrokenrules"
+      },
+      "isRiskKpi": true,
+      "drilldown": {
+        "enabled": true,
+        "columns": [
+          {
+            "attribute": "name",
+            "header": "Name"
+          },
+          {
+            "attribute": "ruleProblemSummary",
+            "header": "Problems"
+          },
+          {
+            "attribute": "distinguishedName",
+            "header": "Distinguished Name"
+          }
+        ]
+      },
+      "sortOrder": 122,
+      "fallbackText": "Dynamic Groups With Broken Rules"
+    },
+    {
+      "kind": "Derived",
+      "id": "DynamicGroupsNoRules",
+      "categoryId": "ARAutomation",
+      "dataSource": "ActiveRoles",
+      "sourceDatasetId": "ADGroups",
+      "evaluation": {
+        "filter": "edsaIsDynamicGroup == 'TRUE' && isBlank(edsaDGConditionsList)"
+      },
+      "display": {
+        "color": "orange",
+        "sectionId": "dynamicgroupsnorules"
       },
       "isRiskKpi": true,
       "drilldown": {
@@ -1363,7 +1384,7 @@
         ]
       },
       "sortOrder": 122,
-      "fallbackText": "Dynamic Groups With Broken Rules"
+      "fallbackText": "Dynamic Groups With No Rules"
     },
     {
       "kind": "Derived",
@@ -1372,11 +1393,45 @@
       "dataSource": "ActiveRoles",
       "sourceDatasetId": "ManagedUnitsWithBrokenRules",
       "evaluation": {
-        "filter": "count(unresolvedGuids) > 0"
+        "filter": "count(ruleProblems) > 0"
       },
       "display": {
         "color": "red",
         "sectionId": "managedunitsbrokenrules"
+      },
+      "isRiskKpi": true,
+      "drilldown": {
+        "enabled": true,
+        "columns": [
+          {
+            "attribute": "name",
+            "header": "Name"
+          },
+          {
+            "attribute": "ruleProblemSummary",
+            "header": "Problems"
+          },
+          {
+            "attribute": "distinguishedName",
+            "header": "Distinguished Name"
+          }
+        ]
+      },
+      "sortOrder": 123,
+      "fallbackText": "Managed Units With Broken Rules"
+    },
+    {
+      "kind": "Derived",
+      "id": "ManagedUnitsNoRules",
+      "categoryId": "ARConfiguration",
+      "dataSource": "ActiveRoles",
+      "sourceDatasetId": "ManagedUnitsWithBrokenRules",
+      "evaluation": {
+        "filter": "isBlank(edsaMUConditionsList)"
+      },
+      "display": {
+        "color": "orange",
+        "sectionId": "managedunitsnorules"
       },
       "isRiskKpi": true,
       "drilldown": {
@@ -1393,7 +1448,7 @@
         ]
       },
       "sortOrder": 123,
-      "fallbackText": "Managed Units With Broken Rules"
+      "fallbackText": "Managed Units With No Rules"
     },
     {
       "kind": "Search",

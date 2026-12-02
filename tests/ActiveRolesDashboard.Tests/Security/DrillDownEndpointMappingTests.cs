@@ -400,15 +400,15 @@ public class DrillDownEndpointMappingTests : IDisposable
     private const string MissingGuid = "cccccccc-0000-0000-0000-000000000099";
 
     [Theory]
-    [InlineData("dynamicgroupsbrokenrules", "objectClass=edsDynamicGroup", "edsaDGConditionsList")]
+    [InlineData("dynamicgroupsbrokenrules", "edsaIsDynamicGroup=TRUE", "edsaDGConditionsList")]
     [InlineData("managedunitsbrokenrules", "objectClass=edsManagedUnit", "edsaMUConditionsList")]
     public async Task Broken_rules_flag_only_objects_referencing_unresolvable_guids(string route, string filter, string conditionsAttribute)
     {
-        _server.WithObject(ExistingGuid, Obj(("name", "Resolves")));
+        _server.WithObject(ExistingGuid, Obj(("name", "Resolves"), ("objectClass", "group")));
         _server.WithSearch(filter, [
-            Obj(("name", "Healthy"), (conditionsAttribute, $"[memberOf={{{ExistingGuid}}}]")),
-            Obj(("name", "Broken"), (conditionsAttribute, $"[memberOf={ExistingGuid}][memberOf={{{MissingGuid}}}]")),
-            Obj(("name", "No GUIDs"), (conditionsAttribute, "[department=IT]")),
+            Obj(("name", "Healthy"), (conditionsAttribute, $"[0x3;{ExistingGuid};]")),
+            Obj(("name", "Broken"), (conditionsAttribute, $"[0x3;{ExistingGuid};][0x3;{MissingGuid};]")),
+            Obj(("name", "Query Rule"), (conditionsAttribute, $"[0x1;{ExistingGuid};(department=IT)]")),
             Obj(("name", "No Conditions"))
         ]);
         using var client = await SignedIn();

@@ -32,7 +32,7 @@ public sealed class DatasetCollector(DefinitionRegistry registry, ILogger<Datase
                 continue;
             }
 
-            if (dataset.Enrichments.Count > 0 && lookup is null)
+            if (dataset.Enrichments.Any(e => !e.Optional) && lookup is null)
             {
                 logger.LogWarning("Dataset {Dataset} needs directory lookups but none were supplied", id);
                 skipped[id] = DatasetResult.Failed($"Dataset '{id}' needs directory lookups but none were supplied");
