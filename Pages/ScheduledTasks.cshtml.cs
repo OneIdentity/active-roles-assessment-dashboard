@@ -1,0 +1,192 @@
+using ActiveRolesDashboard.Models;
+using ActiveRolesDashboard.Services;
+using ActiveRolesDashboard.Services.Scheduling;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+
+namespace ActiveRolesDashboard.Pages;
+
+/// <summary>
+/// Lists, creates, edits, runs and removes scheduled tasks. Every handler re-checks
+/// permissions server-side via <see cref="RolePermissionRegistry.CanManageScheduledTask"/>.
+/// </summary>
+public class ScheduledTasksModel : DashboardPageModel
+{
+    private readonly ScheduledTaskDefinitionStore _store;
+    private readonly ScheduledTaskRunStore _runs;
+    private readonly ScheduledTaskSchedulerService _scheduler;
+
+    public ScheduledTasksModel(
+        ActiveRolesService arService,
+        UserSettingsService userSettingsService,
+        IOptionsMonitor<ActiveRolesConfig> arConfig,
+        ScheduledTaskDefinitionStore store,
+        ScheduledTaskRunStore runs,
+        ScheduledTaskSchedulerService scheduler)
+        : base(arService, userSettingsService, arConfig)
+    {
+        _store = store;
+        _runs = runs;
+        _scheduler = scheduler;
+    }
+
+    public sealed record TaskRow(ScheduledTaskDefinition Task, ScheduledTaskRunRecord? LastRun, DateTimeOffset? NextRun, bool CanManage);
+
+    public List<TaskRow> Tasks { get; private set; } = new();
+    public string DataRefreshTime { get; private set; } = string.Empty;
+    public IReadOnlyList<ScheduledTaskRunRecord> History { get; private set; } = [];
+    public List<string> Errors { get; private set; } = new();
+
+    [BindProperty]
+    public ScheduledTaskDefinition Editor { get; set; } = new();
+
+    [BindProperty(SupportsGet = true)]
+    public string? EditId { get; set; }
+
+    [BindProperty(SupportsGet = true)]
+    public string? HistoryId { get; set; }
+
+    [TempData]
+    public string? StatusMessage { get; set; }
+
+    public bool CanManageAny => RolePermissionRegistry.CanManageAnyScheduledTask(DashboardPermissions, IsActiveRolesAdmin);
+
+    public bool CanManage(ScheduledTaskType type) =>
+        RolePermissionRegistry.CanManageScheduledTask(DashboardPermissions, IsActiveRolesAdmin, type);
+
+    public IEnumerable<ScheduledTaskType> ManageableTypes =>
+        Enum.GetValues<ScheduledTaskType>().Where(CanManage);
+
+    public override async Task<IActionResult> OnGetAsync([FromQuery] bool cached = false)
+    {
+        var redirect = await InitializePageAsync();
+        if (redirect != null) return redirect;
+        if (!CanManageAny) return Redirect($"{Request.PathBase}/app/");
+
+        Load();
+        if (!string.IsNullOrWhiteSpace(EditId))
+        {
+            var existing = FindTask(EditId);
+            if (existing == null || !CanManage(existing.Type))
+                return RedirectToPage();
+            Editor = Clone(existing);
+        }
+        else
+        {
+            Editor = new ScheduledTaskDefinition { Type = ManageableTypes.FirstOrDefault(ScheduledTaskType.Assessment) };
+        }
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostSaveAsync()
+    {
+        var redirect = await InitializePageAsync();
+        if (redirect != null) return redirect;
+
+        // Editing: the stored task's type must also be manageable, so a type change cannot
+        // be used to take over a task the user is not allowed to manage.
+        var existing = string.IsNullOrWhiteSpace(Editor.Id) ? null : FindTask(Editor.Id);
+        if (!CanManage(Editor.Type) || (existing != null && !CanManage(existing.Type)))
+            return Forbid();
+        if (!string.IsNullOrWhiteSpace(Editor.Id) && existing == null)
+            Editor.Id = string.Empty;
+
+        Editor.Parameters ??= new();
+        Errors = ScheduledTaskDefinitionStore.Validate(Editor).ToList();
+        if (Errors.Count > 0)
+        {
+            Load();
+            EditId = Editor.Id;
+            return Page();
+        }
+
+        var saved = _store.Save(Editor);
+        StatusMessage = $"Scheduled task '{saved.Name}' saved.";
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostDeleteAsync(string id) =>
+        await ManageExistingAsync(id, task =>
+        {
+            _store.Delete(task.Id);
+            return $"Scheduled task '{task.Name}' removed.";
+        });
+
+    public async Task<IActionResult> OnPostToggleAsync(string id) =>
+        await ManageExistingAsync(id, task =>
+        {
+            _store.SetEnabled(task.Id, !task.Enabled);
+            return $"Scheduled task '{task.Name}' {(task.Enabled ? "disabled" : "enabled")}.";
+        });
+
+    public async Task<IActionResult> OnPostRunNowAsync(string id) =>
+        await ManageExistingAsync(id, task =>
+        {
+            _scheduler.RunNow(task.Id);
+            return $"Scheduled task '{task.Name}' queued to run now. Refresh to see the result.";
+        });
+
+    private async Task<IActionResult> ManageExistingAsync(string id, Func<ScheduledTaskDefinition, string> action)
+    {
+        var redirect = await InitializePageAsync();
+        if (redirect != null) return redirect;
+
+        var task = FindTask(id);
+        if (task == null) return NotFound();
+        if (!CanManage(task.Type)) return Forbid();
+
+        StatusMessage = action(task);
+        return RedirectToPage();
+    }
+
+    private ScheduledTaskDefinition? FindTask(string id) =>
+        ArConfig.CurrentValue.ScheduledTasks.Tasks.FirstOrDefault(t => string.Equals(t.Id, id, StringComparison.OrdinalIgnoreCase));
+
+    private void Load()
+    {
+        var config = ArConfig.CurrentValue;
+        var now = DateTimeOffset.Now;
+        DataRefreshTime = ScheduledTaskConfiguration.ResolveDataRefreshTime(config);
+        Tasks = config.ScheduledTasks.Tasks
+            .Where(t => t.Type != ScheduledTaskType.DataRefresh)
+            .OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase)
+            .Select(t => new TaskRow(
+                t,
+                _runs.GetLastRun(t.Id),
+                t.Enabled && ScheduleCalculator.Validate(t.Schedule).Count == 0
+                    ? ScheduleCalculator.NextOccurrence(t.Schedule, now, TimeZoneInfo.Local)
+                    : null,
+                CanManage(t.Type)))
+            .ToList();
+
+        if (!string.IsNullOrWhiteSpace(HistoryId) && Tasks.Any(r => r.Task.Id == HistoryId))
+            History = _runs.GetHistory(HistoryId);
+    }
+
+    private static ScheduledTaskDefinition Clone(ScheduledTaskDefinition t) => new()
+    {
+        Id = t.Id,
+        Name = t.Name,
+        Type = t.Type,
+        Enabled = t.Enabled,
+        ExecutingServer = t.ExecutingServer,
+        RunAfterCacheRebuild = t.RunAfterCacheRebuild,
+        RunMissedOnStartup = t.RunMissedOnStartup,
+        Parameters = new Dictionary<string, string>(t.Parameters ?? new(), StringComparer.OrdinalIgnoreCase),
+        Schedule = new ScheduleDefinition
+        {
+            Frequency = t.Schedule.Frequency,
+            TimeOfDay = t.Schedule.TimeOfDay,
+            IntervalHours = t.Schedule.IntervalHours,
+            Weekdays = t.Schedule.Weekdays.ToList(),
+            DayOfMonth = t.Schedule.DayOfMonth,
+            Occurrence = t.Schedule.Occurrence,
+            Weekday = t.Schedule.Weekday,
+            MonthOfQuarter = t.Schedule.MonthOfQuarter,
+            Month = t.Schedule.Month
+        }
+    };
+
+    public string Param(string key) =>
+        Editor.Parameters != null && Editor.Parameters.TryGetValue(key, out var v) ? v : string.Empty;
+}

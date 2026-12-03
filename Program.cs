@@ -152,6 +152,7 @@ builder.Services.AddSingleton<SupersetLoaderHostedService>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<SupersetLoaderHostedService>());
 
 // General scheduled tasks (definitions in appsettings, run history under App_Data\ScheduledTasks).
+builder.Services.AddSingleton<ActiveRolesDashboard.Services.Scheduling.ScheduledTaskDefinitionStore>();
 builder.Services.AddSingleton<ActiveRolesDashboard.Services.Scheduling.IScheduledTaskExecutor, ActiveRolesDashboard.Services.Scheduling.ScheduledSnapshotTaskExecutor>();
 builder.Services.AddSingleton<ActiveRolesDashboard.Services.Scheduling.IScheduledTaskExecutor, ActiveRolesDashboard.Services.Scheduling.ScheduledAssessmentTaskExecutor>();
 builder.Services.AddSingleton<ActiveRolesDashboard.Services.Scheduling.IScheduledTaskExecutor>(sp => new ActiveRolesDashboard.Services.Scheduling.ScheduledCleanupTaskExecutor(
