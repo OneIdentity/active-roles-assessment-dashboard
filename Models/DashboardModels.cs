@@ -1206,6 +1206,10 @@ public class ActiveRolesConfig
     // because it concerns the refresh schedule, not the collection credentials.
     public DataRefreshConfig DataRefresh { get; set; } = new();
 
+    // Scheduled task definitions (system data refresh time + user-defined tasks). Run history is
+    // persisted separately under App_Data, never in appsettings.
+    public ScheduledTasksConfig ScheduledTasks { get; set; } = new();
+
     // Automatic, interval-based capture of performance-probe latency for trend charts.
     // Collection reuses the service-account identity; samples are held in memory only.
     public PerformanceTrendingConfig PerformanceTrending { get; set; } = new();

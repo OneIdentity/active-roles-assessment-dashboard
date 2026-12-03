@@ -1,5 +1,5 @@
-using System.Globalization;
 using ActiveRolesDashboard.Models;
+using ActiveRolesDashboard.Services.Scheduling;
 using Microsoft.Extensions.Options;
 
 namespace ActiveRolesDashboard.Services;
@@ -21,8 +21,10 @@ public class SupersetLoaderHostedService : BackgroundService
     private readonly IOptionsMonitor<ActiveRolesConfig> _config;
     private readonly ILogger<SupersetLoaderHostedService> _logger;
     private readonly TimeProvider _time;
+    private readonly ScheduledTaskRunStore _runStore;
+    private readonly SupersetRebuildNotifier _rebuildNotifier;
 
-    // Signalled to wake the loop for an immediate (manual) refresh.
+    // Signalled
     private readonly SemaphoreSlim _manualRefresh = new(0);
 
     /// <summary>
@@ -44,9 +46,13 @@ public class SupersetLoaderHostedService : BackgroundService
         PerUserSummaryCache userCache,
         IOptionsMonitor<ActiveRolesConfig> config,
         ILogger<SupersetLoaderHostedService> logger,
+        ScheduledTaskRunStore runStore,
+        SupersetRebuildNotifier rebuildNotifier,
         TimeProvider? time = null)
     {
         _time = time ?? TimeProvider.System;
+        _runStore = runStore;
+        _rebuildNotifier = rebuildNotifier;
         _cache = cache;
         _tokenProvider = tokenProvider;
         _arService = arService;
@@ -70,7 +76,7 @@ public class SupersetLoaderHostedService : BackgroundService
 
         if (dataRefresh.LoadOnStartup && IsConfigured())
         {
-            await RefreshAsync(stoppingToken).ConfigureAwait(false);
+            await RefreshAsync(ScheduledTaskTrigger.Startup, stoppingToken).ConfigureAwait(false);
         }
         else if (!IsConfigured())
         {
@@ -91,7 +97,7 @@ public class SupersetLoaderHostedService : BackgroundService
             else
             {
                 _logger.LogInformation("Next scheduled superset refresh in {Delay} (at {Time} local).",
-                    delay, _config.CurrentValue.DataRefresh.DailyRefreshTime);
+                    delay, ScheduledTaskConfiguration.ResolveDataRefreshTime(_config.CurrentValue));
             }
 
             // Wait until either the daily time elapses or a manual refresh is triggered.
@@ -102,14 +108,53 @@ public class SupersetLoaderHostedService : BackgroundService
             if (stoppingToken.IsCancellationRequested)
                 break;
 
+            var trigger = ScheduledTaskTrigger.Schedule;
             if (completed == manualTask)
+            {
+                trigger = ScheduledTaskTrigger.Manual;
                 _logger.LogInformation("Manual superset refresh triggered.");
+            }
 
-            await RefreshAsync(stoppingToken).ConfigureAwait(false);
+            await RefreshAsync(trigger, stoppingToken).ConfigureAwait(false);
         }
     }
 
-    private async Task RefreshAsync(CancellationToken ct)
+    private async Task RefreshAsync(ScheduledTaskTrigger trigger, CancellationToken ct)
+    {
+        var startedUtc = _time.GetUtcNow();
+        var succeeded = await CollectAsync(ct).ConfigureAwait(false);
+        if (succeeded is null)
+            return;
+
+        _runStore.Add(new ScheduledTaskRunRecord
+        {
+            TaskId = ScheduledTaskConfiguration.DataRefreshTaskId,
+            Trigger = trigger,
+            Server = Environment.MachineName,
+            StartedUtc = startedUtc,
+            CompletedUtc = _time.GetUtcNow(),
+            Outcome = succeeded.Value ? ScheduledTaskOutcome.Succeeded : ScheduledTaskOutcome.Failed,
+            Message = succeeded.Value ? null : _cache.LastError
+        });
+
+        if (succeeded.Value)
+        {
+            try
+            {
+                _rebuildNotifier.NotifyRebuilt();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "A SupersetRebuilt subscriber failed.");
+            }
+        }
+    }
+
+    /// <summary>
+    /// Collects and publishes the superset. Returns true on success, false on failure, and null
+    /// when collection was skipped because the app is not configured.
+    /// </summary>
+    private async Task<bool?> CollectAsync(CancellationToken ct)
     {
         // Do not attempt any collection until the app has been configured through the setup wizard.
         // Without an ApiBaseUrl there is nothing to connect to, and the preflight would fault the
@@ -118,7 +163,7 @@ public class SupersetLoaderHostedService : BackgroundService
         {
             _logger.LogInformation(
                 "Superset refresh skipped: Active Roles is not configured yet (ApiBaseUrl is empty).");
-            return;
+            return null;
         }
 
         var isInitialBuild = _cache.Current is null;
@@ -138,7 +183,7 @@ public class SupersetLoaderHostedService : BackgroundService
                 _logger.LogError("Superset collection aborted: {Error}", connectivityError);
                 _cache.MarkFaulted(connectivityError);
                 _tokenProvider.Invalidate();
-                return;
+                return false;
             }
 
             // Collect the unfiltered superset with the service-account identity.
@@ -208,6 +253,7 @@ public class SupersetLoaderHostedService : BackgroundService
             }
 
             _logger.LogInformation("Superset collection fully complete at {Time:o}.", DateTimeOffset.UtcNow);
+            return true;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -218,6 +264,7 @@ public class SupersetLoaderHostedService : BackgroundService
             _logger.LogError(ex, "Superset collection failed.");
             _cache.MarkFaulted(ex.Message);
             _tokenProvider.Invalidate();
+            return false;
         }
     }
 
@@ -248,22 +295,18 @@ public class SupersetLoaderHostedService : BackgroundService
         => !string.IsNullOrWhiteSpace(_config.CurrentValue.ApiBaseUrl);
 
     /// <summary>
-    /// Computes the delay until the next occurrence of the configured daily refresh time (local).
-    /// Falls back to 24h if the configured value cannot be parsed.
+    /// Computes the delay until the next occurrence of the system data refresh task (daily, local
+    /// time). Falls back to 24h if the configured value cannot be parsed.
     /// </summary>
     private TimeSpan TimeUntilNextDailyRefresh()
     {
-        var configured = _config.CurrentValue.DataRefresh.DailyRefreshTime;
-        if (!TimeSpan.TryParseExact(configured, new[] { @"hh\:mm", @"h\:mm" }, CultureInfo.InvariantCulture, out var timeOfDay))
+        var schedule = ScheduledTaskConfiguration.DataRefreshSchedule(_config.CurrentValue);
+        var now = _time.GetUtcNow();
+        if (ScheduleCalculator.NextOccurrence(schedule, now, _time.LocalTimeZone) is not { } next)
         {
-            _logger.LogWarning("Invalid DailyRefreshTime '{Value}'; defaulting to 24h interval.", configured);
+            _logger.LogWarning("Invalid data refresh time '{Value}'; defaulting to 24h interval.", schedule.TimeOfDay);
             return TimeSpan.FromHours(24);
         }
-
-        var now = _time.GetLocalNow().DateTime;
-        var next = now.Date.Add(timeOfDay);
-        if (next <= now)
-            next = next.AddDays(1);
 
         return next - now;
     }
