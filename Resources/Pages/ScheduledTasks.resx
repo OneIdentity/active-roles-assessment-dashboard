@@ -1,0 +1,104 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="PageTitle" xml:space="preserve"><value>Scheduled tasks</value></data>
+  <data name="Tasks" xml:space="preserve"><value>Tasks</value></data>
+  <data name="DataRefreshHint" xml:space="preserve"><value>The built-in data refresh runs daily at {0} (server local time).</value></data>
+  <data name="NoTasks" xml:space="preserve"><value>No scheduled tasks are defined.</value></data>
+  <data name="Col_Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Col_Type" xml:space="preserve"><value>Type</value></data>
+  <data name="Col_Schedule" xml:space="preserve"><value>Schedule</value></data>
+  <data name="Col_NextRun" xml:space="preserve"><value>Next run</value></data>
+  <data name="Col_LastRun" xml:space="preserve"><value>Last run</value></data>
+  <data name="DisabledSuffix" xml:space="preserve"><value>(disabled)</value></data>
+  <data name="Btn_History" xml:space="preserve"><value>History</value></data>
+  <data name="Btn_Edit" xml:space="preserve"><value>Edit</value></data>
+  <data name="Btn_RunNow" xml:space="preserve"><value>Run now</value></data>
+  <data name="Btn_Disable" xml:space="preserve"><value>Disable</value></data>
+  <data name="Btn_Enable" xml:space="preserve"><value>Enable</value></data>
+  <data name="Btn_Remove" xml:space="preserve"><value>Remove</value></data>
+  <data name="Btn_Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Btn_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="ConfirmRemove" xml:space="preserve"><value>Remove this scheduled task?</value></data>
+  <data name="RunHistory" xml:space="preserve"><value>Run history</value></data>
+  <data name="Col_Started" xml:space="preserve"><value>Started</value></data>
+  <data name="Col_Completed" xml:space="preserve"><value>Completed</value></data>
+  <data name="Col_Trigger" xml:space="preserve"><value>Trigger</value></data>
+  <data name="Col_Outcome" xml:space="preserve"><value>Outcome</value></data>
+  <data name="Col_Server" xml:space="preserve"><value>Server</value></data>
+  <data name="Col_Message" xml:space="preserve"><value>Message</value></data>
+  <data name="NewTask" xml:space="preserve"><value>New task</value></data>
+  <data name="EditTask" xml:space="preserve"><value>Edit &apos;{0}&apos;</value></data>
+  <data name="Field_Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Field_Type" xml:space="preserve"><value>Type</value></data>
+  <data name="Field_Frequency" xml:space="preserve"><value>Frequency</value></data>
+  <data name="Field_Time" xml:space="preserve"><value>Time (HH:mm)</value></data>
+  <data name="Field_IntervalHours" xml:space="preserve"><value>Every N hours</value></data>
+  <data name="Field_Weekdays" xml:space="preserve"><value>Weekdays</value></data>
+  <data name="Field_DayOfMonth" xml:space="preserve"><value>Day of month (empty = use weekday rule)</value></data>
+  <data name="Field_Occurrence" xml:space="preserve"><value>Occurrence</value></data>
+  <data name="Field_Weekday" xml:space="preserve"><value>Weekday</value></data>
+  <data name="Field_MonthOfQuarter" xml:space="preserve"><value>Month of quarter (1-3)</value></data>
+  <data name="Field_Month" xml:space="preserve"><value>Month (1-12)</value></data>
+  <data name="Field_Label" xml:space="preserve"><value>Label (optional)</value></data>
+  <data name="Field_AssessmentType" xml:space="preserve"><value>Assessment type</value></data>
+  <data name="AllAssessmentTypes" xml:space="preserve"><value>(all - cleanup only)</value></data>
+  <data name="Field_Target" xml:space="preserve"><value>Target</value></data>
+  <data name="Field_MaxAgeDays" xml:space="preserve"><value>Delete items older than (days)</value></data>
+  <data name="Field_KeepLatest" xml:space="preserve"><value>Always keep newest</value></data>
+  <data name="Field_IncludeManual" xml:space="preserve"><value>Also delete user-created items</value></data>
+  <data name="Field_ExecutingServer" xml:space="preserve"><value>Executing server (empty = any)</value></data>
+  <data name="Field_Enabled" xml:space="preserve"><value>Enabled</value></data>
+  <data name="Field_RunAfterRefresh" xml:space="preserve"><value>Also run after each data refresh</value></data>
+  <data name="Field_RunMissed" xml:space="preserve"><value>Run missed occurrence at startup</value></data>
+  <data name="Schedule_Hourly" xml:space="preserve"><value>Every {0} h at minute {1}</value></data>
+  <data name="Schedule_AtTime" xml:space="preserve"><value>{0} at {1}</value></data>
+  <data name="Freq_Hourly" xml:space="preserve"><value>Hourly</value></data>
+  <data name="Freq_Daily" xml:space="preserve"><value>Daily</value></data>
+  <data name="Freq_Weekly" xml:space="preserve"><value>Weekly</value></data>
+  <data name="Freq_Monthly" xml:space="preserve"><value>Monthly</value></data>
+  <data name="Freq_Quarterly" xml:space="preserve"><value>Quarterly</value></data>
+  <data name="Freq_Annually" xml:space="preserve"><value>Annually</value></data>
+  <data name="Type_DataRefresh" xml:space="preserve"><value>Data refresh</value></data>
+  <data name="Type_Snapshot" xml:space="preserve"><value>Snapshot</value></data>
+  <data name="Type_Assessment" xml:space="preserve"><value>Assessment</value></data>
+  <data name="Type_Cleanup" xml:space="preserve"><value>Cleanup</value></data>
+  <data name="Outcome_Succeeded" xml:space="preserve"><value>Succeeded</value></data>
+  <data name="Outcome_Failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="Outcome_Skipped" xml:space="preserve"><value>Skipped</value></data>
+  <data name="Trigger_Schedule" xml:space="preserve"><value>Schedule</value></data>
+  <data name="Trigger_Startup" xml:space="preserve"><value>Startup</value></data>
+  <data name="Trigger_CacheRebuild" xml:space="preserve"><value>Data refresh</value></data>
+  <data name="Trigger_Manual" xml:space="preserve"><value>Manual</value></data>
+  <data name="Trigger_MissedRun" xml:space="preserve"><value>Missed run</value></data>
+  <data name="Occ_First" xml:space="preserve"><value>First</value></data>
+  <data name="Occ_Second" xml:space="preserve"><value>Second</value></data>
+  <data name="Occ_Third" xml:space="preserve"><value>Third</value></data>
+  <data name="Occ_Fourth" xml:space="preserve"><value>Fourth</value></data>
+  <data name="Occ_Last" xml:space="preserve"><value>Last</value></data>
+  <data name="Target_Snapshots" xml:space="preserve"><value>Snapshots</value></data>
+  <data name="Target_Assessments" xml:space="preserve"><value>Assessments</value></data>
+  <data name="Target_All" xml:space="preserve"><value>All</value></data>
+  <data name="Status_Saved" xml:space="preserve"><value>Scheduled task &apos;{0}&apos; saved.</value></data>
+  <data name="Status_Removed" xml:space="preserve"><value>Scheduled task &apos;{0}&apos; removed.</value></data>
+  <data name="Status_Enabled" xml:space="preserve"><value>Scheduled task &apos;{0}&apos; enabled.</value></data>
+  <data name="Status_Disabled" xml:space="preserve"><value>Scheduled task &apos;{0}&apos; disabled.</value></data>
+  <data name="Status_Queued" xml:space="preserve"><value>Scheduled task &apos;{0}&apos; queued to run now. Refresh to see the result.</value></data>
+  <data name="Name is required." xml:space="preserve"><value>Name is required.</value></data>
+  <data name="The data refresh task is built in and cannot be added." xml:space="preserve"><value>The data refresh task is built in and cannot be added.</value></data>
+  <data name="Select a valid assessment type." xml:space="preserve"><value>Select a valid assessment type.</value></data>
+  <data name="Time of day must be in HH:mm (24-hour) format." xml:space="preserve"><value>Time of day must be in HH:mm (24-hour) format.</value></data>
+  <data name="Hourly interval must be between 1 and 23." xml:space="preserve"><value>Hourly interval must be between 1 and 23.</value></data>
+  <data name="Select at least one weekday." xml:space="preserve"><value>Select at least one weekday.</value></data>
+  <data name="Day of month must be between 1 and 31." xml:space="preserve"><value>Day of month must be between 1 and 31.</value></data>
+  <data name="Month of quarter must be between 1 and 3." xml:space="preserve"><value>Month of quarter must be between 1 and 3.</value></data>
+  <data name="Month must be between 1 and 12." xml:space="preserve"><value>Month must be between 1 and 12.</value></data>
+  <data name="Task parameter &apos;Target&apos; must be Snapshots, Assessments or All." xml:space="preserve"><value>Select what to clean up.</value></data>
+  <data name="Specify &apos;MaxAgeDays&apos; and/or &apos;KeepLatest&apos;." xml:space="preserve"><value>Specify a maximum age, a number of newest items to keep, or both.</value></data>
+  <data name="Task parameter &apos;MaxAgeDays&apos; must be a whole number of at least 1." xml:space="preserve"><value>The maximum age must be a whole number of at least 1.</value></data>
+  <data name="Task parameter &apos;KeepLatest&apos; must be a whole number of at least 0." xml:space="preserve"><value>The number of items to keep must be a whole number of at least 0.</value></data>
+  <data name="Task parameter &apos;AssessmentType&apos; is not a valid assessment type." xml:space="preserve"><value>Select a valid assessment type.</value></data>
+</root>

@@ -1,0 +1,104 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="PageTitle" xml:space="preserve"><value>Tareas programadas</value></data>
+  <data name="Tasks" xml:space="preserve"><value>Tareas</value></data>
+  <data name="DataRefreshHint" xml:space="preserve"><value>La actualización de datos integrada se ejecuta a diario a las {0} (hora local del servidor).</value></data>
+  <data name="NoTasks" xml:space="preserve"><value>No hay tareas programadas definidas.</value></data>
+  <data name="Col_Name" xml:space="preserve"><value>Nombre</value></data>
+  <data name="Col_Type" xml:space="preserve"><value>Tipo</value></data>
+  <data name="Col_Schedule" xml:space="preserve"><value>Programación</value></data>
+  <data name="Col_NextRun" xml:space="preserve"><value>Próxima ejecución</value></data>
+  <data name="Col_LastRun" xml:space="preserve"><value>Última ejecución</value></data>
+  <data name="DisabledSuffix" xml:space="preserve"><value>(deshabilitada)</value></data>
+  <data name="Btn_History" xml:space="preserve"><value>Historial</value></data>
+  <data name="Btn_Edit" xml:space="preserve"><value>Editar</value></data>
+  <data name="Btn_RunNow" xml:space="preserve"><value>Ejecutar ahora</value></data>
+  <data name="Btn_Disable" xml:space="preserve"><value>Deshabilitar</value></data>
+  <data name="Btn_Enable" xml:space="preserve"><value>Habilitar</value></data>
+  <data name="Btn_Remove" xml:space="preserve"><value>Quitar</value></data>
+  <data name="Btn_Save" xml:space="preserve"><value>Guardar</value></data>
+  <data name="Btn_Cancel" xml:space="preserve"><value>Cancelar</value></data>
+  <data name="ConfirmRemove" xml:space="preserve"><value>¿Quitar esta tarea programada?</value></data>
+  <data name="RunHistory" xml:space="preserve"><value>Historial de ejecuciones</value></data>
+  <data name="Col_Started" xml:space="preserve"><value>Iniciada</value></data>
+  <data name="Col_Completed" xml:space="preserve"><value>Finalizada</value></data>
+  <data name="Col_Trigger" xml:space="preserve"><value>Desencadenador</value></data>
+  <data name="Col_Outcome" xml:space="preserve"><value>Resultado</value></data>
+  <data name="Col_Server" xml:space="preserve"><value>Servidor</value></data>
+  <data name="Col_Message" xml:space="preserve"><value>Mensaje</value></data>
+  <data name="NewTask" xml:space="preserve"><value>Nueva tarea</value></data>
+  <data name="EditTask" xml:space="preserve"><value>Editar «{0}»</value></data>
+  <data name="Field_Name" xml:space="preserve"><value>Nombre</value></data>
+  <data name="Field_Type" xml:space="preserve"><value>Tipo</value></data>
+  <data name="Field_Frequency" xml:space="preserve"><value>Frecuencia</value></data>
+  <data name="Field_Time" xml:space="preserve"><value>Hora (HH:mm)</value></data>
+  <data name="Field_IntervalHours" xml:space="preserve"><value>Cada N horas</value></data>
+  <data name="Field_Weekdays" xml:space="preserve"><value>Días de la semana</value></data>
+  <data name="Field_DayOfMonth" xml:space="preserve"><value>Día del mes (vacío = usar regla de día de la semana)</value></data>
+  <data name="Field_Occurrence" xml:space="preserve"><value>Ocurrencia</value></data>
+  <data name="Field_Weekday" xml:space="preserve"><value>Día de la semana</value></data>
+  <data name="Field_MonthOfQuarter" xml:space="preserve"><value>Mes del trimestre (1-3)</value></data>
+  <data name="Field_Month" xml:space="preserve"><value>Mes (1-12)</value></data>
+  <data name="Field_Label" xml:space="preserve"><value>Etiqueta (opcional)</value></data>
+  <data name="Field_AssessmentType" xml:space="preserve"><value>Tipo de evaluación</value></data>
+  <data name="AllAssessmentTypes" xml:space="preserve"><value>(todos: solo limpieza)</value></data>
+  <data name="Field_Target" xml:space="preserve"><value>Destino</value></data>
+  <data name="Field_MaxAgeDays" xml:space="preserve"><value>Eliminar elementos con más de (días)</value></data>
+  <data name="Field_KeepLatest" xml:space="preserve"><value>Conservar siempre los más recientes</value></data>
+  <data name="Field_IncludeManual" xml:space="preserve"><value>Eliminar también los elementos creados por usuarios</value></data>
+  <data name="Field_ExecutingServer" xml:space="preserve"><value>Servidor de ejecución (vacío = cualquiera)</value></data>
+  <data name="Field_Enabled" xml:space="preserve"><value>Habilitada</value></data>
+  <data name="Field_RunAfterRefresh" xml:space="preserve"><value>Ejecutar también tras cada actualización de datos</value></data>
+  <data name="Field_RunMissed" xml:space="preserve"><value>Ejecutar la ocurrencia perdida al iniciar</value></data>
+  <data name="Schedule_Hourly" xml:space="preserve"><value>Cada {0} h en el minuto {1}</value></data>
+  <data name="Schedule_AtTime" xml:space="preserve"><value>{0} a las {1}</value></data>
+  <data name="Freq_Hourly" xml:space="preserve"><value>Cada hora</value></data>
+  <data name="Freq_Daily" xml:space="preserve"><value>Diaria</value></data>
+  <data name="Freq_Weekly" xml:space="preserve"><value>Semanal</value></data>
+  <data name="Freq_Monthly" xml:space="preserve"><value>Mensual</value></data>
+  <data name="Freq_Quarterly" xml:space="preserve"><value>Trimestral</value></data>
+  <data name="Freq_Annually" xml:space="preserve"><value>Anual</value></data>
+  <data name="Type_DataRefresh" xml:space="preserve"><value>Actualización de datos</value></data>
+  <data name="Type_Snapshot" xml:space="preserve"><value>Instantánea</value></data>
+  <data name="Type_Assessment" xml:space="preserve"><value>Evaluación</value></data>
+  <data name="Type_Cleanup" xml:space="preserve"><value>Limpieza</value></data>
+  <data name="Outcome_Succeeded" xml:space="preserve"><value>Correcta</value></data>
+  <data name="Outcome_Failed" xml:space="preserve"><value>Error</value></data>
+  <data name="Outcome_Skipped" xml:space="preserve"><value>Omitida</value></data>
+  <data name="Trigger_Schedule" xml:space="preserve"><value>Programación</value></data>
+  <data name="Trigger_Startup" xml:space="preserve"><value>Inicio</value></data>
+  <data name="Trigger_CacheRebuild" xml:space="preserve"><value>Actualización de datos</value></data>
+  <data name="Trigger_Manual" xml:space="preserve"><value>Manual</value></data>
+  <data name="Trigger_MissedRun" xml:space="preserve"><value>Ejecución perdida</value></data>
+  <data name="Occ_First" xml:space="preserve"><value>Primer</value></data>
+  <data name="Occ_Second" xml:space="preserve"><value>Segundo</value></data>
+  <data name="Occ_Third" xml:space="preserve"><value>Tercer</value></data>
+  <data name="Occ_Fourth" xml:space="preserve"><value>Cuarto</value></data>
+  <data name="Occ_Last" xml:space="preserve"><value>Último</value></data>
+  <data name="Target_Snapshots" xml:space="preserve"><value>Instantáneas</value></data>
+  <data name="Target_Assessments" xml:space="preserve"><value>Evaluaciones</value></data>
+  <data name="Target_All" xml:space="preserve"><value>Todos</value></data>
+  <data name="Status_Saved" xml:space="preserve"><value>Tarea programada «{0}» guardada.</value></data>
+  <data name="Status_Removed" xml:space="preserve"><value>Tarea programada «{0}» quitada.</value></data>
+  <data name="Status_Enabled" xml:space="preserve"><value>Tarea programada «{0}» habilitada.</value></data>
+  <data name="Status_Disabled" xml:space="preserve"><value>Tarea programada «{0}» deshabilitada.</value></data>
+  <data name="Status_Queued" xml:space="preserve"><value>La tarea programada «{0}» se ejecutará ahora. Actualice la página para ver el resultado.</value></data>
+  <data name="Name is required." xml:space="preserve"><value>El nombre es obligatorio.</value></data>
+  <data name="The data refresh task is built in and cannot be added." xml:space="preserve"><value>La tarea de actualización de datos es integrada y no se puede agregar.</value></data>
+  <data name="Select a valid assessment type." xml:space="preserve"><value>Seleccione un tipo de evaluación válido.</value></data>
+  <data name="Time of day must be in HH:mm (24-hour) format." xml:space="preserve"><value>La hora debe tener el formato HH:mm (24 horas).</value></data>
+  <data name="Hourly interval must be between 1 and 23." xml:space="preserve"><value>El intervalo de horas debe estar entre 1 y 23.</value></data>
+  <data name="Select at least one weekday." xml:space="preserve"><value>Seleccione al menos un día de la semana.</value></data>
+  <data name="Day of month must be between 1 and 31." xml:space="preserve"><value>El día del mes debe estar entre 1 y 31.</value></data>
+  <data name="Month of quarter must be between 1 and 3." xml:space="preserve"><value>El mes del trimestre debe estar entre 1 y 3.</value></data>
+  <data name="Month must be between 1 and 12." xml:space="preserve"><value>El mes debe estar entre 1 y 12.</value></data>
+  <data name="Task parameter &apos;Target&apos; must be Snapshots, Assessments or All." xml:space="preserve"><value>Seleccione qué limpiar.</value></data>
+  <data name="Specify &apos;MaxAgeDays&apos; and/or &apos;KeepLatest&apos;." xml:space="preserve"><value>Indique una antigüedad máxima, un número de elementos recientes que conservar, o ambos.</value></data>
+  <data name="Task parameter &apos;MaxAgeDays&apos; must be a whole number of at least 1." xml:space="preserve"><value>La antigüedad máxima debe ser un número entero de al menos 1.</value></data>
+  <data name="Task parameter &apos;KeepLatest&apos; must be a whole number of at least 0." xml:space="preserve"><value>El número de elementos que conservar debe ser un número entero de al menos 0.</value></data>
+  <data name="Task parameter &apos;AssessmentType&apos; is not a valid assessment type." xml:space="preserve"><value>Seleccione un tipo de evaluación válido.</value></data>
+</root>

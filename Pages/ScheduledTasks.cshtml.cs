@@ -46,8 +46,12 @@ public class ScheduledTasksModel : DashboardPageModel
     [BindProperty(SupportsGet = true)]
     public string? HistoryId { get; set; }
 
+    /// <summary>Resource key of the status message shown after an action; formatted with <see cref="StatusArg"/>.</summary>
     [TempData]
-    public string? StatusMessage { get; set; }
+    public string? StatusKey { get; set; }
+
+    [TempData]
+    public string? StatusArg { get; set; }
 
     public bool CanManageAny => RolePermissionRegistry.CanManageAnyScheduledTask(DashboardPermissions, IsActiveRolesAdmin);
 
@@ -101,7 +105,7 @@ public class ScheduledTasksModel : DashboardPageModel
         }
 
         var saved = _store.Save(Editor);
-        StatusMessage = $"Scheduled task '{saved.Name}' saved.";
+        SetStatus("Status_Saved", saved.Name);
         return RedirectToPage();
     }
 
@@ -109,21 +113,21 @@ public class ScheduledTasksModel : DashboardPageModel
         await ManageExistingAsync(id, task =>
         {
             _store.Delete(task.Id);
-            return $"Scheduled task '{task.Name}' removed.";
+            return "Status_Removed";
         });
 
     public async Task<IActionResult> OnPostToggleAsync(string id) =>
         await ManageExistingAsync(id, task =>
         {
             _store.SetEnabled(task.Id, !task.Enabled);
-            return $"Scheduled task '{task.Name}' {(task.Enabled ? "disabled" : "enabled")}.";
+            return task.Enabled ? "Status_Disabled" : "Status_Enabled";
         });
 
     public async Task<IActionResult> OnPostRunNowAsync(string id) =>
         await ManageExistingAsync(id, task =>
         {
             _scheduler.RunNow(task.Id);
-            return $"Scheduled task '{task.Name}' queued to run now. Refresh to see the result.";
+            return "Status_Queued";
         });
 
     private async Task<IActionResult> ManageExistingAsync(string id, Func<ScheduledTaskDefinition, string> action)
@@ -135,8 +139,14 @@ public class ScheduledTasksModel : DashboardPageModel
         if (task == null) return NotFound();
         if (!CanManage(task.Type)) return Forbid();
 
-        StatusMessage = action(task);
+        SetStatus(action(task), task.Name);
         return RedirectToPage();
+    }
+
+    private void SetStatus(string key, string arg)
+    {
+        StatusKey = key;
+        StatusArg = arg;
     }
 
     private ScheduledTaskDefinition? FindTask(string id) =>

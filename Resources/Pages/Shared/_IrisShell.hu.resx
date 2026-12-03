@@ -59,4 +59,5 @@
   <data name="Tools" xml:space="preserve">
 	<value>Eszközök</value>
   </data>
+  <data name="ScheduledTasks" xml:space="preserve"><value>Ütemezett feladatok</value></data>
 </root>

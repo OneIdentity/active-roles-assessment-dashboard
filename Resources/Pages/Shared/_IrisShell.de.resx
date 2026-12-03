@@ -59,4 +59,5 @@
   <data name="Tools" xml:space="preserve">
 	<value>Werkzeuge</value>
   </data>
+  <data name="ScheduledTasks" xml:space="preserve"><value>Geplante Aufgaben</value></data>
 </root>
