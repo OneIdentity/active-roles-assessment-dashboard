@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="PageTitle" xml:space="preserve"><value>Zertifikatsprüfung</value></data>
+  <data name="Intro" xml:space="preserve"><value>Verbindung zu einem Endpunkt herstellen und das vorgelegte Zertifikat prüfen: Gültigkeitszeitraum, Tage bis zum Ablauf, Übereinstimmung des Hostnamens und Zertifikatskette. Es werden nur öffentliche Zertifikatsdaten gelesen.</value></data>
+  <data name="Host" xml:space="preserve"><value>Host</value></data>
+  <data name="Port" xml:space="preserve"><value>Port</value></data>
+  <data name="Protocol" xml:space="preserve"><value>Protokoll</value></data>
+  <data name="Protocol_Tls" xml:space="preserve"><value>TLS (HTTPS, LDAPS, ...)</value></data>
+  <data name="Protocol_SqlServer" xml:space="preserve"><value>SQL Server</value></data>
+  <data name="WarningDays" xml:space="preserve"><value>Warnen bei Ablauf innerhalb von (Tagen)</value></data>
+  <data name="Inspect" xml:space="preserve"><value>Prüfen</value></data>
+  <data name="ProtocolHint" xml:space="preserve"><value>Verwenden Sie SQL Server für SQL Server-Instanzen (Standardport 1433). Für strikte SQL Server-Verschlüsselung (TDS 8.0) verwenden Sie TLS.</value></data>
+  <data name="Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Status_Ok" xml:space="preserve"><value>Gültig</value></data>
+  <data name="Status_Expiring" xml:space="preserve"><value>Läuft bald ab</value></data>
+  <data name="Status_Expired" xml:space="preserve"><value>Abgelaufen</value></data>
+  <data name="Status_NotYetValid" xml:space="preserve"><value>Noch nicht gültig</value></data>
+  <data name="Status_Error" xml:space="preserve"><value>Zertifikat konnte nicht abgerufen werden</value></data>
+  <data name="Error" xml:space="preserve"><value>Fehler</value></data>
+  <data name="Subject" xml:space="preserve"><value>Antragsteller</value></data>
+  <data name="Issuer" xml:space="preserve"><value>Aussteller</value></data>
+  <data name="ValidFrom" xml:space="preserve"><value>Gültig ab</value></data>
+  <data name="ValidTo" xml:space="preserve"><value>Gültig bis</value></data>
+  <data name="DaysRemaining" xml:space="preserve"><value>Verbleibende Tage</value></data>
+  <data name="HostnameMatch" xml:space="preserve"><value>Hostname stimmt überein</value></data>
+  <data name="SelfSigned" xml:space="preserve"><value>Selbstsigniert</value></data>
+  <data name="Thumbprint" xml:space="preserve"><value>Fingerabdruck</value></data>
+  <data name="SerialNumber" xml:space="preserve"><value>Seriennummer</value></data>
+  <data name="San" xml:space="preserve"><value>Alternative Antragstellernamen</value></data>
+  <data name="TlsProtocol" xml:space="preserve"><value>TLS-Protokoll</value></data>
+  <data name="ChainErrors" xml:space="preserve"><value>Kettenfehler</value></data>
+  <data name="None" xml:space="preserve"><value>Keine</value></data>
+  <data name="Chain" xml:space="preserve"><value>Zertifikatskette</value></data>
+  <data name="Yes" xml:space="preserve"><value>Ja</value></data>
+  <data name="No" xml:space="preserve"><value>Nein</value></data>
+</root>

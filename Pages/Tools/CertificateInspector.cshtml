@@ -1,0 +1,113 @@
+@page
+@model ActiveRolesDashboard.Pages.Tools.CertificateInspectorModel
+@inject Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer Localizer
+@using ActiveRolesDashboard.Services.Certificates
+@{
+    ViewData["Title"] = "Certificate Inspector";
+    Layout = null;
+    var r = Model.Result;
+}
+<!DOCTYPE html>
+<html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName">
+<head>
+    <meta charset="utf-8" />
+    <base href="@Url.Content("~/")" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/x-icon" href="@Url.Content("~/favicon.ico")" asp-append-version="true" />
+    <title>Active Roles Dashboard - @Localizer["PageTitle"]</title>
+    <link rel="stylesheet" href="css/iris-tokens.css" asp-append-version="true" />
+    <link rel="stylesheet" href="css/iris-auth.css" asp-append-version="true" />
+    <link rel="stylesheet" href="css/iris-shell.css" asp-append-version="true" />
+    <link rel="stylesheet" href="css/iris-snapshots.css" asp-append-version="true" />
+    <link rel="stylesheet" href="css/iris-group-tree.css" asp-append-version="true" />
+</head>
+<body class="iris-shell iris-tools">
+<div class="page iris-shell-page">
+    @{
+        ViewData["IrisActive"] = "tools";
+        ViewData["IrisCrumb"] = ActiveRolesDashboard.Services.ToolCatalog.Localize("Tools", "Tools");
+    }
+    <partial name="_IrisShell" />
+    <main class="iris-shell-main">
+    @{ ViewData["ActiveTool"] = "certificateinspector"; }
+    <partial name="_ToolTabs" />
+    <p class="snap-hint">@Localizer["Intro"]</p>
+
+    <section class="snap-card">
+    <form method="post" asp-page-handler="Inspect" class="snap-compare-form ga-search">
+        <label class="ga-query">@Localizer["Host"]
+            <input type="text" name="Host" value="@Model.Host" class="snap-input" required placeholder="sql01.example.com" />
+        </label>
+        <label>@Localizer["Port"]
+            <input type="number" name="Port" value="@Model.Port" min="1" max="65535" class="snap-input" required />
+        </label>
+        <label>@Localizer["Protocol"]
+            <select name="Protocol" class="snap-input">
+                <option value="Tls" selected="@(Model.Protocol == CertificateEndpointProtocol.Tls)">@Localizer["Protocol_Tls"]</option>
+                <option value="SqlServer" selected="@(Model.Protocol == CertificateEndpointProtocol.SqlServer)">@Localizer["Protocol_SqlServer"]</option>
+            </select>
+        </label>
+        <label>@Localizer["WarningDays"]
+            <input type="number" name="WarningDays" value="@Model.WarningDays" min="0" max="3650" class="snap-input" />
+        </label>
+        <button type="submit" class="snap-btn snap-btn-primary">@Localizer["Inspect"]</button>
+    </form>
+    <p class="snap-hint">@Localizer["ProtocolHint"]</p>
+    </section>
+
+    @if (r != null)
+    {
+        <section class="snap-card">
+            <h2>@r.Host:@r.Port</h2>
+            <dl class="ga-facts">
+                <dt>@Localizer["Status"]</dt><dd><strong>@Localizer["Status_" + r.Status]</strong></dd>
+                @if (r.Error != null)
+                {
+                    <dt>@Localizer["Error"]</dt><dd>@r.Error</dd>
+                }
+                @if (r.Subject != null)
+                {
+                    <dt>@Localizer["Subject"]</dt><dd>@r.Subject</dd>
+                    <dt>@Localizer["Issuer"]</dt><dd>@r.Issuer</dd>
+                    <dt>@Localizer["ValidFrom"]</dt><dd>@r.NotBeforeUtc?.ToLocalTime().ToString("g")</dd>
+                    <dt>@Localizer["ValidTo"]</dt><dd>@r.NotAfterUtc?.ToLocalTime().ToString("g")</dd>
+                    <dt>@Localizer["DaysRemaining"]</dt><dd>@r.DaysRemaining</dd>
+                    <dt>@Localizer["HostnameMatch"]</dt><dd>@(r.HostnameMatches ? Localizer["Yes"] : Localizer["No"])</dd>
+                    <dt>@Localizer["SelfSigned"]</dt><dd>@(r.SelfSigned ? Localizer["Yes"] : Localizer["No"])</dd>
+                    <dt>@Localizer["Thumbprint"]</dt><dd><code>@r.Thumbprint</code></dd>
+                    <dt>@Localizer["SerialNumber"]</dt><dd><code>@r.SerialNumber</code></dd>
+                    <dt>@Localizer["San"]</dt><dd>@(r.SubjectAlternativeNames.Count == 0 ? "-" : string.Join(", ", r.SubjectAlternativeNames))</dd>
+                    <dt>@Localizer["TlsProtocol"]</dt><dd>@(r.TlsProtocol ?? "-")</dd>
+                    <dt>@Localizer["ChainErrors"]</dt><dd>@(r.ChainErrors.Count == 0 ? Localizer["None"].Value : string.Join(", ", r.ChainErrors))</dd>
+                }
+            </dl>
+            @if (r.Chain.Count > 0)
+            {
+                <h3>@Localizer["Chain"]</h3>
+                <table class="snap-table">
+                    <thead><tr><th>@Localizer["Subject"]</th><th>@Localizer["Issuer"]</th><th>@Localizer["ValidTo"]</th><th>@Localizer["Thumbprint"]</th></tr></thead>
+                    <tbody>
+                    @foreach (var c in r.Chain)
+                    {
+                        <tr><td>@c.Subject</td><td>@c.Issuer</td><td>@c.NotAfterUtc.ToLocalTime().ToString("g")</td><td><code>@c.Thumbprint</code></td></tr>
+                    }
+                    </tbody>
+                </table>
+            }
+        </section>
+    }
+    </main>
+</div>
+<script>
+(function () {
+    var proto = document.querySelector('select[name="Protocol"]');
+    var port = document.querySelector('input[name="Port"]');
+    if (!proto || !port) return;
+    var defaults = { Tls: '443', SqlServer: '1433' };
+    proto.addEventListener('change', function () {
+        if (port.value === '' || port.value === '443' || port.value === '1433') port.value = defaults[proto.value] || port.value;
+    });
+})();
+</script>
+</body>
+</html>

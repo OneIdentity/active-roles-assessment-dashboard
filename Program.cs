@@ -171,6 +171,7 @@ builder.Services.Configure<ActiveRolesDashboard.Services.PermissionTracker.Permi
 builder.Services.AddSingleton<ActiveRolesDashboard.Services.PermissionTracker.IPermissionScanDataSource, ActiveRolesDashboard.Services.PermissionTracker.ActiveRolesPermissionScanDataSource>();
 builder.Services.AddSingleton<ActiveRolesDashboard.Services.PermissionTracker.PermissionScanJobManager>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<ActiveRolesDashboard.Services.PermissionTracker.PermissionScanJobManager>());
+builder.Services.AddSingleton(_ => new ActiveRolesDashboard.Services.Certificates.CertificateInspector());
 
 // In-memory performance-trend samples + the background sampler that captures them on an interval
 // using the service-account identity (mirrors the superset loader).

@@ -16,4 +16,7 @@
   <data name="Tool_PermissionTracker" xml:space="preserve">
 	<value>Rilevamento autorizzazioni</value>
   </data>
+  <data name="Tool_CertificateInspector" xml:space="preserve">
+	<value>Ispettore certificati</value>
+  </data>
 </root>

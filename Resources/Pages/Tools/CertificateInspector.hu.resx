@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="PageTitle" xml:space="preserve"><value>Tanúsítványvizsgáló</value></data>
+  <data name="Intro" xml:space="preserve"><value>Csatlakozás egy végponthoz és az általa bemutatott tanúsítvány vizsgálata: érvényességi idő, lejáratig hátralévő napok, gazdagépnév egyezése és tanúsítványlánc. Csak nyilvános tanúsítványadatok kerülnek beolvasásra.</value></data>
+  <data name="Host" xml:space="preserve"><value>Gazdagép</value></data>
+  <data name="Port" xml:space="preserve"><value>Port</value></data>
+  <data name="Protocol" xml:space="preserve"><value>Protokoll</value></data>
+  <data name="Protocol_Tls" xml:space="preserve"><value>TLS (HTTPS, LDAPS, ...)</value></data>
+  <data name="Protocol_SqlServer" xml:space="preserve"><value>SQL Server</value></data>
+  <data name="WarningDays" xml:space="preserve"><value>Figyelmeztetés lejárat előtt (nap)</value></data>
+  <data name="Inspect" xml:space="preserve"><value>Vizsgálat</value></data>
+  <data name="ProtocolHint" xml:space="preserve"><value>SQL Server-példányokhoz használja az SQL Server lehetőséget (alapértelmezett port: 1433). Szigorú SQL Server-titkosításhoz (TDS 8.0) használja a TLS lehetőséget.</value></data>
+  <data name="Status" xml:space="preserve"><value>Állapot</value></data>
+  <data name="Status_Ok" xml:space="preserve"><value>Érvényes</value></data>
+  <data name="Status_Expiring" xml:space="preserve"><value>Hamarosan lejár</value></data>
+  <data name="Status_Expired" xml:space="preserve"><value>Lejárt</value></data>
+  <data name="Status_NotYetValid" xml:space="preserve"><value>Még nem érvényes</value></data>
+  <data name="Status_Error" xml:space="preserve"><value>A tanúsítvány nem kérhető le</value></data>
+  <data name="Error" xml:space="preserve"><value>Hiba</value></data>
+  <data name="Subject" xml:space="preserve"><value>Tulajdonos</value></data>
+  <data name="Issuer" xml:space="preserve"><value>Kiállító</value></data>
+  <data name="ValidFrom" xml:space="preserve"><value>Érvényesség kezdete</value></data>
+  <data name="ValidTo" xml:space="preserve"><value>Érvényesség vége</value></data>
+  <data name="DaysRemaining" xml:space="preserve"><value>Hátralévő napok</value></data>
+  <data name="HostnameMatch" xml:space="preserve"><value>Gazdagépnév egyezik</value></data>
+  <data name="SelfSigned" xml:space="preserve"><value>Önaláírt</value></data>
+  <data name="Thumbprint" xml:space="preserve"><value>Ujjlenyomat</value></data>
+  <data name="SerialNumber" xml:space="preserve"><value>Sorozatszám</value></data>
+  <data name="San" xml:space="preserve"><value>Tulajdonos alternatív nevei</value></data>
+  <data name="TlsProtocol" xml:space="preserve"><value>TLS-protokoll</value></data>
+  <data name="ChainErrors" xml:space="preserve"><value>Lánchibák</value></data>
+  <data name="None" xml:space="preserve"><value>Nincs</value></data>
+  <data name="Chain" xml:space="preserve"><value>Tanúsítványlánc</value></data>
+  <data name="Yes" xml:space="preserve"><value>Igen</value></data>
+  <data name="No" xml:space="preserve"><value>Nem</value></data>
+</root>

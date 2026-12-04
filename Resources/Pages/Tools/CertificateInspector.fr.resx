@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="PageTitle" xml:space="preserve"><value>Inspecteur de certificats</value></data>
+  <data name="Intro" xml:space="preserve"><value>Connectez-vous à un point de terminaison et inspectez le certificat qu'il présente : période de validité, jours avant expiration, correspondance du nom d'hôte et chaîne de certificats. Seules les données publiques du certificat sont lues.</value></data>
+  <data name="Host" xml:space="preserve"><value>Hôte</value></data>
+  <data name="Port" xml:space="preserve"><value>Port</value></data>
+  <data name="Protocol" xml:space="preserve"><value>Protocole</value></data>
+  <data name="Protocol_Tls" xml:space="preserve"><value>TLS (HTTPS, LDAPS, ...)</value></data>
+  <data name="Protocol_SqlServer" xml:space="preserve"><value>SQL Server</value></data>
+  <data name="WarningDays" xml:space="preserve"><value>Avertir si expiration sous (jours)</value></data>
+  <data name="Inspect" xml:space="preserve"><value>Inspecter</value></data>
+  <data name="ProtocolHint" xml:space="preserve"><value>Utilisez SQL Server pour les instances SQL Server (port par défaut 1433). Pour le chiffrement strict de SQL Server (TDS 8.0), utilisez TLS.</value></data>
+  <data name="Status" xml:space="preserve"><value>État</value></data>
+  <data name="Status_Ok" xml:space="preserve"><value>Valide</value></data>
+  <data name="Status_Expiring" xml:space="preserve"><value>Expire bientôt</value></data>
+  <data name="Status_Expired" xml:space="preserve"><value>Expiré</value></data>
+  <data name="Status_NotYetValid" xml:space="preserve"><value>Pas encore valide</value></data>
+  <data name="Status_Error" xml:space="preserve"><value>Impossible de récupérer le certificat</value></data>
+  <data name="Error" xml:space="preserve"><value>Erreur</value></data>
+  <data name="Subject" xml:space="preserve"><value>Objet</value></data>
+  <data name="Issuer" xml:space="preserve"><value>Émetteur</value></data>
+  <data name="ValidFrom" xml:space="preserve"><value>Valide du</value></data>
+  <data name="ValidTo" xml:space="preserve"><value>Valide jusqu'au</value></data>
+  <data name="DaysRemaining" xml:space="preserve"><value>Jours restants</value></data>
+  <data name="HostnameMatch" xml:space="preserve"><value>Le nom d'hôte correspond</value></data>
+  <data name="SelfSigned" xml:space="preserve"><value>Auto-signé</value></data>
+  <data name="Thumbprint" xml:space="preserve"><value>Empreinte</value></data>
+  <data name="SerialNumber" xml:space="preserve"><value>Numéro de série</value></data>
+  <data name="San" xml:space="preserve"><value>Autres noms de l'objet</value></data>
+  <data name="TlsProtocol" xml:space="preserve"><value>Protocole TLS</value></data>
+  <data name="ChainErrors" xml:space="preserve"><value>Erreurs de chaîne</value></data>
+  <data name="None" xml:space="preserve"><value>Aucune</value></data>
+  <data name="Chain" xml:space="preserve"><value>Chaîne de certificats</value></data>
+  <data name="Yes" xml:space="preserve"><value>Oui</value></data>
+  <data name="No" xml:space="preserve"><value>Non</value></data>
+</root>
