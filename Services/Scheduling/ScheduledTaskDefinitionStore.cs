@@ -54,6 +54,10 @@ public sealed class ScheduledTaskDefinitionStore
                 try { ScheduledCleanupTaskExecutor.ParseOptions(task); }
                 catch (InvalidOperationException ex) { errors.Add(ex.Message); }
                 break;
+            case ScheduledTaskType.CertificateCheck:
+                try { ScheduledCertificateCheckTaskExecutor.ParseOptions(task); }
+                catch (InvalidOperationException ex) { errors.Add(ex.Message); }
+                break;
         }
         return errors;
     }

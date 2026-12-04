@@ -96,6 +96,68 @@
             }
         </section>
     }
+
+    <section class="snap-card">
+        <h2>@Localizer["Monitored"]</h2>
+        <p class="snap-hint">@string.Format(Localizer["MonitoredHint"].Value, Model.MonitorWarningDays)</p>
+        @if (Model.Monitored.Count == 0)
+        {
+            <p>@Localizer["MonitoredNone"]</p>
+        }
+        else
+        {
+            <table class="snap-table">
+                <thead><tr><th>@Localizer["Environment"]</th><th>@Localizer["Endpoint"]</th><th>@Localizer["Protocol"]</th><th>@Localizer["Status"]</th><th>@Localizer["ValidTo"]</th><th>@Localizer["DaysRemaining"]</th><th>@Localizer["LastChecked"]</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var m in Model.Monitored)
+                {
+                    var ep = m.Endpoint; var lr = m.Latest;
+                    <tr style="@(ep.Enabled ? "" : "opacity:.55")">
+                        <td>@(string.IsNullOrEmpty(ep.Environment) ? "-" : ep.Environment)</td>
+                        <td>@ep.DisplayName<br /><small>@ep.Host:@ep.Port</small></td>
+                        <td>@Localizer["Protocol_" + ep.Protocol]</td>
+                        <td>@if (lr == null) { <span>-</span> } else { <strong title="@lr.Error">@Localizer["Status_" + lr.Status]</strong> }</td>
+                        <td>@(lr?.NotAfterUtc?.ToLocalTime().ToString("d") ?? "-")</td>
+                        <td>@(lr?.DaysRemaining?.ToString() ?? "-")</td>
+                        <td>@(lr?.CheckedAtUtc.ToLocalTime().ToString("g") ?? Localizer["Never"].Value)</td>
+                        <td>
+                            @if (Model.CanManageEndpoints)
+                            {
+                                <form method="post" asp-page-handler="CheckEndpoint" asp-route-id="@ep.Id" style="display:inline"><button type="submit" class="snap-btn">@Localizer["CheckNow"]</button></form>
+                                <form method="post" asp-page-handler="ToggleEndpoint" asp-route-id="@ep.Id" style="display:inline"><button type="submit" class="snap-btn">@(ep.Enabled ? Localizer["Disable"] : Localizer["Enable"])</button></form>
+                                <form method="post" asp-page-handler="DeleteEndpoint" asp-route-id="@ep.Id" style="display:inline" onsubmit="return confirm('@Localizer["ConfirmRemove"]');"><button type="submit" class="snap-btn">@Localizer["Remove"]</button></form>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        }
+
+        @if (Model.CanManageEndpoints)
+        {
+            <h3>@Localizer["AddEndpoint"]</h3>
+            @if (Model.EndpointErrors.Count > 0)
+            {
+                <ul style="color:#b00020">@foreach (var err in Model.EndpointErrors) { <li>@err</li> }</ul>
+            }
+            <form method="post" asp-page-handler="AddEndpoint" class="snap-compare-form ga-search">
+                <label>@Localizer["Name"] <input type="text" name="NewEndpoint.Name" value="@Model.NewEndpoint.Name" class="snap-input" maxlength="80" /></label>
+                <label>@Localizer["Host"] <input type="text" name="NewEndpoint.Host" value="@Model.NewEndpoint.Host" class="snap-input" required /></label>
+                <label>@Localizer["Port"] <input type="number" name="NewEndpoint.Port" value="@Model.NewEndpoint.Port" min="1" max="65535" class="snap-input" required /></label>
+                <label>@Localizer["Protocol"]
+                    <select name="NewEndpoint.Protocol" class="snap-input">
+                        <option value="Tls" selected="@(Model.NewEndpoint.Protocol == CertificateEndpointProtocol.Tls)">@Localizer["Protocol_Tls"]</option>
+                        <option value="SqlServer" selected="@(Model.NewEndpoint.Protocol == CertificateEndpointProtocol.SqlServer)">@Localizer["Protocol_SqlServer"]</option>
+                    </select>
+                </label>
+                <label>@Localizer["Environment"] <input type="text" name="NewEndpoint.Environment" value="@Model.NewEndpoint.Environment" class="snap-input" placeholder="prod.example.com" /></label>
+                <input type="hidden" name="NewEndpoint.Enabled" value="true" />
+                <button type="submit" class="snap-btn snap-btn-primary">@Localizer["Add"]</button>
+            </form>
+            <p class="snap-hint">@Localizer["ScheduleHint"]</p>
+        }
+    </section>
     </main>
 </div>
 <script>

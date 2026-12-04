@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
@@ -37,4 +37,20 @@
   <data name="Chain" xml:space="preserve"><value>Cadena de certificados</value></data>
   <data name="Yes" xml:space="preserve"><value>Sí</value></data>
   <data name="No" xml:space="preserve"><value>No</value></data>
+  <data name="Monitored" xml:space="preserve"><value>Endpoints supervisados</value></data>
+  <data name="MonitoredHint" xml:space="preserve"><value>Últimos resultados de las comprobaciones programadas. Los certificados que caducan en {0} días se notifican como próximos a caducar.</value></data>
+  <data name="MonitoredNone" xml:space="preserve"><value>Aún no se supervisa ningún endpoint.</value></data>
+  <data name="Environment" xml:space="preserve"><value>Entorno</value></data>
+  <data name="Endpoint" xml:space="preserve"><value>Endpoint</value></data>
+  <data name="LastChecked" xml:space="preserve"><value>Última comprobación</value></data>
+  <data name="Never" xml:space="preserve"><value>Nunca</value></data>
+  <data name="CheckNow" xml:space="preserve"><value>Comprobar ahora</value></data>
+  <data name="Enable" xml:space="preserve"><value>Habilitar</value></data>
+  <data name="Disable" xml:space="preserve"><value>Deshabilitar</value></data>
+  <data name="Remove" xml:space="preserve"><value>Quitar</value></data>
+  <data name="ConfirmRemove" xml:space="preserve"><value>¿Quitar este endpoint supervisado?</value></data>
+  <data name="AddEndpoint" xml:space="preserve"><value>Agregar endpoint supervisado</value></data>
+  <data name="Name" xml:space="preserve"><value>Nombre</value></data>
+  <data name="Add" xml:space="preserve"><value>Agregar</value></data>
+  <data name="ScheduleHint" xml:space="preserve"><value>Cree una tarea programada &quot;Comprobación de certificados&quot; para comprobar estos endpoints automáticamente.</value></data>
 </root>

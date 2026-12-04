@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
@@ -37,4 +37,20 @@
   <data name="Chain" xml:space="preserve"><value>Certificate chain</value></data>
   <data name="Yes" xml:space="preserve"><value>Yes</value></data>
   <data name="No" xml:space="preserve"><value>No</value></data>
+  <data name="Monitored" xml:space="preserve"><value>Monitored endpoints</value></data>
+  <data name="MonitoredHint" xml:space="preserve"><value>Latest results from scheduled certificate checks. Certificates expiring within {0} days are reported as expiring.</value></data>
+  <data name="MonitoredNone" xml:space="preserve"><value>No endpoints are monitored yet.</value></data>
+  <data name="Environment" xml:space="preserve"><value>Environment</value></data>
+  <data name="Endpoint" xml:space="preserve"><value>Endpoint</value></data>
+  <data name="LastChecked" xml:space="preserve"><value>Last checked</value></data>
+  <data name="Never" xml:space="preserve"><value>Never</value></data>
+  <data name="CheckNow" xml:space="preserve"><value>Check now</value></data>
+  <data name="Enable" xml:space="preserve"><value>Enable</value></data>
+  <data name="Disable" xml:space="preserve"><value>Disable</value></data>
+  <data name="Remove" xml:space="preserve"><value>Remove</value></data>
+  <data name="ConfirmRemove" xml:space="preserve"><value>Remove this monitored endpoint?</value></data>
+  <data name="AddEndpoint" xml:space="preserve"><value>Add monitored endpoint</value></data>
+  <data name="Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Add" xml:space="preserve"><value>Add</value></data>
+  <data name="ScheduleHint" xml:space="preserve"><value>Create a &quot;Certificate check&quot; scheduled task to check these endpoints automatically.</value></data>
 </root>

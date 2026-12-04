@@ -1210,6 +1210,10 @@ public class ActiveRolesConfig
     // persisted separately under App_Data, never in appsettings.
     public ScheduledTasksConfig ScheduledTasks { get; set; } = new();
 
+    // Endpoint certificate monitoring (monitored endpoints + expiry threshold). Latest results are
+    // persisted under App_Data\Certificates, never in appsettings.
+    public CertificateMonitoringConfig Certificates { get; set; } = new();
+
     // Automatic, interval-based capture of performance-probe latency for trend charts.
     // Collection reuses the service-account identity; samples are held in memory only.
     public PerformanceTrendingConfig PerformanceTrending { get; set; } = new();

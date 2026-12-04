@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
@@ -37,4 +37,20 @@
   <data name="Chain" xml:space="preserve"><value>Zertifikatskette</value></data>
   <data name="Yes" xml:space="preserve"><value>Ja</value></data>
   <data name="No" xml:space="preserve"><value>Nein</value></data>
+  <data name="Monitored" xml:space="preserve"><value>Überwachte Endpunkte</value></data>
+  <data name="MonitoredHint" xml:space="preserve"><value>Neueste Ergebnisse der geplanten Zertifikatsprüfungen. Zertifikate, die innerhalb von {0} Tagen ablaufen, werden als ablaufend gemeldet.</value></data>
+  <data name="MonitoredNone" xml:space="preserve"><value>Es werden noch keine Endpunkte überwacht.</value></data>
+  <data name="Environment" xml:space="preserve"><value>Umgebung</value></data>
+  <data name="Endpoint" xml:space="preserve"><value>Endpunkt</value></data>
+  <data name="LastChecked" xml:space="preserve"><value>Zuletzt geprüft</value></data>
+  <data name="Never" xml:space="preserve"><value>Nie</value></data>
+  <data name="CheckNow" xml:space="preserve"><value>Jetzt prüfen</value></data>
+  <data name="Enable" xml:space="preserve"><value>Aktivieren</value></data>
+  <data name="Disable" xml:space="preserve"><value>Deaktivieren</value></data>
+  <data name="Remove" xml:space="preserve"><value>Entfernen</value></data>
+  <data name="ConfirmRemove" xml:space="preserve"><value>Diesen überwachten Endpunkt entfernen?</value></data>
+  <data name="AddEndpoint" xml:space="preserve"><value>Überwachten Endpunkt hinzufügen</value></data>
+  <data name="Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Add" xml:space="preserve"><value>Hinzufügen</value></data>
+  <data name="ScheduleHint" xml:space="preserve"><value>Erstellen Sie eine geplante Aufgabe vom Typ &quot;Zertifikatsprüfung&quot;, um diese Endpunkte automatisch zu prüfen.</value></data>
 </root>

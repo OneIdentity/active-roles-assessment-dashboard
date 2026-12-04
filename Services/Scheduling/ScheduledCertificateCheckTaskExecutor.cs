@@ -1,0 +1,88 @@
+using ActiveRolesDashboard.Models;
+using ActiveRolesDashboard.Services.Certificates;
+using Microsoft.Extensions.Options;
+
+namespace ActiveRolesDashboard.Services.Scheduling;
+
+/// <summary>
+/// Checks the certificates presented by the monitored endpoints (ActiveRoles:Certificates:Endpoints)
+/// and stores the latest result per endpoint.
+/// Parameters:
+/// <list type="bullet">
+/// <item><c>Environment</c>: optionally restrict the run to endpoints tagged with this environment.</item>
+/// <item><c>FailOnExpired</c>: <c>true</c> (default) marks the run as failed when any endpoint is expired
+/// or unreachable, so it stands out in run history.</item>
+/// </list>
+/// </summary>
+public sealed class ScheduledCertificateCheckTaskExecutor : IScheduledTaskExecutor
+{
+    public const string EnvironmentParameter = "Environment";
+    public const string FailOnExpiredParameter = "FailOnExpired";
+    private const int MaxParallel = 4;
+
+    private readonly IOptionsMonitor<ActiveRolesConfig> _config;
+    private readonly CertificateInspector _inspector;
+    private readonly CertificateResultStore _results;
+
+    public ScheduledCertificateCheckTaskExecutor(IOptionsMonitor<ActiveRolesConfig> config, CertificateInspector inspector, CertificateResultStore results)
+    {
+        _config = config;
+        _inspector = inspector;
+        _results = results;
+    }
+
+    public ScheduledTaskType Type => ScheduledTaskType.CertificateCheck;
+
+    public sealed record CheckOptions(string? Environment, bool FailOnExpired);
+
+    public static CheckOptions ParseOptions(ScheduledTaskDefinition task)
+    {
+        var failRaw = ScheduledTaskParameters.Get(task, FailOnExpiredParameter);
+        bool fail = true;
+        if (failRaw != null && !bool.TryParse(failRaw, out fail))
+            throw new InvalidOperationException($"Task parameter '{FailOnExpiredParameter}' must be true or false.");
+        return new CheckOptions(ScheduledTaskParameters.Get(task, EnvironmentParameter), fail);
+    }
+
+    /// <summary>Enabled endpoints in scope for the given environment filter (null = all).</summary>
+    public static IReadOnlyList<MonitoredCertificateEndpoint> SelectEndpoints(CertificateMonitoringConfig config, string? environment) =>
+        config.Endpoints
+            .Where(e => e.Enabled && !string.IsNullOrWhiteSpace(e.Id))
+            .Where(e => environment == null || string.Equals(e.Environment?.Trim(), environment, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+    public async Task<string?> ExecuteAsync(ScheduledTaskDefinition task, CancellationToken ct)
+    {
+        var options = ParseOptions(task);
+        var config = _config.CurrentValue.Certificates;
+        var endpoints = SelectEndpoints(config, options.Environment);
+        if (endpoints.Count == 0)
+            return "No monitored certificate endpoints in scope.";
+
+        var warningDays = Math.Clamp(config.WarningDays, 1, 3650);
+        var checkedResults = new List<CertificateInspectionResult>();
+        var gate = new object();
+
+        await Parallel.ForEachAsync(endpoints, new ParallelOptions { MaxDegreeOfParallelism = MaxParallel, CancellationToken = ct }, async (endpoint, token) =>
+        {
+            var result = await _inspector.InspectAsync(endpoint.Host, endpoint.Port, endpoint.Protocol, warningDays, ct: token);
+            _results.Set(new CertificateEndpointResult { EndpointId = endpoint.Id, Environment = endpoint.Environment ?? string.Empty, Result = result });
+            lock (gate) checkedResults.Add(result);
+        });
+
+        _results.Prune(config.Endpoints.Select(e => e.Id));
+
+        var summary = Summarize(checkedResults);
+        var bad = checkedResults.Count(r => r.Status is CertificateStatus.Expired or CertificateStatus.Error or CertificateStatus.NotYetValid);
+        if (options.FailOnExpired && bad > 0)
+            throw new InvalidOperationException(summary);
+        return summary;
+    }
+
+    public static string Summarize(IReadOnlyCollection<CertificateInspectionResult> results)
+    {
+        int Count(CertificateStatus s) => results.Count(r => r.Status == s);
+        return $"{results.Count} endpoint(s) checked: {Count(CertificateStatus.Ok)} valid, {Count(CertificateStatus.Expiring)} expiring, " +
+               $"{Count(CertificateStatus.Expired)} expired, {Count(CertificateStatus.NotYetValid)} not yet valid, {Count(CertificateStatus.Error)} unreachable.";
+    }
+}

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
@@ -37,4 +37,20 @@
   <data name="Chain" xml:space="preserve"><value>Chaîne de certificats</value></data>
   <data name="Yes" xml:space="preserve"><value>Oui</value></data>
   <data name="No" xml:space="preserve"><value>Non</value></data>
+  <data name="Monitored" xml:space="preserve"><value>Points de terminaison surveillés</value></data>
+  <data name="MonitoredHint" xml:space="preserve"><value>Derniers résultats des vérifications planifiées. Les certificats expirant dans {0} jours sont signalés comme expirant bientôt.</value></data>
+  <data name="MonitoredNone" xml:space="preserve"><value>Aucun point de terminaison n&apos;est encore surveillé.</value></data>
+  <data name="Environment" xml:space="preserve"><value>Environnement</value></data>
+  <data name="Endpoint" xml:space="preserve"><value>Point de terminaison</value></data>
+  <data name="LastChecked" xml:space="preserve"><value>Dernière vérification</value></data>
+  <data name="Never" xml:space="preserve"><value>Jamais</value></data>
+  <data name="CheckNow" xml:space="preserve"><value>Vérifier maintenant</value></data>
+  <data name="Enable" xml:space="preserve"><value>Activer</value></data>
+  <data name="Disable" xml:space="preserve"><value>Désactiver</value></data>
+  <data name="Remove" xml:space="preserve"><value>Supprimer</value></data>
+  <data name="ConfirmRemove" xml:space="preserve"><value>Supprimer ce point de terminaison surveillé ?</value></data>
+  <data name="AddEndpoint" xml:space="preserve"><value>Ajouter un point de terminaison surveillé</value></data>
+  <data name="Name" xml:space="preserve"><value>Nom</value></data>
+  <data name="Add" xml:space="preserve"><value>Ajouter</value></data>
+  <data name="ScheduleHint" xml:space="preserve"><value>Créez une tâche planifiée « Vérification des certificats » pour vérifier ces points automatiquement.</value></data>
 </root>

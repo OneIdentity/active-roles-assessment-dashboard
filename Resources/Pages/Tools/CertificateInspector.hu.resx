@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
@@ -37,4 +37,20 @@
   <data name="Chain" xml:space="preserve"><value>Tanúsítványlánc</value></data>
   <data name="Yes" xml:space="preserve"><value>Igen</value></data>
   <data name="No" xml:space="preserve"><value>Nem</value></data>
+  <data name="Monitored" xml:space="preserve"><value>Figyelt végpontok</value></data>
+  <data name="MonitoredHint" xml:space="preserve"><value>Az ütemezett tanúsítvány-ellenőrzések legutóbbi eredményei. A {0} napon belül lejáró tanúsítványok lejárónak minősülnek.</value></data>
+  <data name="MonitoredNone" xml:space="preserve"><value>Még nincs figyelt végpont.</value></data>
+  <data name="Environment" xml:space="preserve"><value>Környezet</value></data>
+  <data name="Endpoint" xml:space="preserve"><value>Végpont</value></data>
+  <data name="LastChecked" xml:space="preserve"><value>Utolsó ellenőrzés</value></data>
+  <data name="Never" xml:space="preserve"><value>Soha</value></data>
+  <data name="CheckNow" xml:space="preserve"><value>Ellenőrzés most</value></data>
+  <data name="Enable" xml:space="preserve"><value>Engedélyezés</value></data>
+  <data name="Disable" xml:space="preserve"><value>Letiltás</value></data>
+  <data name="Remove" xml:space="preserve"><value>Eltávolítás</value></data>
+  <data name="ConfirmRemove" xml:space="preserve"><value>Eltávolítja ezt a figyelt végpontot?</value></data>
+  <data name="AddEndpoint" xml:space="preserve"><value>Figyelt végpont hozzáadása</value></data>
+  <data name="Name" xml:space="preserve"><value>Név</value></data>
+  <data name="Add" xml:space="preserve"><value>Hozzáadás</value></data>
+  <data name="ScheduleHint" xml:space="preserve"><value>Hozzon létre egy &quot;Tanúsítvány-ellenőrzés&quot; ütemezett feladatot a végpontok automatikus ellenőrzéséhez.</value></data>
 </root>

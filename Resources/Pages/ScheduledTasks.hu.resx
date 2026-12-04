@@ -101,4 +101,10 @@
   <data name="Task parameter &apos;MaxAgeDays&apos; must be a whole number of at least 1." xml:space="preserve"><value>A maximális kor legalább 1 értékű egész szám lehet.</value></data>
   <data name="Task parameter &apos;KeepLatest&apos; must be a whole number of at least 0." xml:space="preserve"><value>A megtartandó elemek száma legalább 0 értékű egész szám lehet.</value></data>
   <data name="Task parameter &apos;AssessmentType&apos; is not a valid assessment type." xml:space="preserve"><value>Válasszon érvényes értékeléstípust.</value></data>
+  <data name="Type_CertificateCheck" xml:space="preserve"><value>Tanúsítvány-ellenőrzés</value></data>
+  <data name="Field_CertEnvironment" xml:space="preserve"><value>Környezet</value></data>
+  <data name="Field_CertEnvironmentAll" xml:space="preserve"><value>Minden környezet</value></data>
+  <data name="Field_FailOnExpired" xml:space="preserve"><value>Futás sikertelennek jelölése lejárt/elérhetetlen esetén</value></data>
+  <data name="Yes" xml:space="preserve"><value>Igen</value></data>
+  <data name="No" xml:space="preserve"><value>Nem</value></data>
 </root>

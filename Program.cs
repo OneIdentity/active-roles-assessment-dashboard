@@ -157,6 +157,9 @@ builder.Services.AddSingleton<ActiveRolesDashboard.Services.Scheduling.ISchedule
 builder.Services.AddSingleton<ActiveRolesDashboard.Services.Scheduling.IScheduledTaskExecutor, ActiveRolesDashboard.Services.Scheduling.ScheduledAssessmentTaskExecutor>();
 builder.Services.AddSingleton<ActiveRolesDashboard.Services.Scheduling.IScheduledTaskExecutor>(sp => new ActiveRolesDashboard.Services.Scheduling.ScheduledCleanupTaskExecutor(
     sp.GetRequiredService<SnapshotService>(), sp.GetRequiredService<AssessmentService>()));
+builder.Services.AddSingleton<ActiveRolesDashboard.Services.Certificates.CertificateEndpointStore>();
+builder.Services.AddSingleton<ActiveRolesDashboard.Services.Certificates.CertificateResultStore>();
+builder.Services.AddSingleton<ActiveRolesDashboard.Services.Scheduling.IScheduledTaskExecutor, ActiveRolesDashboard.Services.Scheduling.ScheduledCertificateCheckTaskExecutor>();
 builder.Services.AddSingleton(sp => new ActiveRolesDashboard.Services.Scheduling.ScheduledTaskSchedulerService(
     sp.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<ActiveRolesDashboard.Models.ActiveRolesConfig>>(),
     sp.GetRequiredService<ActiveRolesDashboard.Services.Scheduling.ScheduledTaskRunStore>(),

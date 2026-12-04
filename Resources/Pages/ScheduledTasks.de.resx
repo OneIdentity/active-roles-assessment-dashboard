@@ -101,4 +101,10 @@
   <data name="Task parameter &apos;MaxAgeDays&apos; must be a whole number of at least 1." xml:space="preserve"><value>Das Höchstalter muss eine ganze Zahl von mindestens 1 sein.</value></data>
   <data name="Task parameter &apos;KeepLatest&apos; must be a whole number of at least 0." xml:space="preserve"><value>Die Anzahl zu behaltender Elemente muss eine ganze Zahl von mindestens 0 sein.</value></data>
   <data name="Task parameter &apos;AssessmentType&apos; is not a valid assessment type." xml:space="preserve"><value>Wählen Sie einen gültigen Bewertungstyp aus.</value></data>
+  <data name="Type_CertificateCheck" xml:space="preserve"><value>Zertifikatsprüfung</value></data>
+  <data name="Field_CertEnvironment" xml:space="preserve"><value>Umgebung</value></data>
+  <data name="Field_CertEnvironmentAll" xml:space="preserve"><value>Alle Umgebungen</value></data>
+  <data name="Field_FailOnExpired" xml:space="preserve"><value>Lauf bei abgelaufenen/nicht erreichbaren als fehlgeschlagen markieren</value></data>
+  <data name="Yes" xml:space="preserve"><value>Ja</value></data>
+  <data name="No" xml:space="preserve"><value>Nein</value></data>
 </root>

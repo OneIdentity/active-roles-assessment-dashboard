@@ -75,7 +75,8 @@ public enum ScheduledTaskType
     DataRefresh,
     Snapshot,
     Assessment,
-    Cleanup
+    Cleanup,
+    CertificateCheck
 }
 
 /// <summary>A user-defined scheduled task stored in appsettings.</summary>
