@@ -58,6 +58,16 @@ public class ScheduledTasksModel : DashboardPageModel
     public bool CanManage(ScheduledTaskType type) =>
         RolePermissionRegistry.CanManageScheduledTask(DashboardPermissions, IsActiveRolesAdmin, type);
 
+    /// <summary>The built-in data refresh time is a global setting; only full scheduled-task managers may change it.</summary>
+    public bool CanManageDataRefresh =>
+        IsActiveRolesAdmin || DashboardPermissions.Contains(DashboardPermission.ManageScheduledTasks);
+
+    public DateTimeOffset? DataRefreshNextRun { get; private set; }
+    public ScheduledTaskRunRecord? DataRefreshLastRun { get; private set; }
+
+    [BindProperty]
+    public string? DataRefreshTimeInput { get; set; }
+
     public IEnumerable<ScheduledTaskType> ManageableTypes =>
         Enum.GetValues<ScheduledTaskType>().Where(CanManage);
 
@@ -109,6 +119,39 @@ public class ScheduledTasksModel : DashboardPageModel
         return RedirectToPage();
     }
 
+    public async Task<IActionResult> OnPostDataRefreshAsync()
+    {
+        var redirect = await InitializePageAsync();
+        if (redirect != null) return redirect;
+        if (!CanManageDataRefresh) return Forbid();
+
+        if (!ScheduleCalculator.TryParseTimeOfDay(DataRefreshTimeInput, out _))
+        {
+            Errors.Add("Time of day must be in HH:mm (24-hour) format.");
+            Load();
+            Editor = new ScheduledTaskDefinition { Type = ManageableTypes.FirstOrDefault(ScheduledTaskType.Assessment) };
+            return Page();
+        }
+
+        _store.SetDataRefreshTime(DataRefreshTimeInput!);
+        SetStatus("Status_Saved", Localizer_DataRefreshName);
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostRunDataRefreshAsync()
+    {
+        var redirect = await InitializePageAsync();
+        if (redirect != null) return redirect;
+        if (!CanManageDataRefresh) return Forbid();
+
+        HttpContext.RequestServices.GetRequiredService<SupersetLoaderHostedService>().TriggerManualRefresh();
+        SetStatus("Status_Queued", Localizer_DataRefreshName);
+        return RedirectToPage();
+    }
+
+    /// <summary>Status argument placeholder resolved to the localized task name by the view.</summary>
+    public const string Localizer_DataRefreshName = "@DataRefresh";
+
     public async Task<IActionResult> OnPostDeleteAsync(string id) =>
         await ManageExistingAsync(id, task =>
         {
@@ -157,6 +200,12 @@ public class ScheduledTasksModel : DashboardPageModel
         var config = ArConfig.CurrentValue;
         var now = DateTimeOffset.Now;
         DataRefreshTime = ScheduledTaskConfiguration.ResolveDataRefreshTime(config);
+        DataRefreshTimeInput ??= DataRefreshTime;
+        var refreshSchedule = ScheduledTaskConfiguration.DataRefreshSchedule(config);
+        DataRefreshNextRun = ScheduleCalculator.Validate(refreshSchedule).Count == 0
+            ? ScheduleCalculator.NextOccurrence(refreshSchedule, now, TimeZoneInfo.Local)
+            : null;
+        DataRefreshLastRun = _runs.GetLastRun(ScheduledTaskConfiguration.DataRefreshTaskId);
         Tasks = config.ScheduledTasks.Tasks
             .Where(t => t.Type != ScheduledTaskType.DataRefresh)
             .OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase)
@@ -169,7 +218,9 @@ public class ScheduledTasksModel : DashboardPageModel
                 CanManage(t.Type)))
             .ToList();
 
-        if (!string.IsNullOrWhiteSpace(HistoryId) && Tasks.Any(r => r.Task.Id == HistoryId))
+        if (string.Equals(HistoryId, ScheduledTaskConfiguration.DataRefreshTaskId, StringComparison.OrdinalIgnoreCase))
+            History = _runs.GetHistory(ScheduledTaskConfiguration.DataRefreshTaskId);
+        else if (!string.IsNullOrWhiteSpace(HistoryId) && Tasks.Any(r => r.Task.Id == HistoryId))
             History = _runs.GetHistory(HistoryId);
     }
 

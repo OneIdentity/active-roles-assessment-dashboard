@@ -102,6 +102,27 @@ public sealed class ScheduledTaskDefinitionStore
         return true;
     });
 
+    /// <summary>Sets the daily time (HH:mm) of the built-in data refresh task.</summary>
+    public void SetDataRefreshTime(string timeOfDay)
+    {
+        if (!ScheduleCalculator.TryParseTimeOfDay(timeOfDay, out var time))
+            throw new InvalidOperationException("Time of day must be in HH:mm (24-hour) format.");
+
+        lock (_gate)
+        {
+            var root = File.Exists(_appSettingsPath)
+                ? JsonNode.Parse(File.ReadAllText(_appSettingsPath), documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip }) as JsonObject
+                : null;
+            root ??= new JsonObject();
+            var activeRoles = GetOrCreate(root, "ActiveRoles");
+            GetOrCreate(activeRoles, "DataRefresh").Remove("DailyRefreshTime");
+            var refresh = GetOrCreate(GetOrCreate(activeRoles, "ScheduledTasks"), "DataRefresh");
+            refresh["TimeOfDay"] = time.ToString(@"hh\:mm", System.Globalization.CultureInfo.InvariantCulture);
+            File.WriteAllText(_appSettingsPath, root.ToJsonString(WriteOptions));
+        }
+        (_configuration as IConfigurationRoot)?.Reload();
+    }
+
     private static int IndexOf(JsonArray tasks, string id)
     {
         for (var i = 0; i < tasks.Count; i++)

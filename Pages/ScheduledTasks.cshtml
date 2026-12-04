@@ -10,6 +10,17 @@
     var s = e.Schedule;
     string L(string prefix, object value) => Localizer[prefix + value].Value;
     string DayName(DayOfWeek d) => System.Globalization.CultureInfo.CurrentUICulture.DateTimeFormat.GetDayName(d);
+    IEnumerable<string> TimeOptions(string? current)
+    {
+        var times = Enumerable.Range(0, 96).Select(i => TimeSpan.FromMinutes(i * 15).ToString(@"hh\:mm")).ToList();
+        if (ScheduleCalculator.TryParseTimeOfDay(current, out var cur))
+        {
+            var c = cur.ToString(@"hh\:mm");
+            if (!times.Contains(c)) { times.Add(c); times.Sort(StringComparer.Ordinal); }
+        }
+        return times;
+    }
+    string Norm(string? v) => ScheduleCalculator.TryParseTimeOfDay(v, out var ts) ? ts.ToString(@"hh\:mm") : "";
     string Describe(ScheduleDefinition sc) => sc.Frequency == ScheduleFrequency.Hourly
         ? string.Format(Localizer["Schedule_Hourly"].Value, sc.IntervalHours, sc.TimeOfDay)
         : string.Format(Localizer["Schedule_AtTime"].Value, L("Freq_", sc.Frequency), sc.TimeOfDay);
@@ -32,6 +43,15 @@
         .st-actions form { display: inline; }
         .st-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
         .st-grid label { display: flex; flex-direction: column; gap: 4px; }
+        .st-grid fieldset { border: 1px solid var(--iris-border, #ddd); border-radius: 6px; padding: 6px 10px; margin: 0; }
+        .st-grid fieldset label, .st-options label { flex-direction: row; align-items: center; gap: 8px; }
+        .st-options { display: flex; flex-direction: column; gap: 8px; margin: 16px 0 20px; }
+        .st-options label { display: flex; }
+        .st-options input[type=checkbox], .st-grid fieldset input[type=checkbox] { margin: 0; }
+        .st-time { display: inline-flex; align-items: center; gap: 6px; }
+        .st-time svg { width: 18px; height: 18px; flex: none; opacity: .7; }
+        .st-time select { width: 7em; }
+        .st-system td:first-child { font-weight: 600; }
         .st-errors { color: #b00020; }
         .st-outcome-Failed { color: #b00020; }
         .st-outcome-Succeeded { color: #1b7f3b; }
@@ -49,21 +69,52 @@
 
     @if (!string.IsNullOrEmpty(Model.StatusKey))
     {
-        <div class="snap-status">@string.Format(Localizer[Model.StatusKey].Value, Model.StatusArg)</div>
+        <div class="snap-status">@string.Format(Localizer[Model.StatusKey].Value, Model.StatusArg == ActiveRolesDashboard.Pages.ScheduledTasksModel.Localizer_DataRefreshName ? Localizer["Type_DataRefresh"].Value : Model.StatusArg)</div>
     }
 
     <section class="snap-card">
         <h2>@Localizer["Tasks"]</h2>
-        <p class="snap-hint">@string.Format(Localizer["DataRefreshHint"].Value, Model.DataRefreshTime)</p>
-        @if (Model.Tasks.Count == 0)
-        {
-            <p>@Localizer["NoTasks"]</p>
-        }
-        else
-        {
+        @{ const string clock = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><polyline points=\"12 6 12 12 16 14\"/></svg>"; }
             <table class="st-table">
                 <thead><tr><th>@Localizer["Col_Name"]</th><th>@Localizer["Col_Type"]</th><th>@Localizer["Col_Schedule"]</th><th>@Localizer["Col_NextRun"]</th><th>@Localizer["Col_LastRun"]</th><th></th></tr></thead>
                 <tbody>
+                    <tr class="st-system">
+                        <td>@Localizer["Type_DataRefresh"]</td>
+                        <td>@Localizer["Type_DataRefresh"]</td>
+                        <td>
+                            @if (Model.CanManageDataRefresh)
+                            {
+                                <form method="post" asp-page-handler="DataRefresh" class="st-time">
+                                    @Html.Raw(clock)
+                                    <span>@Localizer["Freq_Daily"]</span>
+                                    <select class="snap-input" name="DataRefreshTimeInput" aria-label="@Localizer["Field_Time"]">
+                                        @foreach (var tm in TimeOptions(Model.DataRefreshTimeInput)) { <option value="@tm" selected="@(tm == Norm(Model.DataRefreshTimeInput))">@tm</option> }
+                                    </select>
+                                    <button class="snap-btn" type="submit">@Localizer["Btn_Save"]</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <span class="st-time">@Html.Raw(clock) @string.Format(Localizer["Schedule_AtTime"].Value, Localizer["Freq_Daily"].Value, Model.DataRefreshTime)</span>
+                            }
+                        </td>
+                        <td>@(Model.DataRefreshNextRun?.ToLocalTime().ToString("g") ?? "-")</td>
+                        <td>
+                            @if (Model.DataRefreshLastRun is { } dr)
+                            {
+                                <span class="st-outcome-@dr.Outcome">@L("Outcome_", dr.Outcome)</span>
+                                <span> @dr.CompletedUtc.ToLocalTime().ToString("g")</span>
+                            }
+                            else { <span>-</span> }
+                        </td>
+                        <td class="st-actions">
+                            <a class="snap-btn" href="ScheduledTasks?historyId=@ScheduledTaskConfiguration.DataRefreshTaskId">@Localizer["Btn_History"]</a>
+                            @if (Model.CanManageDataRefresh)
+                            {
+                                <form method="post" asp-page-handler="RunDataRefresh"><button class="snap-btn" type="submit">@Localizer["Btn_RunNow"]</button></form>
+                            }
+                        </td>
+                    </tr>
                 @foreach (var row in Model.Tasks)
                 {
                     var t = row.Task;
@@ -95,7 +146,6 @@
                 }
                 </tbody>
             </table>
-        }
     </section>
 
     @if (Model.History.Count > 0)
@@ -152,13 +202,13 @@
                         }
                     </select>
                 </label>
-                <label>@Localizer["Field_Time"] <input class="snap-input" name="Editor.Schedule.TimeOfDay" value="@s.TimeOfDay" pattern="[0-2]?[0-9]:[0-5][0-9]" required /></label>
+                <span class="st-time">@Html.Raw(clock)<select class="snap-input" name="Editor.Schedule.TimeOfDay">@foreach (var tm in TimeOptions(s.TimeOfDay)) { <option value="@tm" selected="@(tm == Norm(s.TimeOfDay))">@tm</option> }</select></span>
                 <label data-show="freq:Hourly">@Localizer["Field_IntervalHours"] <input class="snap-input" type="number" min="1" max="23" name="Editor.Schedule.IntervalHours" value="@s.IntervalHours" /></label>
                 <fieldset data-show="freq:Weekly">
                     <legend>@Localizer["Field_Weekdays"]</legend>
                     @foreach (var d in Enum.GetValues<DayOfWeek>())
                     {
-                        <label style="flex-direction:row"><input type="checkbox" name="Editor.Schedule.Weekdays" value="@d" checked="@s.Weekdays.Contains(d)" /> @DayName(d)</label>
+                        <label><input type="checkbox" name="Editor.Schedule.Weekdays" value="@d" checked="@s.Weekdays.Contains(d)" /> @DayName(d)</label>
                     }
                 </fieldset>
                 <label data-show="freq:Monthly,Quarterly,Annually">@Localizer["Field_DayOfMonth"]
@@ -197,12 +247,13 @@
                 </label>
                 <label data-show="type:Cleanup">@Localizer["Field_MaxAgeDays"] <input class="snap-input" type="number" min="1" name="Editor.Parameters[@ScheduledCleanupTaskExecutor.MaxAgeDaysParameter]" value="@Model.Param(ScheduledCleanupTaskExecutor.MaxAgeDaysParameter)" /></label>
                 <label data-show="type:Cleanup">@Localizer["Field_KeepLatest"] <input class="snap-input" type="number" min="0" name="Editor.Parameters[@ScheduledCleanupTaskExecutor.KeepLatestParameter]" value="@Model.Param(ScheduledCleanupTaskExecutor.KeepLatestParameter)" /></label>
-                <label data-show="type:Cleanup" style="flex-direction:row"><input type="checkbox" name="Editor.Parameters[@ScheduledCleanupTaskExecutor.IncludeManualParameter]" value="true" checked="@(Model.Param(ScheduledCleanupTaskExecutor.IncludeManualParameter) == "true")" /> @Localizer["Field_IncludeManual"]</label>
-
                 <label>@Localizer["Field_ExecutingServer"] <input class="snap-input" name="Editor.ExecutingServer" value="@e.ExecutingServer" /></label>
-                <label style="flex-direction:row"><input type="checkbox" name="Editor.Enabled" value="true" checked="@e.Enabled" /><input type="hidden" name="Editor.Enabled" value="false" /> @Localizer["Field_Enabled"]</label>
-                <label style="flex-direction:row"><input type="checkbox" name="Editor.RunAfterCacheRebuild" value="true" checked="@e.RunAfterCacheRebuild" /><input type="hidden" name="Editor.RunAfterCacheRebuild" value="false" /> @Localizer["Field_RunAfterRefresh"]</label>
-                <label style="flex-direction:row"><input type="checkbox" name="Editor.RunMissedOnStartup" value="true" checked="@e.RunMissedOnStartup" /><input type="hidden" name="Editor.RunMissedOnStartup" value="false" /> @Localizer["Field_RunMissed"]</label>
+            </div>
+            <div class="st-options">
+                <label data-show="type:Cleanup"><input type="checkbox" name="Editor.Parameters[@ScheduledCleanupTaskExecutor.IncludeManualParameter]" value="true" checked="@(Model.Param(ScheduledCleanupTaskExecutor.IncludeManualParameter) == "true")" /> @Localizer["Field_IncludeManual"]</label>
+                <label><input type="checkbox" name="Editor.Enabled" value="true" checked="@e.Enabled" /><input type="hidden" name="Editor.Enabled" value="false" /> @Localizer["Field_Enabled"]</label>
+                <label><input type="checkbox" name="Editor.RunAfterCacheRebuild" value="true" checked="@e.RunAfterCacheRebuild" /><input type="hidden" name="Editor.RunAfterCacheRebuild" value="false" /> @Localizer["Field_RunAfterRefresh"]</label>
+                <label><input type="checkbox" name="Editor.RunMissedOnStartup" value="true" checked="@e.RunMissedOnStartup" /><input type="hidden" name="Editor.RunMissedOnStartup" value="false" /> @Localizer["Field_RunMissed"]</label>
             </div>
             <p>
                 <button type="submit" class="snap-btn snap-btn-primary">@Localizer["Btn_Save"]</button>

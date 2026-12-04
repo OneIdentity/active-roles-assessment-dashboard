@@ -66,6 +66,18 @@ public class ScheduledTaskDefinitionStoreTests : IDisposable
     }
 
     [Fact]
+    public void SetDataRefreshTime_writes_system_task_time_and_rejects_invalid_values()
+    {
+        var store = new ScheduledTaskDefinitionStore(_path);
+        store.SetDataRefreshTime("4:05");
+
+        var ar = JsonNode.Parse(File.ReadAllText(_path))!["ActiveRoles"]!;
+        Assert.Equal("04:05", ar["ScheduledTasks"]!["DataRefresh"]!["TimeOfDay"]!.GetValue<string>());
+        Assert.Equal("https://ar/api", ar["ApiBaseUrl"]!.GetValue<string>());
+        Assert.Throws<InvalidOperationException>(() => store.SetDataRefreshTime("25:00"));
+    }
+
+    [Fact]
     public void Invalid_definitions_are_rejected()
     {
         var store = new ScheduledTaskDefinitionStore(_path);

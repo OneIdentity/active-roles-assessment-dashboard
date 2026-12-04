@@ -7,6 +7,7 @@ export interface DashboardCapabilities {
   canExportDashboardData: boolean;
   canRebuildCache: boolean;
   canViewTools: boolean;
+  canManageScheduledTasks: boolean;
   canUseGroupAnalyzer: boolean;
   canUsePermissionTracker: boolean;
   cacheRebuildInProgress: boolean;
