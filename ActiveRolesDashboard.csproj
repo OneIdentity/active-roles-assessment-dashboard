@@ -89,6 +89,7 @@
     <None Include="ClientApp\src\ux\images\figma-signout.svg" />
     <None Include="tests\ActiveRolesDashboard.Tests\ActiveRolesDashboard.Tests.csproj" />
     <None Include="tools\ActiveRolesAssessmentTool\ActiveRolesAssessmentTool.csproj" />
+    <None Include="tools\gen-scheduledtasks-resx.ps1" />
   </ItemGroup>
 
   <ItemGroup>

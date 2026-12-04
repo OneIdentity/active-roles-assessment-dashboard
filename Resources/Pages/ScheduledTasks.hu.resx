@@ -1,0 +1,104 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="PageTitle" xml:space="preserve"><value>Ütemezett feladatok</value></data>
+  <data name="Tasks" xml:space="preserve"><value>Feladatok</value></data>
+  <data name="DataRefreshHint" xml:space="preserve"><value>A beépített adatfrissítés naponta {0}-kor fut (a kiszolgáló helyi ideje szerint).</value></data>
+  <data name="NoTasks" xml:space="preserve"><value>Nincs megadott ütemezett feladat.</value></data>
+  <data name="Col_Name" xml:space="preserve"><value>Név</value></data>
+  <data name="Col_Type" xml:space="preserve"><value>Típus</value></data>
+  <data name="Col_Schedule" xml:space="preserve"><value>Ütemezés</value></data>
+  <data name="Col_NextRun" xml:space="preserve"><value>Következő futás</value></data>
+  <data name="Col_LastRun" xml:space="preserve"><value>Utolsó futás</value></data>
+  <data name="DisabledSuffix" xml:space="preserve"><value>(letiltva)</value></data>
+  <data name="Btn_History" xml:space="preserve"><value>Előzmények</value></data>
+  <data name="Btn_Edit" xml:space="preserve"><value>Szerkesztés</value></data>
+  <data name="Btn_RunNow" xml:space="preserve"><value>Futtatás most</value></data>
+  <data name="Btn_Disable" xml:space="preserve"><value>Letiltás</value></data>
+  <data name="Btn_Enable" xml:space="preserve"><value>Engedélyezés</value></data>
+  <data name="Btn_Remove" xml:space="preserve"><value>Eltávolítás</value></data>
+  <data name="Btn_Save" xml:space="preserve"><value>Mentés</value></data>
+  <data name="Btn_Cancel" xml:space="preserve"><value>Mégse</value></data>
+  <data name="ConfirmRemove" xml:space="preserve"><value>Eltávolítja ezt az ütemezett feladatot?</value></data>
+  <data name="RunHistory" xml:space="preserve"><value>Futtatási előzmények</value></data>
+  <data name="Col_Started" xml:space="preserve"><value>Kezdés</value></data>
+  <data name="Col_Completed" xml:space="preserve"><value>Befejezés</value></data>
+  <data name="Col_Trigger" xml:space="preserve"><value>Indító esemény</value></data>
+  <data name="Col_Outcome" xml:space="preserve"><value>Eredmény</value></data>
+  <data name="Col_Server" xml:space="preserve"><value>Kiszolgáló</value></data>
+  <data name="Col_Message" xml:space="preserve"><value>Üzenet</value></data>
+  <data name="NewTask" xml:space="preserve"><value>Új feladat</value></data>
+  <data name="EditTask" xml:space="preserve"><value>„{0}” szerkesztése</value></data>
+  <data name="Field_Name" xml:space="preserve"><value>Név</value></data>
+  <data name="Field_Type" xml:space="preserve"><value>Típus</value></data>
+  <data name="Field_Frequency" xml:space="preserve"><value>Gyakoriság</value></data>
+  <data name="Field_Time" xml:space="preserve"><value>Időpont (ÓÓ:pp)</value></data>
+  <data name="Field_IntervalHours" xml:space="preserve"><value>N óránként</value></data>
+  <data name="Field_Weekdays" xml:space="preserve"><value>A hét napjai</value></data>
+  <data name="Field_DayOfMonth" xml:space="preserve"><value>A hónap napja (üres = hét napja szabály)</value></data>
+  <data name="Field_Occurrence" xml:space="preserve"><value>Előfordulás</value></data>
+  <data name="Field_Weekday" xml:space="preserve"><value>A hét napja</value></data>
+  <data name="Field_MonthOfQuarter" xml:space="preserve"><value>A negyedév hónapja (1-3)</value></data>
+  <data name="Field_Month" xml:space="preserve"><value>Hónap (1-12)</value></data>
+  <data name="Field_Label" xml:space="preserve"><value>Címke (nem kötelező)</value></data>
+  <data name="Field_AssessmentType" xml:space="preserve"><value>Értékelés típusa</value></data>
+  <data name="AllAssessmentTypes" xml:space="preserve"><value>(mind – csak törlésnél)</value></data>
+  <data name="Field_Target" xml:space="preserve"><value>Cél</value></data>
+  <data name="Field_MaxAgeDays" xml:space="preserve"><value>Ennél régebbi elemek törlése (nap)</value></data>
+  <data name="Field_KeepLatest" xml:space="preserve"><value>Legújabbak megtartása</value></data>
+  <data name="Field_IncludeManual" xml:space="preserve"><value>A felhasználók által létrehozott elemek törlése is</value></data>
+  <data name="Field_ExecutingServer" xml:space="preserve"><value>Végrehajtó kiszolgáló (üres = bármelyik)</value></data>
+  <data name="Field_Enabled" xml:space="preserve"><value>Engedélyezve</value></data>
+  <data name="Field_RunAfterRefresh" xml:space="preserve"><value>Futtatás minden adatfrissítés után is</value></data>
+  <data name="Field_RunMissed" xml:space="preserve"><value>Kimaradt futás pótlása indításkor</value></data>
+  <data name="Schedule_Hourly" xml:space="preserve"><value>{0} óránként, {1} percnél</value></data>
+  <data name="Schedule_AtTime" xml:space="preserve"><value>{0}, {1}-kor</value></data>
+  <data name="Freq_Hourly" xml:space="preserve"><value>Óránként</value></data>
+  <data name="Freq_Daily" xml:space="preserve"><value>Naponta</value></data>
+  <data name="Freq_Weekly" xml:space="preserve"><value>Hetente</value></data>
+  <data name="Freq_Monthly" xml:space="preserve"><value>Havonta</value></data>
+  <data name="Freq_Quarterly" xml:space="preserve"><value>Negyedévente</value></data>
+  <data name="Freq_Annually" xml:space="preserve"><value>Évente</value></data>
+  <data name="Type_DataRefresh" xml:space="preserve"><value>Adatfrissítés</value></data>
+  <data name="Type_Snapshot" xml:space="preserve"><value>Pillanatkép</value></data>
+  <data name="Type_Assessment" xml:space="preserve"><value>Értékelés</value></data>
+  <data name="Type_Cleanup" xml:space="preserve"><value>Törlés</value></data>
+  <data name="Outcome_Succeeded" xml:space="preserve"><value>Sikeres</value></data>
+  <data name="Outcome_Failed" xml:space="preserve"><value>Sikertelen</value></data>
+  <data name="Outcome_Skipped" xml:space="preserve"><value>Kihagyva</value></data>
+  <data name="Trigger_Schedule" xml:space="preserve"><value>Ütemezés</value></data>
+  <data name="Trigger_Startup" xml:space="preserve"><value>Indítás</value></data>
+  <data name="Trigger_CacheRebuild" xml:space="preserve"><value>Adatfrissítés</value></data>
+  <data name="Trigger_Manual" xml:space="preserve"><value>Kézi</value></data>
+  <data name="Trigger_MissedRun" xml:space="preserve"><value>Kimaradt futás</value></data>
+  <data name="Occ_First" xml:space="preserve"><value>Első</value></data>
+  <data name="Occ_Second" xml:space="preserve"><value>Második</value></data>
+  <data name="Occ_Third" xml:space="preserve"><value>Harmadik</value></data>
+  <data name="Occ_Fourth" xml:space="preserve"><value>Negyedik</value></data>
+  <data name="Occ_Last" xml:space="preserve"><value>Utolsó</value></data>
+  <data name="Target_Snapshots" xml:space="preserve"><value>Pillanatképek</value></data>
+  <data name="Target_Assessments" xml:space="preserve"><value>Értékelések</value></data>
+  <data name="Target_All" xml:space="preserve"><value>Mind</value></data>
+  <data name="Status_Saved" xml:space="preserve"><value>A(z) „{0}” ütemezett feladat mentve.</value></data>
+  <data name="Status_Removed" xml:space="preserve"><value>A(z) „{0}” ütemezett feladat eltávolítva.</value></data>
+  <data name="Status_Enabled" xml:space="preserve"><value>A(z) „{0}” ütemezett feladat engedélyezve.</value></data>
+  <data name="Status_Disabled" xml:space="preserve"><value>A(z) „{0}” ütemezett feladat letiltva.</value></data>
+  <data name="Status_Queued" xml:space="preserve"><value>A(z) „{0}” ütemezett feladat most fut. Az eredményért frissítse az oldalt.</value></data>
+  <data name="Name is required." xml:space="preserve"><value>A név megadása kötelező.</value></data>
+  <data name="The data refresh task is built in and cannot be added." xml:space="preserve"><value>Az adatfrissítési feladat beépített, nem adható hozzá.</value></data>
+  <data name="Select a valid assessment type." xml:space="preserve"><value>Válasszon érvényes értékeléstípust.</value></data>
+  <data name="Time of day must be in HH:mm (24-hour) format." xml:space="preserve"><value>Az időpontot ÓÓ:pp (24 órás) formátumban adja meg.</value></data>
+  <data name="Hourly interval must be between 1 and 23." xml:space="preserve"><value>Az óránkénti időköz 1 és 23 között lehet.</value></data>
+  <data name="Select at least one weekday." xml:space="preserve"><value>Válasszon legalább egy napot.</value></data>
+  <data name="Day of month must be between 1 and 31." xml:space="preserve"><value>A hónap napja 1 és 31 között lehet.</value></data>
+  <data name="Month of quarter must be between 1 and 3." xml:space="preserve"><value>A negyedév hónapja 1 és 3 között lehet.</value></data>
+  <data name="Month must be between 1 and 12." xml:space="preserve"><value>A hónap 1 és 12 között lehet.</value></data>
+  <data name="Task parameter &apos;Target&apos; must be Snapshots, Assessments or All." xml:space="preserve"><value>Válassza ki, mit kell törölni.</value></data>
+  <data name="Specify &apos;MaxAgeDays&apos; and/or &apos;KeepLatest&apos;." xml:space="preserve"><value>Adjon meg maximális kort, a megtartandó legújabb elemek számát vagy mindkettőt.</value></data>
+  <data name="Task parameter &apos;MaxAgeDays&apos; must be a whole number of at least 1." xml:space="preserve"><value>A maximális kor legalább 1 értékű egész szám lehet.</value></data>
+  <data name="Task parameter &apos;KeepLatest&apos; must be a whole number of at least 0." xml:space="preserve"><value>A megtartandó elemek száma legalább 0 értékű egész szám lehet.</value></data>
+  <data name="Task parameter &apos;AssessmentType&apos; is not a valid assessment type." xml:space="preserve"><value>Válasszon érvényes értékeléstípust.</value></data>
+</root>

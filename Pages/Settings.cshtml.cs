@@ -689,7 +689,7 @@ public class SettingsModel : PageModel
         ServiceAccountPassword = string.Empty;
 
         // Data Refresh schedule
-        DailyRefreshTime = config.DataRefresh.DailyRefreshTime;
+        DailyRefreshTime = ActiveRolesDashboard.Services.Scheduling.ScheduledTaskConfiguration.ResolveDataRefreshTime(config);
         LoadOnStartup = config.DataRefresh.LoadOnStartup;
 
         // Performance Tests (automatic performance-trending sampler)
@@ -757,10 +757,9 @@ public class SettingsModel : PageModel
         GroupNestingMultiPathWorkLimit = Math.Max(1, GroupNestingMultiPathWorkLimit);
 
         // Normalize the daily refresh time
-        if (!TimeSpan.TryParseExact((DailyRefreshTime ?? "").Trim(),
-                new[] { @"hh\:mm", @"h\:mm" }, CultureInfo.InvariantCulture, out var refreshTime))
+        if (!ActiveRolesDashboard.Services.Scheduling.ScheduleCalculator.TryParseTimeOfDay(DailyRefreshTime, out var refreshTime))
         {
-            DailyRefreshTime = _arConfig.CurrentValue.DataRefresh.DailyRefreshTime;
+            DailyRefreshTime = ActiveRolesDashboard.Services.Scheduling.ScheduledTaskConfiguration.ResolveDataRefreshTime(_arConfig.CurrentValue);
         }
         else
         {
@@ -1004,15 +1003,30 @@ public class SettingsModel : PageModel
                 licensing["SaasObjects"] = Math.Max(0, LicensedSaasObjects);
                 licensing["TotalObjects"] = Math.Max(0, LicensedTotalObjects);
 
-                // Data Refresh schedule (stored in its own DataRefresh section).
+                // Data Refresh startup behaviour stays in DataRefresh; the daily time now belongs to
+                // the system scheduled task. The legacy DailyRefreshTime key is removed on save.
                 var dataRefresh = activeRoles["DataRefresh"]?.AsObject();
                 if (dataRefresh is null)
                 {
                     dataRefresh = new JsonObject();
                     activeRoles["DataRefresh"] = dataRefresh;
                 }
-                dataRefresh["DailyRefreshTime"] = DailyRefreshTime?.Trim() ?? "";
+                dataRefresh.Remove("DailyRefreshTime");
                 dataRefresh["LoadOnStartup"] = LoadOnStartup;
+
+                var scheduledTasks = activeRoles["ScheduledTasks"]?.AsObject();
+                if (scheduledTasks is null)
+                {
+                    scheduledTasks = new JsonObject();
+                    activeRoles["ScheduledTasks"] = scheduledTasks;
+                }
+                var systemRefresh = scheduledTasks["DataRefresh"]?.AsObject();
+                if (systemRefresh is null)
+                {
+                    systemRefresh = new JsonObject();
+                    scheduledTasks["DataRefresh"] = systemRefresh;
+                }
+                systemRefresh["TimeOfDay"] = DailyRefreshTime?.Trim() ?? "";
 
                 // Performance Tests (automatic performance-trending sampler) in its own section.
                 var perfTrending = activeRoles["PerformanceTrending"]?.AsObject();

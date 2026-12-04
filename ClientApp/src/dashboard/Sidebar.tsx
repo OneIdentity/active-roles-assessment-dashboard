@@ -61,6 +61,12 @@ export function Sidebar({ capabilities }: Props) {
             <span>{t.tools}</span>
           </a>
         )}
+        {capabilities.canManageScheduledTasks && (
+          <a href={withBase('/ScheduledTasks')} className="sidebar-nav-item">
+            <span className="sidebar-nav-asset sidebar-nav-asset-tools" aria-hidden="true" />
+            <span>{t.scheduledTasks}</span>
+          </a>
+        )}
       </nav>
       <div className="sidebar-nav-group">
         <div className="sidebar-nav-group-header">

@@ -146,8 +146,25 @@ builder.Services.AddSingleton<ServiceAccountTokenProvider>();
 builder.Services.AddSingleton<ArPermissionModelService>();
 builder.Services.AddSingleton<PerUserDashboardFilter>();
 builder.Services.AddSingleton<FilterValidationHarness>();
+builder.Services.AddSingleton<ActiveRolesDashboard.Services.Scheduling.ScheduledTaskRunStore>();
+builder.Services.AddSingleton<ActiveRolesDashboard.Services.Scheduling.SupersetRebuildNotifier>();
 builder.Services.AddSingleton<SupersetLoaderHostedService>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<SupersetLoaderHostedService>());
+
+// General scheduled tasks (definitions in appsettings, run history under App_Data\ScheduledTasks).
+builder.Services.AddSingleton<ActiveRolesDashboard.Services.Scheduling.ScheduledTaskDefinitionStore>();
+builder.Services.AddSingleton<ActiveRolesDashboard.Services.Scheduling.IScheduledTaskExecutor, ActiveRolesDashboard.Services.Scheduling.ScheduledSnapshotTaskExecutor>();
+builder.Services.AddSingleton<ActiveRolesDashboard.Services.Scheduling.IScheduledTaskExecutor, ActiveRolesDashboard.Services.Scheduling.ScheduledAssessmentTaskExecutor>();
+builder.Services.AddSingleton<ActiveRolesDashboard.Services.Scheduling.IScheduledTaskExecutor>(sp => new ActiveRolesDashboard.Services.Scheduling.ScheduledCleanupTaskExecutor(
+    sp.GetRequiredService<SnapshotService>(), sp.GetRequiredService<AssessmentService>()));
+builder.Services.AddSingleton(sp => new ActiveRolesDashboard.Services.Scheduling.ScheduledTaskSchedulerService(
+    sp.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<ActiveRolesDashboard.Models.ActiveRolesConfig>>(),
+    sp.GetRequiredService<ActiveRolesDashboard.Services.Scheduling.ScheduledTaskRunStore>(),
+    sp.GetServices<ActiveRolesDashboard.Services.Scheduling.IScheduledTaskExecutor>(),
+    sp.GetRequiredService<ActiveRolesDashboard.Services.Scheduling.SupersetRebuildNotifier>(),
+    sp.GetRequiredService<ILogger<ActiveRolesDashboard.Services.Scheduling.ScheduledTaskSchedulerService>>(),
+    sp.GetService<TimeProvider>()));
+builder.Services.AddHostedService(sp => sp.GetRequiredService<ActiveRolesDashboard.Services.Scheduling.ScheduledTaskSchedulerService>());
 
 // Permission Tracker background scans (in-memory jobs, bounded concurrency, cancelled on shutdown).
 builder.Services.Configure<ActiveRolesDashboard.Services.PermissionTracker.PermissionTrackerOptions>(builder.Configuration.GetSection("PermissionTracker"));

@@ -68,6 +68,14 @@
                 <span>@Localizer["Tools"]</span>
             </a>
         }
+        @if (perms != null && ActiveRolesDashboard.Models.RolePermissionRegistry.CanManageAnyScheduledTask(perms,
+            page?.IsActiveRolesAdmin ?? string.Equals(Context.Session.GetString("IsActiveRolesAdmin"), "True", StringComparison.OrdinalIgnoreCase)))
+        {
+            <a href="@(appBase)/ScheduledTasks" class="sidebar-nav-item" aria-current="@Current("scheduledtasks")">
+                <span class="sidebar-nav-asset sidebar-nav-asset-tools" aria-hidden="true"></span>
+                <span>@Localizer["ScheduledTasks"]</span>
+            </a>
+        }
     </nav>
     <div class="sidebar-nav-group">
         <div class="sidebar-nav-group-header">

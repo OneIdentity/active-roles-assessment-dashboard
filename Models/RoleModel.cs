@@ -57,7 +57,9 @@ public enum DashboardPermission
     RunExchangePerformanceTests = 25,
     ManageAssessmentUpdates = 26,
     UseGroupAnalyzer = 27,
-    UsePermissionTracker = 28
+    UsePermissionTracker = 28,
+    ManageScheduledTasks = 29,
+    ManageScheduledAssessmentTasks = 30
 }
 
 /// <summary>
@@ -146,7 +148,8 @@ public static class RolePermissionRegistry
                 DashboardPermission.RebuildCache,
                 DashboardPermission.ManageAssessmentUpdates,
                 DashboardPermission.UseGroupAnalyzer,
-                DashboardPermission.UsePermissionTracker
+                DashboardPermission.UsePermissionTracker,
+                DashboardPermission.ManageScheduledAssessmentTasks
             },
             [DashboardRole.PowerUser] = new HashSet<DashboardPermission>
             {
@@ -179,11 +182,13 @@ public static class RolePermissionRegistry
     {
         DashboardPermission.ManageAssessmentUpdates,
         DashboardPermission.UseGroupAnalyzer,
-        DashboardPermission.UsePermissionTracker
+        DashboardPermission.UsePermissionTracker,
+        DashboardPermission.ManageScheduledTasks,
+        DashboardPermission.ManageScheduledAssessmentTasks
     };
 
     /// <summary>
-    /// Permissions that grant access to an on-demand tool (Tools menu). Holding any of these makes the
+    /// Permissions that grant access to an on-demand tool
     /// Tools menu visible; add future tool permissions here.
     /// </summary>
     public static readonly IReadOnlySet<DashboardPermission> ToolPermissions = new HashSet<DashboardPermission>
@@ -211,6 +216,29 @@ public static class RolePermissionRegistry
     /// <summary>True when the user can import, enable, disable or remove assessment update packs.</summary>
     public static bool CanManageAssessmentUpdates(IReadOnlySet<DashboardPermission> permissions, bool isActiveRolesAdmin) =>
         isActiveRolesAdmin || permissions.Contains(DashboardPermission.ManageAssessmentUpdates);
+
+    /// <summary>
+    /// True when the user may add or remove a user-defined scheduled task of the given type.
+    /// Active Roles admins and holders of <see cref="DashboardPermission.ManageScheduledTasks"/>
+    /// (Dashboard Administrators by default) manage every type; holders of
+    /// <see cref="DashboardPermission.ManageScheduledAssessmentTasks"/> (Auditors by default)
+    /// manage assessment tasks only. The system data refresh task is never user-managed.
+    /// </summary>
+    public static bool CanManageScheduledTask(IReadOnlySet<DashboardPermission> permissions, bool isActiveRolesAdmin, ScheduledTaskType type)
+    {
+        if (type == ScheduledTaskType.DataRefresh)
+            return false;
+        if (isActiveRolesAdmin || permissions.Contains(DashboardPermission.ManageScheduledTasks))
+            return true;
+        return type == ScheduledTaskType.Assessment
+               && permissions.Contains(DashboardPermission.ManageScheduledAssessmentTasks);
+    }
+
+    /// <summary>True when the user can manage at least one kind of scheduled task.</summary>
+    public static bool CanManageAnyScheduledTask(IReadOnlySet<DashboardPermission> permissions, bool isActiveRolesAdmin) =>
+        isActiveRolesAdmin
+        || permissions.Contains(DashboardPermission.ManageScheduledTasks)
+        || permissions.Contains(DashboardPermission.ManageScheduledAssessmentTasks);
 
     /// <summary>Display/localization metadata per role.</summary>
     public static readonly IReadOnlyDictionary<DashboardRole, RoleModelDisplay> RoleDisplay =
@@ -254,7 +282,9 @@ public static class RolePermissionRegistry
             [DashboardPermission.RunExchangePerformanceTests] = new("Perm_RunExchangePerformanceTests", "Run Exchange performance tests"),
             [DashboardPermission.ManageAssessmentUpdates] = new("Perm_ManageAssessmentUpdates", "Manage assessment updates"),
             [DashboardPermission.UseGroupAnalyzer] = new("Perm_UseGroupAnalyzer", "Use Group Analyzer"),
-            [DashboardPermission.UsePermissionTracker] = new("Perm_UsePermissionTracker", "Use Permission Tracker")
+            [DashboardPermission.UsePermissionTracker] = new("Perm_UsePermissionTracker", "Use Permission Tracker"),
+            [DashboardPermission.ManageScheduledTasks] = new("Perm_ManageScheduledTasks", "Manage scheduled tasks"),
+            [DashboardPermission.ManageScheduledAssessmentTasks] = new("Perm_ManageScheduledAssessmentTasks", "Manage scheduled assessment tasks")
         };
 
     /// <summary>
