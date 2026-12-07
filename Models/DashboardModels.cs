@@ -1214,6 +1214,9 @@ public class ActiveRolesConfig
     // persisted under App_Data\Certificates, never in appsettings.
     public CertificateMonitoringConfig Certificates { get; set; } = new();
 
+    // Outbound notification channels (SMTP). The password is stored Data-Protection encrypted.
+    public NotificationsConfig Notifications { get; set; } = new();
+
     // Automatic, interval-based capture of performance-probe latency for trend charts.
     // Collection reuses the service-account identity; samples are held in memory only.
     public PerformanceTrendingConfig PerformanceTrending { get; set; } = new();

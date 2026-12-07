@@ -23,12 +23,14 @@ public sealed class ScheduledCertificateCheckTaskExecutor : IScheduledTaskExecut
     private readonly IOptionsMonitor<ActiveRolesConfig> _config;
     private readonly CertificateInspector _inspector;
     private readonly CertificateResultStore _results;
+    private readonly CertificateAlertService? _alerts;
 
-    public ScheduledCertificateCheckTaskExecutor(IOptionsMonitor<ActiveRolesConfig> config, CertificateInspector inspector, CertificateResultStore results)
+    public ScheduledCertificateCheckTaskExecutor(IOptionsMonitor<ActiveRolesConfig> config, CertificateInspector inspector, CertificateResultStore results, CertificateAlertService? alerts = null)
     {
         _config = config;
         _inspector = inspector;
         _results = results;
+        _alerts = alerts;
     }
 
     public ScheduledTaskType Type => ScheduledTaskType.CertificateCheck;
@@ -61,18 +63,26 @@ public sealed class ScheduledCertificateCheckTaskExecutor : IScheduledTaskExecut
 
         var warningDays = Math.Clamp(config.WarningDays, 1, 3650);
         var checkedResults = new List<CertificateInspectionResult>();
+        var transitions = new List<CertificateStatusTransition>();
         var gate = new object();
 
         await Parallel.ForEachAsync(endpoints, new ParallelOptions { MaxDegreeOfParallelism = MaxParallel, CancellationToken = ct }, async (endpoint, token) =>
         {
+            var previous = _results.Get(endpoint.Id)?.Result.Status;
             var result = await _inspector.InspectAsync(endpoint.Host, endpoint.Port, endpoint.Protocol, warningDays, ct: token);
             _results.Set(new CertificateEndpointResult { EndpointId = endpoint.Id, Environment = endpoint.Environment ?? string.Empty, Result = result });
-            lock (gate) checkedResults.Add(result);
+            lock (gate)
+            {
+                checkedResults.Add(result);
+                transitions.Add(new CertificateStatusTransition(endpoint, previous, result));
+            }
         });
 
         _results.Prune(config.Endpoints.Select(e => e.Id));
 
         var summary = Summarize(checkedResults);
+        if (_alerts != null && await _alerts.NotifyAsync(transitions, ct) is { } alertNote)
+            summary += " " + alertNote;
         var bad = checkedResults.Count(r => r.Status is CertificateStatus.Expired or CertificateStatus.Error or CertificateStatus.NotYetValid);
         if (options.FailOnExpired && bad > 0)
             throw new InvalidOperationException(summary);

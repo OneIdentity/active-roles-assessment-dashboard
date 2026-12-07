@@ -16,6 +16,7 @@ public class CertificateInspectorModel : DashboardPageModel
     private readonly CertificateInspector _inspector;
     private readonly CertificateEndpointStore _endpoints;
     private readonly CertificateResultStore _results;
+    private readonly CertificateAlertService _alerts;
 
     public CertificateInspectorModel(
         ActiveRolesService arService,
@@ -23,12 +24,14 @@ public class CertificateInspectorModel : DashboardPageModel
         IOptionsMonitor<ActiveRolesConfig> arConfig,
         CertificateInspector inspector,
         CertificateEndpointStore endpoints,
-        CertificateResultStore results)
+        CertificateResultStore results,
+        CertificateAlertService alerts)
         : base(arService, userSettingsService, arConfig)
     {
         _inspector = inspector;
         _endpoints = endpoints;
         _results = results;
+        _alerts = alerts;
     }
 
     [BindProperty] public string? Host { get; set; }
@@ -122,8 +125,10 @@ public class CertificateInspectorModel : DashboardPageModel
         var endpoint = FindEndpoint(id);
         if (endpoint == null) return NotFound();
         var days = Math.Clamp(ArConfig.CurrentValue.Certificates.WarningDays, 1, 3650);
+        var previous = _results.Get(endpoint.Id)?.Result.Status;
         var result = await _inspector.InspectAsync(endpoint.Host, endpoint.Port, endpoint.Protocol, days, ct: ct);
         _results.Set(new CertificateEndpointResult { EndpointId = endpoint.Id, Environment = endpoint.Environment, Result = result });
+        await _alerts.NotifyAsync([new CertificateStatusTransition(endpoint, previous, result)], ct);
         return RedirectToPage();
     }
 

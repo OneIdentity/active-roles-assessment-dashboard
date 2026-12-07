@@ -159,6 +159,10 @@ builder.Services.AddSingleton<ActiveRolesDashboard.Services.Scheduling.ISchedule
     sp.GetRequiredService<SnapshotService>(), sp.GetRequiredService<AssessmentService>()));
 builder.Services.AddSingleton<ActiveRolesDashboard.Services.Certificates.CertificateEndpointStore>();
 builder.Services.AddSingleton<ActiveRolesDashboard.Services.Certificates.CertificateResultStore>();
+builder.Services.AddSingleton<ActiveRolesDashboard.Services.Notifications.SmtpSecretProtector>();
+builder.Services.AddSingleton<ActiveRolesDashboard.Services.Notifications.SmtpEmailSender>();
+builder.Services.AddSingleton<ActiveRolesDashboard.Services.Notifications.IEmailSender>(sp => sp.GetRequiredService<ActiveRolesDashboard.Services.Notifications.SmtpEmailSender>());
+builder.Services.AddSingleton<ActiveRolesDashboard.Services.Certificates.CertificateAlertService>();
 builder.Services.AddSingleton<ActiveRolesDashboard.Services.Scheduling.IScheduledTaskExecutor, ActiveRolesDashboard.Services.Scheduling.ScheduledCertificateCheckTaskExecutor>();
 builder.Services.AddSingleton(sp => new ActiveRolesDashboard.Services.Scheduling.ScheduledTaskSchedulerService(
     sp.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<ActiveRolesDashboard.Models.ActiveRolesConfig>>(),

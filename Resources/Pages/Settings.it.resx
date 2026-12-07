@@ -506,4 +506,70 @@
   <data name="Hint_GroupNestingMultiPathWorkLimit" xml:space="preserve">
 	<value>Limita l&apos;uso di memoria: l&apos;analisi multi-percorso si interrompe e viene saltata quando il totale dei membri raggiungibili tramite gruppi annidati supera questo valore (directory con annidamento profondo o denso). Predefinito 10.000.000 (circa 300 MB).</value>
   </data>
+  <data name="Card_Notifications" xml:space="preserve">
+    <value>Notifiche e-mail</value>
+  </data>
+  <data name="Heading_Smtp" xml:space="preserve">
+    <value>Server SMTP</value>
+  </data>
+  <data name="Label_SmtpHost" xml:space="preserve">
+    <value>Host SMTP</value>
+  </data>
+  <data name="Label_SmtpPort" xml:space="preserve">
+    <value>Porta</value>
+  </data>
+  <data name="Label_SmtpEnableSsl" xml:space="preserve">
+    <value>Usa SSL/TLS</value>
+  </data>
+  <data name="Label_SmtpFrom" xml:space="preserve">
+    <value>Indirizzo mittente</value>
+  </data>
+  <data name="Label_SmtpUsername" xml:space="preserve">
+    <value>Nome utente</value>
+  </data>
+  <data name="Hint_SmtpUsername" xml:space="preserve">
+    <value>Lasciare vuoto per un relay anonimo.</value>
+  </data>
+  <data name="Label_SmtpPassword" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="Label_SmtpClearPassword" xml:space="preserve">
+    <value>Rimuovi la password salvata</value>
+  </data>
+  <data name="Heading_CertificateAlerts" xml:space="preserve">
+    <value>Avvisi certificati</value>
+  </data>
+  <data name="Label_CertAlertsEnabled" xml:space="preserve">
+    <value>Invia avvisi certificati</value>
+  </data>
+  <data name="Hint_CertAlertsEnabled" xml:space="preserve">
+    <value>Viene inviata un&apos;e-mail quando lo stato del certificato di un endpoint monitorato peggiora (un riepilogo per controllo).</value>
+  </data>
+  <data name="Label_CertAlertRecipients" xml:space="preserve">
+    <value>Destinatari</value>
+  </data>
+  <data name="Hint_CertAlertRecipients" xml:space="preserve">
+    <value>Un indirizzo e-mail per riga (sono accettati anche virgole e punti e virgola).</value>
+  </data>
+  <data name="Label_CertAlertStatuses" xml:space="preserve">
+    <value>Avvisa quando lo stato diventa</value>
+  </data>
+  <data name="CertStatus_Expiring" xml:space="preserve">
+    <value>In scadenza</value>
+  </data>
+  <data name="CertStatus_NotYetValid" xml:space="preserve">
+    <value>Non ancora valido</value>
+  </data>
+  <data name="CertStatus_Error" xml:space="preserve">
+    <value>Non raggiungibile</value>
+  </data>
+  <data name="CertStatus_Expired" xml:space="preserve">
+    <value>Scaduto</value>
+  </data>
+  <data name="Button_SendTestEmail" xml:space="preserve">
+    <value>Invia e-mail di prova</value>
+  </data>
+  <data name="Hint_SendTestEmail" xml:space="preserve">
+    <value>Invia un messaggio di prova ai destinatari con i valori inseriti sopra (senza salvare).</value>
+  </data>
 </root>

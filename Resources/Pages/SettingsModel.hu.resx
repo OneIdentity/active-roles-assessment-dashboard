@@ -43,4 +43,19 @@
   <data name="Updates_TooLarge" xml:space="preserve">
     <value>A frissítőcsomag meghaladja az 1 MB-os méretkorlátot.</value>
   </data>
+  <data name="Error_SmtpPortRange" xml:space="preserve">
+    <value>Az SMTP-portnak 1 és 65535 között kell lennie; az előző érték megmaradt.</value>
+  </data>
+  <data name="Error_InvalidEmail" xml:space="preserve">
+    <value>A(z) „{0}” nem érvényes e-mail-cím, ezért figyelmen kívül hagytuk.</value>
+  </data>
+  <data name="TestEmail_NotConfigured" xml:space="preserve">
+    <value>Teszt e-mail küldése előtt adjon meg SMTP-gazdagépet, feladócímet és legalább egy címzettet.</value>
+  </data>
+  <data name="TestEmail_Sent" xml:space="preserve">
+    <value>Teszt e-mail elküldve.</value>
+  </data>
+  <data name="TestEmail_Failed" xml:space="preserve">
+    <value>A teszt e-mail küldése sikertelen: {0}</value>
+  </data>
 </root>

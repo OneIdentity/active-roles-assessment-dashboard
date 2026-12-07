@@ -35,6 +35,52 @@ public class CertificateMonitoringConfig
     public int WarningDays { get; set; } = CertificateInspector.DefaultWarningDays;
 
     public List<MonitoredCertificateEndpoint> Endpoints { get; set; } = new();
+
+    public CertificateAlertConfig Alerts { get; set; } = new();
+}
+
+/// <summary>
+/// Email alerts sent when a monitored endpoint's certificate status worsens (ActiveRoles:Certificates:Alerts).
+/// </summary>
+public class CertificateAlertConfig
+{
+    public bool Enabled { get; set; }
+
+    /// <summary>Recipient addresses (one global list).</summary>
+    public List<string> Recipients { get; set; } = new();
+
+    /// <summary>
+    /// Statuses that trigger an alert when an endpoint worsens into them. Null means the defaults
+    /// (nullable because configuration binding appends to, rather than replaces, initialized lists).
+    /// </summary>
+    public List<CertificateStatus>? Statuses { get; set; }
+
+    public static readonly IReadOnlyList<CertificateStatus> DefaultStatuses =
+        [CertificateStatus.Expiring, CertificateStatus.NotYetValid, CertificateStatus.Error, CertificateStatus.Expired];
+
+    public IReadOnlyCollection<CertificateStatus> EffectiveStatuses => Statuses ?? (IReadOnlyCollection<CertificateStatus>)DefaultStatuses;
+}
+
+/// <summary>Outbound notification channels (ActiveRoles:Notifications).</summary>
+public class NotificationsConfig
+{
+    public SmtpConfig Smtp { get; set; } = new();
+}
+
+/// <summary>SMTP server used for email notifications.</summary>
+public class SmtpConfig
+{
+    public string Host { get; set; } = string.Empty;
+    public int Port { get; set; } = 25;
+    public bool EnableSsl { get; set; } = true;
+    public string Username { get; set; } = string.Empty;
+
+    /// <summary>Data-Protection encrypted password; empty for anonymous relay.</summary>
+    public string ProtectedPassword { get; set; } = string.Empty;
+
+    public string From { get; set; } = string.Empty;
+
+    public bool IsConfigured => !string.IsNullOrWhiteSpace(Host) && !string.IsNullOrWhiteSpace(From);
 }
 
 /// <summary>Latest stored check result for one monitored endpoint.</summary>
