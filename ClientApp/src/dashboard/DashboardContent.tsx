@@ -1,4 +1,5 @@
 import type { DashboardView, ViewCategory, ViewKpi } from './api';
+import { CertificatesDashboard } from './CertificatesDashboard';
 import { LicensingDonuts, LicensingThresholds, LicensingTrend } from './LicensingCharts';
 import { PerformanceTests } from './PerformanceTests';
 import { RingChart } from './RingChart';
@@ -182,6 +183,7 @@ interface Props {
 
 /** Port of the `.ad-sections` body of the UX `_AdDashboardFrame.cshtml`. */
 export function DashboardContent({ view, onKpi, perfDashboards = [] }: Props) {
+  if (view.certificates) return <CertificatesDashboard view={view.certificates} />;
   const overview = view.categories.find((c) => c.isOverview);
   const risk = view.categories.filter((c) => c.isRisk);
   const additional = view.categories
