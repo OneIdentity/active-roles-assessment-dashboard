@@ -29,6 +29,9 @@
 	<Compile Include="$(SharedRoot)Services\Definitions\**\*.cs" Link="Shared\Services\Definitions\%(RecursiveDir)%(Filename)%(Extension)" />
 	<Compile Include="$(SharedRoot)Models\AssessmentModels.cs" Link="Shared\Models\AssessmentModels.cs" />
 	<Compile Include="$(SharedRoot)Models\DashboardModels.cs" Link="Shared\Models\DashboardModels.cs" />
+	<Compile Include="$(SharedRoot)Models\ScheduledTaskModels.cs" Link="Shared\Models\ScheduledTaskModels.cs" />
+	<Compile Include="$(SharedRoot)Models\CertificateMonitoringModels.cs" Link="Shared\Models\CertificateMonitoringModels.cs" />
+	<Compile Include="$(SharedRoot)Services\Certificates\CertificateInspector.cs" Link="Shared\Services\Certificates\CertificateInspector.cs" />
 	<Compile Include="$(SharedRoot)Models\KpiThresholdModels.cs" Link="Shared\Models\KpiThresholdModels.cs" />
 	<Compile Include="$(SharedRoot)Models\KpiExclusionModels.cs" Link="Shared\Models\KpiExclusionModels.cs" />
 	<Compile Include="$(SharedRoot)Services\KpiExclusionService.cs" Link="Shared\Services\KpiExclusionService.cs" />
@@ -53,6 +56,7 @@
 	<EmbeddedResource Include="$(SharedRoot)Definitions\EntraId.definitions.json" LogicalName="ActiveRolesDashboard.Definitions.EntraId.definitions.json" />
 	<EmbeddedResource Include="$(SharedRoot)Definitions\Exchange.definitions.json" LogicalName="ActiveRolesDashboard.Definitions.Exchange.definitions.json" />
 	<EmbeddedResource Include="$(SharedRoot)Definitions\Main.definitions.json" LogicalName="ActiveRolesDashboard.Definitions.Main.definitions.json" />
+	<EmbeddedResource Include="$(SharedRoot)Definitions\ActiveRoles.definitions.json" LogicalName="ActiveRolesDashboard.Definitions.ActiveRoles.definitions.json" />
   </ItemGroup>
 
 </Project>

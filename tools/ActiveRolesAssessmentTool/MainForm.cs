@@ -441,6 +441,16 @@ internal sealed class MainForm : Form
         foreach (var r in results)
             _results.Controls.Add(ResultCard(r));
 
+        if (RiskStatement.For(results) is { } statement)
+        {
+            var impact = new IrisCard { Width = ContentWidth, MinimumSize = new Size(ContentWidth, 0), AutoSize = true, Margin = new Padding(0, 0, 0, 16) };
+            impact.Controls.Add(Stack(
+                Iris.Text("What this means", Iris.TitleM, Iris.ContentPrimary),
+                Iris.Text(statement, Iris.BodyS, Iris.ContentSecondary, ContentWidth - 40),
+                Iris.Text(RiskStatement.Disclaimer, Iris.BodyS, Iris.ContentTertiary, ContentWidth - 40)));
+            _results.Controls.Add(impact);
+        }
+
         var cta = new IrisCard { Width = ContentWidth, MinimumSize = new Size(ContentWidth, 0), AutoSize = true, BackColor = Iris.BackgroundBrand, BorderColor = Iris.BadgeInfo, Margin = new Padding(0, 0, 0, 16) };
         var ctaStack = Stack(
             Iris.Text("Want the complete picture?", Iris.TitleM, Iris.ContentPrimary),
