@@ -510,6 +510,7 @@ public class SettingsModel : PageModel
     [BindProperty] public string CertAlertRecipients { get; set; } = string.Empty;
     [BindProperty] public List<ActiveRolesDashboard.Services.Certificates.CertificateStatus> CertAlertStatuses { get; set; } = new();
     public List<string> NotificationErrors { get; private set; } = new();
+    public string? TestEmailError { get; private set; }
 
     public static IReadOnlyList<ActiveRolesDashboard.Services.Certificates.CertificateStatus> AlertableStatuses => CertificateAlertConfig.DefaultStatuses;
 
@@ -970,10 +971,21 @@ public class SettingsModel : PageModel
         var postedPassword = SmtpPassword;
         var postedHost = SmtpHost; var postedPort = SmtpPort; var postedSsl = SmtpEnableSsl;
         var postedUser = SmtpUsername; var postedFrom = SmtpFrom; var postedRecipients = CertAlertRecipients;
+        var postedClear = SmtpClearPassword; var postedEnabled = CertAlertsEnabled; var postedStatuses = CertAlertStatuses;
         await OnGet();
         SmtpHost = postedHost; SmtpPort = postedPort; SmtpEnableSsl = postedSsl;
         SmtpUsername = postedUser; SmtpFrom = postedFrom; CertAlertRecipients = postedRecipients;
+        SmtpPassword = postedPassword; SmtpClearPassword = postedClear;
+        CertAlertsEnabled = postedEnabled; CertAlertStatuses = postedStatuses;
         ValidateNotificationSettings();
+
+        // Persist the notification settings so they survive the re-rendered form (which never
+        // echoes the password back) and application restarts.
+        if (NotificationErrors.Count == 0)
+        {
+            PersistNotificationSettings();
+            SmtpHasPassword = !string.IsNullOrEmpty(postedPassword) || (!postedClear && SmtpHasPassword);
+        }
 
         var stored = _arConfig.CurrentValue.Notifications.Smtp;
         var smtp = new SmtpConfig
@@ -983,9 +995,9 @@ public class SettingsModel : PageModel
         };
         var recipients = SplitPatterns(CertAlertRecipients).ToList();
         if (NotificationErrors.Count > 0)
-            Message = string.Join(" ", NotificationErrors);
+            TestEmailError = string.Join(" ", NotificationErrors);
         else if (!smtp.IsConfigured || recipients.Count == 0)
-            Message = _localizer["TestEmail_NotConfigured"];
+            TestEmailError = _localizer["TestEmail_NotConfigured"];
         else
         {
             try
@@ -996,10 +1008,28 @@ public class SettingsModel : PageModel
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                Message = string.Format(_localizer["TestEmail_Failed"].Value, ex.Message);
+                TestEmailError = string.Format(_localizer["TestEmail_Failed"].Value, ex.Message);
             }
         }
         return Page();
+    }
+
+    private void PersistNotificationSettings()
+    {
+        var appSettingsPath = Path.Combine(_env.ContentRootPath, "appsettings.json");
+        var jsonNode = JsonNode.Parse(System.IO.File.ReadAllText(appSettingsPath), documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip });
+        if (jsonNode is not JsonObject root) return;
+        if (root["ActiveRoles"] is not JsonObject activeRoles)
+        {
+            activeRoles = new JsonObject();
+            root["ActiveRoles"] = activeRoles;
+        }
+        SaveNotificationSettings(activeRoles);
+        System.IO.File.WriteAllText(appSettingsPath, jsonNode.ToJsonString(new JsonSerializerOptions
+        {
+            WriteIndented = true,
+            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+        }));
     }
 
     private void SaveAppSettings(bool persistRoleMatrix)

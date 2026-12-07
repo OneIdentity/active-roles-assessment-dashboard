@@ -1046,6 +1046,87 @@
             </div>
         </div>
 
+        @if (Model.CanManageSystemSettings)
+        {
+            <div class="settings-card" id="notifications">
+                <div class="section-header collapsed" onclick="toggleSection(this)">
+                    <h2>@Localizer["Card_Notifications"]</h2>
+                    <button type="button" class="section-toggle"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+                </div>
+                <div class="section-body collapsed">
+                    <h3>@Localizer["Heading_Smtp"]</h3>
+                    <div class="form-group">
+                        <label for="SmtpHost">@Localizer["Label_SmtpHost"]</label>
+                        <input type="text" id="SmtpHost" name="SmtpHost" value="@Model.SmtpHost" placeholder="smtp.example.com" />
+                    </div>
+                    <div class="form-group">
+                        <label for="SmtpPort">@Localizer["Label_SmtpPort"]</label>
+                        <input type="number" id="SmtpPort" name="SmtpPort" value="@Model.SmtpPort" min="1" max="65535" />
+                    </div>
+                    <div class="form-group">
+                        <div class="toggle-row">
+                            <span class="toggle-label">@Localizer["Label_SmtpEnableSsl"]</span>
+                            <label class="toggle-switch">
+                                <input type="checkbox" name="SmtpEnableSsl" value="true" @(Model.SmtpEnableSsl ? "checked" : "") />
+                                <span class="toggle-slider"></span>
+                            </label>
+                            <input type="hidden" name="SmtpEnableSsl" value="false" />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="SmtpFrom">@Localizer["Label_SmtpFrom"]</label>
+                        <input type="email" id="SmtpFrom" name="SmtpFrom" value="@Model.SmtpFrom" placeholder="dashboard@example.com" />
+                    </div>
+                    <div class="form-group">
+                        <label for="SmtpUsername">@Localizer["Label_SmtpUsername"]</label>
+                        <input type="text" id="SmtpUsername" name="SmtpUsername" value="@Model.SmtpUsername" autocomplete="off" />
+                        <p class="hint">@Localizer["Hint_SmtpUsername"]</p>
+                    </div>
+                    <div class="form-group">
+                        <label for="SmtpPassword">@Localizer["Label_SmtpPassword"]</label>
+                        <input type="password" id="SmtpPassword" name="SmtpPassword" value="" autocomplete="new-password" placeholder="@Localizer["Placeholder_PasswordUnchanged"]" />
+                        @if (Model.SmtpHasPassword)
+                        {
+                            <div class="form-group-checkbox" style="margin-top:8px"><label><input type="checkbox" name="SmtpClearPassword" value="true" /> @Localizer["Label_SmtpClearPassword"]</label></div>
+                        }
+                    </div>
+
+                    <h3>@Localizer["Heading_CertificateAlerts"]</h3>
+                    <div class="form-group">
+                        <div class="toggle-row">
+                            <span class="toggle-label">@Localizer["Label_CertAlertsEnabled"]</span>
+                            <label class="toggle-switch">
+                                <input type="checkbox" name="CertAlertsEnabled" value="true" @(Model.CertAlertsEnabled ? "checked" : "") />
+                                <span class="toggle-slider"></span>
+                            </label>
+                            <input type="hidden" name="CertAlertsEnabled" value="false" />
+                        </div>
+                        <p class="hint">@Localizer["Hint_CertAlertsEnabled"]</p>
+                    </div>
+                    <div class="form-group">
+                        <label for="CertAlertRecipients">@Localizer["Label_CertAlertRecipients"]</label>
+                        <textarea id="CertAlertRecipients" name="CertAlertRecipients" rows="3">@Model.CertAlertRecipients</textarea>
+                        <p class="hint">@Localizer["Hint_CertAlertRecipients"]</p>
+                    </div>
+                    <div class="form-group form-group-checkbox">
+                        <label>@Localizer["Label_CertAlertStatuses"]</label>
+                        @foreach (var status in ActiveRolesDashboard.Pages.SettingsModel.AlertableStatuses)
+                        {
+                            <label><input type="checkbox" name="CertAlertStatuses" value="@status" @(Model.CertAlertStatuses.Contains(status) ? "checked" : "") /> @Localizer[$"CertStatus_{status}"]</label>
+                        }
+                    </div>
+                    <div class="form-group">
+                        <button type="submit" class="btn-secondary" asp-page-handler="SendTestEmail">@Localizer["Button_SendTestEmail"]</button>
+                        @if (Model.TestEmailError != null)
+                        {
+                            <div class="msg msg-warn" id="testEmailError" role="alert">@Model.TestEmailError</div>
+                        }
+                        <p class="hint">@Localizer["Hint_SendTestEmail"]</p>
+                    </div>
+                </div>
+            </div>
+        }
+
         <div class="settings-card">
             <div class="section-header collapsed" onclick="toggleSection(this)">
                 <h2>@Localizer["Card_GroupNesting"]</h2>
@@ -1425,83 +1506,6 @@
             </div>
         </div>
 
-        @if (Model.CanManageSystemSettings)
-        {
-            <div class="settings-card">
-                <div class="section-header collapsed" onclick="toggleSection(this)">
-                    <h2>@Localizer["Card_Notifications"]</h2>
-                    <button type="button" class="section-toggle"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
-                </div>
-                <div class="section-body collapsed">
-                    <h3>@Localizer["Heading_Smtp"]</h3>
-                    <div class="form-group">
-                        <label for="SmtpHost">@Localizer["Label_SmtpHost"]</label>
-                        <input type="text" id="SmtpHost" name="SmtpHost" value="@Model.SmtpHost" placeholder="smtp.example.com" />
-                    </div>
-                    <div class="form-group">
-                        <label for="SmtpPort">@Localizer["Label_SmtpPort"]</label>
-                        <input type="number" id="SmtpPort" name="SmtpPort" value="@Model.SmtpPort" min="1" max="65535" />
-                    </div>
-                    <div class="form-group">
-                        <div class="toggle-row">
-                            <span class="toggle-label">@Localizer["Label_SmtpEnableSsl"]</span>
-                            <label class="toggle-switch">
-                                <input type="checkbox" name="SmtpEnableSsl" value="true" @(Model.SmtpEnableSsl ? "checked" : "") />
-                                <span class="toggle-slider"></span>
-                            </label>
-                            <input type="hidden" name="SmtpEnableSsl" value="false" />
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label for="SmtpFrom">@Localizer["Label_SmtpFrom"]</label>
-                        <input type="email" id="SmtpFrom" name="SmtpFrom" value="@Model.SmtpFrom" placeholder="dashboard@example.com" />
-                    </div>
-                    <div class="form-group">
-                        <label for="SmtpUsername">@Localizer["Label_SmtpUsername"]</label>
-                        <input type="text" id="SmtpUsername" name="SmtpUsername" value="@Model.SmtpUsername" autocomplete="off" />
-                        <p class="hint">@Localizer["Hint_SmtpUsername"]</p>
-                    </div>
-                    <div class="form-group">
-                        <label for="SmtpPassword">@Localizer["Label_SmtpPassword"]</label>
-                        <input type="password" id="SmtpPassword" name="SmtpPassword" value="" autocomplete="new-password" placeholder="@Localizer["Placeholder_PasswordUnchanged"]" />
-                        @if (Model.SmtpHasPassword)
-                        {
-                            <label><input type="checkbox" name="SmtpClearPassword" value="true" /> @Localizer["Label_SmtpClearPassword"]</label>
-                        }
-                    </div>
-
-                    <h3>@Localizer["Heading_CertificateAlerts"]</h3>
-                    <div class="form-group">
-                        <div class="toggle-row">
-                            <span class="toggle-label">@Localizer["Label_CertAlertsEnabled"]</span>
-                            <label class="toggle-switch">
-                                <input type="checkbox" name="CertAlertsEnabled" value="true" @(Model.CertAlertsEnabled ? "checked" : "") />
-                                <span class="toggle-slider"></span>
-                            </label>
-                            <input type="hidden" name="CertAlertsEnabled" value="false" />
-                        </div>
-                        <p class="hint">@Localizer["Hint_CertAlertsEnabled"]</p>
-                    </div>
-                    <div class="form-group">
-                        <label for="CertAlertRecipients">@Localizer["Label_CertAlertRecipients"]</label>
-                        <textarea id="CertAlertRecipients" name="CertAlertRecipients" rows="3">@Model.CertAlertRecipients</textarea>
-                        <p class="hint">@Localizer["Hint_CertAlertRecipients"]</p>
-                    </div>
-                    <div class="form-group">
-                        <label>@Localizer["Label_CertAlertStatuses"]</label>
-                        @foreach (var status in ActiveRolesDashboard.Pages.SettingsModel.AlertableStatuses)
-                        {
-                            <label style="display:block"><input type="checkbox" name="CertAlertStatuses" value="@status" @(Model.CertAlertStatuses.Contains(status) ? "checked" : "") /> @Localizer[$"CertStatus_{status}"]</label>
-                        }
-                    </div>
-                    <div class="form-group">
-                        <button type="submit" class="btn" asp-page-handler="SendTestEmail">@Localizer["Button_SendTestEmail"]</button>
-                        <p class="hint">@Localizer["Hint_SendTestEmail"]</p>
-                    </div>
-                </div>
-            </div>
-        }
-
         @if (Model.IsActiveRolesAdmin)
         {
             <div class="settings-card">
@@ -1676,6 +1680,7 @@
 <script>
     (function () {
         var target = location.hash ? document.getElementById(location.hash.substring(1)) : null;
+        if (!target && document.getElementById('testEmailError')) target = document.getElementById('notifications');
         if (!target) return;
         var category = target.closest('.settings-category');
         [category && category.querySelector('.category-header'), target.querySelector('.section-header')].forEach(function (h) {
