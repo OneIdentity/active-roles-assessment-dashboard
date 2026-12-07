@@ -92,7 +92,43 @@ export interface DashboardView {
   sourceSplit: SourceSplitItem[];
   managedObjects: ViewKpi | null;
   licensing: LicensingView | null;
+  certificates?: CertificatesView | null;
   generatedAtUtc: string;
+}
+
+export type CertificateRowStatus = 'Ok' | 'Expiring' | 'Expired' | 'NotYetValid' | 'Error' | 'NotChecked';
+
+export interface CertificateRow {
+  id: string;
+  name: string;
+  environment: string;
+  host: string;
+  port: number;
+  protocol: string;
+  enabled: boolean;
+  status: CertificateRowStatus;
+  subject: string | null;
+  issuer: string | null;
+  notAfterUtc: string | null;
+  daysRemaining: number | null;
+  hostnameMatches: boolean | null;
+  selfSigned: boolean | null;
+  chainErrorCount: number;
+  error: string | null;
+  checkedAtUtc: string | null;
+}
+
+export interface CertificatesView {
+  warningDays: number;
+  total: number;
+  ok: number;
+  expiring: number;
+  expired: number;
+  notYetValid: number;
+  unreachable: number;
+  notChecked: number;
+  trustIssues: number;
+  endpoints: CertificateRow[];
 }
 
 export interface LicensingSegment {

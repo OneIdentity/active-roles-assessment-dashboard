@@ -43,4 +43,19 @@
   <data name="Updates_TooLarge" xml:space="preserve">
     <value>Le pack de mise à jour dépasse la limite de 1 Mo.</value>
   </data>
+  <data name="Error_SmtpPortRange" xml:space="preserve">
+    <value>Le port SMTP doit être compris entre 1 et 65535 ; la valeur précédente a été conservée.</value>
+  </data>
+  <data name="Error_InvalidEmail" xml:space="preserve">
+    <value>« {0} » n&apos;est pas une adresse e-mail valide et a été ignorée.</value>
+  </data>
+  <data name="TestEmail_NotConfigured" xml:space="preserve">
+    <value>Saisissez un hôte SMTP, une adresse d&apos;expéditeur et au moins un destinataire avant d&apos;envoyer un e-mail de test.</value>
+  </data>
+  <data name="TestEmail_Sent" xml:space="preserve">
+    <value>E-mail de test envoyé.</value>
+  </data>
+  <data name="TestEmail_Failed" xml:space="preserve">
+    <value>Échec de l&apos;envoi de l&apos;e-mail de test : {0}</value>
+  </data>
 </root>

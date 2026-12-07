@@ -507,4 +507,70 @@
   <data name="Hint_GroupNestingMultiPathWorkLimit" xml:space="preserve">
 	<value>Begrenzt den Speicherverbrauch: Die Mehrpfadanalyse wird abgebrochen und übersprungen, sobald die Summe der über verschachtelte Gruppen erreichbaren Mitglieder diesen Wert überschreitet (tief oder dicht verschachtelte Verzeichnisse). Standard 10.000.000 (ca. 300 MB).</value>
   </data>
+  <data name="Card_Notifications" xml:space="preserve">
+    <value>E-Mail-Benachrichtigungen</value>
+  </data>
+  <data name="Heading_Smtp" xml:space="preserve">
+    <value>SMTP-Server</value>
+  </data>
+  <data name="Label_SmtpHost" xml:space="preserve">
+    <value>SMTP-Host</value>
+  </data>
+  <data name="Label_SmtpPort" xml:space="preserve">
+    <value>Port</value>
+  </data>
+  <data name="Label_SmtpEnableSsl" xml:space="preserve">
+    <value>SSL/TLS verwenden</value>
+  </data>
+  <data name="Label_SmtpFrom" xml:space="preserve">
+    <value>Absenderadresse</value>
+  </data>
+  <data name="Label_SmtpUsername" xml:space="preserve">
+    <value>Benutzername</value>
+  </data>
+  <data name="Hint_SmtpUsername" xml:space="preserve">
+    <value>Für anonymes Relay leer lassen.</value>
+  </data>
+  <data name="Label_SmtpPassword" xml:space="preserve">
+    <value>Kennwort</value>
+  </data>
+  <data name="Label_SmtpClearPassword" xml:space="preserve">
+    <value>Gespeichertes Kennwort entfernen</value>
+  </data>
+  <data name="Heading_CertificateAlerts" xml:space="preserve">
+    <value>Zertifikatswarnungen</value>
+  </data>
+  <data name="Label_CertAlertsEnabled" xml:space="preserve">
+    <value>Zertifikatswarnungen senden</value>
+  </data>
+  <data name="Hint_CertAlertsEnabled" xml:space="preserve">
+    <value>Eine E-Mail wird gesendet, wenn sich der Zertifikatsstatus eines überwachten Endpunkts verschlechtert (eine Zusammenfassung pro Prüfung).</value>
+  </data>
+  <data name="Label_CertAlertRecipients" xml:space="preserve">
+    <value>Empfänger</value>
+  </data>
+  <data name="Hint_CertAlertRecipients" xml:space="preserve">
+    <value>Eine E-Mail-Adresse pro Zeile (Kommas und Semikolons werden ebenfalls akzeptiert).</value>
+  </data>
+  <data name="Label_CertAlertStatuses" xml:space="preserve">
+    <value>Warnen, wenn der Status wechselt zu</value>
+  </data>
+  <data name="CertStatus_Expiring" xml:space="preserve">
+    <value>Läuft ab</value>
+  </data>
+  <data name="CertStatus_NotYetValid" xml:space="preserve">
+    <value>Noch nicht gültig</value>
+  </data>
+  <data name="CertStatus_Error" xml:space="preserve">
+    <value>Nicht erreichbar</value>
+  </data>
+  <data name="CertStatus_Expired" xml:space="preserve">
+    <value>Abgelaufen</value>
+  </data>
+  <data name="Button_SendTestEmail" xml:space="preserve">
+    <value>Test-E-Mail senden</value>
+  </data>
+  <data name="Hint_SendTestEmail" xml:space="preserve">
+    <value>Sendet eine Testnachricht an die Empfänger mit den oben eingegebenen Werten (ohne zu speichern).</value>
+  </data>
 </root>

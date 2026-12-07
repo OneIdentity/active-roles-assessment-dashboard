@@ -235,6 +235,10 @@ public abstract class DashboardPageModel : PageModel
     public bool CanUsePermissionTracker =>
         RolePermissionRegistry.CanUsePermissionTracker(DashboardPermissions, IsActiveRolesAdmin);
 
+    /// <summary>True when the user may run the on-demand Certificate Inspector tool.</summary>
+    public bool CanUseCertificateInspector =>
+        RolePermissionRegistry.CanUseCertificateInspector(DashboardPermissions, IsActiveRolesAdmin);
+
     /// <summary>
     /// The set of dashboard keys the current user may export, computed from their view permissions
     /// and the loaded <see cref="Summary"/> visibility flags (so the export dialog only lists

@@ -1049,3 +1049,17 @@
         transition: none;
     }
 }
+
+/* Certificates dashboard */
+.cert-hint { margin: 8px 0 0; font-size: 12px; opacity: .75; }
+.ad-summary-metric.has-risk .ad-summary-value { color: var(--iris-color-danger, #dc2626); }
+.cert-table-wrap { overflow-x: auto; }
+.cert-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.cert-table th, .cert-table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid rgba(127,127,127,.2); vertical-align: top; }
+.cert-table small { display: block; opacity: .7; }
+.cert-table tr.is-disabled { opacity: .55; }
+.cert-status { display: inline-block; padding: 2px 8px; border-radius: 10px; font-weight: 600; background: rgba(127,127,127,.15); }
+.cert-status.is-clear { background: rgba(22,163,74,.15); color: #15803d; }
+.cert-status.severity-medium { background: rgba(217,119,6,.15); color: #b45309; }
+.cert-status.severity-high { background: rgba(220,38,38,.15); color: #b91c1c; }
+.cert-notes { color: #b45309; opacity: 1 !important; }

@@ -41,6 +41,9 @@
         .st-table { width: 100%; border-collapse: collapse; }
         .st-table th, .st-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--iris-border, #ddd); vertical-align: top; }
         .st-actions form { display: inline; }
+        .st-table td { white-space: normal; }
+        .st-table a.snap-btn { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 36px; padding: 0 18px; text-decoration: none; color: var(--oi-content-color-secondary); font: inherit; font-weight: 600; vertical-align: middle; }
+        .st-table td form, .st-table td a.snap-btn { margin: 2px 0; }
         .st-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
         .st-grid label { display: flex; flex-direction: column; gap: 4px; }
         .st-grid fieldset { border: 1px solid var(--iris-border, #ddd); border-radius: 6px; padding: 6px 10px; margin: 0; }
@@ -49,6 +52,7 @@
         .st-options label { display: flex; }
         .st-options input[type=checkbox], .st-grid fieldset input[type=checkbox] { margin: 0; }
         .st-time { display: inline-flex; align-items: center; gap: 6px; }
+        .st-grid > .st-time { align-self: end; justify-self: start; }
         .st-time svg { width: 18px; height: 18px; flex: none; opacity: .7; }
         .st-time select { width: 7em; }
         .st-system td:first-child { font-weight: 600; }
@@ -247,6 +251,13 @@
                 </label>
                 <label data-show="type:Cleanup">@Localizer["Field_MaxAgeDays"] <input class="snap-input" type="number" min="1" name="Editor.Parameters[@ScheduledCleanupTaskExecutor.MaxAgeDaysParameter]" value="@Model.Param(ScheduledCleanupTaskExecutor.MaxAgeDaysParameter)" /></label>
                 <label data-show="type:Cleanup">@Localizer["Field_KeepLatest"] <input class="snap-input" type="number" min="0" name="Editor.Parameters[@ScheduledCleanupTaskExecutor.KeepLatestParameter]" value="@Model.Param(ScheduledCleanupTaskExecutor.KeepLatestParameter)" /></label>
+                <label data-show="type:CertificateCheck">@Localizer["Field_CertEnvironment"] <input class="snap-input" name="Editor.Parameters[@ScheduledCertificateCheckTaskExecutor.EnvironmentParameter]" value="@Model.Param(ScheduledCertificateCheckTaskExecutor.EnvironmentParameter)" placeholder="@Localizer["Field_CertEnvironmentAll"]" /></label>
+                <label data-show="type:CertificateCheck">@Localizer["Field_FailOnExpired"]
+                    <select class="snap-input" name="Editor.Parameters[@ScheduledCertificateCheckTaskExecutor.FailOnExpiredParameter]">
+                        <option value="true" selected="@(Model.Param(ScheduledCertificateCheckTaskExecutor.FailOnExpiredParameter) != "false")">@Localizer["Yes"]</option>
+                        <option value="false" selected="@(Model.Param(ScheduledCertificateCheckTaskExecutor.FailOnExpiredParameter) == "false")">@Localizer["No"]</option>
+                    </select>
+                </label>
                 <label>@Localizer["Field_ExecutingServer"] <input class="snap-input" name="Editor.ExecutingServer" value="@e.ExecutingServer" /></label>
             </div>
             <div class="st-options">

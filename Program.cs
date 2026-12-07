@@ -157,6 +157,13 @@ builder.Services.AddSingleton<ActiveRolesDashboard.Services.Scheduling.ISchedule
 builder.Services.AddSingleton<ActiveRolesDashboard.Services.Scheduling.IScheduledTaskExecutor, ActiveRolesDashboard.Services.Scheduling.ScheduledAssessmentTaskExecutor>();
 builder.Services.AddSingleton<ActiveRolesDashboard.Services.Scheduling.IScheduledTaskExecutor>(sp => new ActiveRolesDashboard.Services.Scheduling.ScheduledCleanupTaskExecutor(
     sp.GetRequiredService<SnapshotService>(), sp.GetRequiredService<AssessmentService>()));
+builder.Services.AddSingleton<ActiveRolesDashboard.Services.Certificates.CertificateEndpointStore>();
+builder.Services.AddSingleton<ActiveRolesDashboard.Services.Certificates.CertificateResultStore>();
+builder.Services.AddSingleton<ActiveRolesDashboard.Services.Notifications.SmtpSecretProtector>();
+builder.Services.AddSingleton<ActiveRolesDashboard.Services.Notifications.SmtpEmailSender>();
+builder.Services.AddSingleton<ActiveRolesDashboard.Services.Notifications.IEmailSender>(sp => sp.GetRequiredService<ActiveRolesDashboard.Services.Notifications.SmtpEmailSender>());
+builder.Services.AddSingleton<ActiveRolesDashboard.Services.Certificates.CertificateAlertService>();
+builder.Services.AddSingleton<ActiveRolesDashboard.Services.Scheduling.IScheduledTaskExecutor, ActiveRolesDashboard.Services.Scheduling.ScheduledCertificateCheckTaskExecutor>();
 builder.Services.AddSingleton(sp => new ActiveRolesDashboard.Services.Scheduling.ScheduledTaskSchedulerService(
     sp.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<ActiveRolesDashboard.Models.ActiveRolesConfig>>(),
     sp.GetRequiredService<ActiveRolesDashboard.Services.Scheduling.ScheduledTaskRunStore>(),
@@ -171,6 +178,7 @@ builder.Services.Configure<ActiveRolesDashboard.Services.PermissionTracker.Permi
 builder.Services.AddSingleton<ActiveRolesDashboard.Services.PermissionTracker.IPermissionScanDataSource, ActiveRolesDashboard.Services.PermissionTracker.ActiveRolesPermissionScanDataSource>();
 builder.Services.AddSingleton<ActiveRolesDashboard.Services.PermissionTracker.PermissionScanJobManager>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<ActiveRolesDashboard.Services.PermissionTracker.PermissionScanJobManager>());
+builder.Services.AddSingleton(_ => new ActiveRolesDashboard.Services.Certificates.CertificateInspector());
 
 // In-memory performance-trend samples + the background sampler that captures them on an interval
 // using the service-account identity (mirrors the superset loader).

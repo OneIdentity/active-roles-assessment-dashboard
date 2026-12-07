@@ -59,7 +59,8 @@ public enum DashboardPermission
     UseGroupAnalyzer = 27,
     UsePermissionTracker = 28,
     ManageScheduledTasks = 29,
-    ManageScheduledAssessmentTasks = 30
+    ManageScheduledAssessmentTasks = 30,
+    UseCertificateInspector = 31
 }
 
 /// <summary>
@@ -149,7 +150,8 @@ public static class RolePermissionRegistry
                 DashboardPermission.ManageAssessmentUpdates,
                 DashboardPermission.UseGroupAnalyzer,
                 DashboardPermission.UsePermissionTracker,
-                DashboardPermission.ManageScheduledAssessmentTasks
+                DashboardPermission.ManageScheduledAssessmentTasks,
+                DashboardPermission.UseCertificateInspector
             },
             [DashboardRole.PowerUser] = new HashSet<DashboardPermission>
             {
@@ -184,7 +186,8 @@ public static class RolePermissionRegistry
         DashboardPermission.UseGroupAnalyzer,
         DashboardPermission.UsePermissionTracker,
         DashboardPermission.ManageScheduledTasks,
-        DashboardPermission.ManageScheduledAssessmentTasks
+        DashboardPermission.ManageScheduledAssessmentTasks,
+        DashboardPermission.UseCertificateInspector
     };
 
     /// <summary>
@@ -194,7 +197,8 @@ public static class RolePermissionRegistry
     public static readonly IReadOnlySet<DashboardPermission> ToolPermissions = new HashSet<DashboardPermission>
     {
         DashboardPermission.UseGroupAnalyzer,
-        DashboardPermission.UsePermissionTracker
+        DashboardPermission.UsePermissionTracker,
+        DashboardPermission.UseCertificateInspector
     };
 
     /// <summary>True when the user can see the Tools menu (holds at least one tool permission).</summary>
@@ -208,6 +212,10 @@ public static class RolePermissionRegistry
     /// <summary>True when the user may run the on-demand Permission Tracker tool.</summary>
     public static bool CanUsePermissionTracker(IReadOnlySet<DashboardPermission> permissions, bool isActiveRolesAdmin) =>
         isActiveRolesAdmin || permissions.Contains(DashboardPermission.UsePermissionTracker);
+
+    /// <summary>True when the user may run the on-demand Certificate Inspector tool.</summary>
+    public static bool CanUseCertificateInspector(IReadOnlySet<DashboardPermission> permissions, bool isActiveRolesAdmin) =>
+        isActiveRolesAdmin || permissions.Contains(DashboardPermission.UseCertificateInspector);
 
     /// <summary>True when the user can see the Settings &gt; Updates category.</summary>
     public static bool CanViewUpdates(IReadOnlySet<DashboardPermission> permissions, bool isActiveRolesAdmin, DashboardRole role) =>
@@ -284,7 +292,8 @@ public static class RolePermissionRegistry
             [DashboardPermission.UseGroupAnalyzer] = new("Perm_UseGroupAnalyzer", "Use Group Analyzer"),
             [DashboardPermission.UsePermissionTracker] = new("Perm_UsePermissionTracker", "Use Permission Tracker"),
             [DashboardPermission.ManageScheduledTasks] = new("Perm_ManageScheduledTasks", "Manage scheduled tasks"),
-            [DashboardPermission.ManageScheduledAssessmentTasks] = new("Perm_ManageScheduledAssessmentTasks", "Manage scheduled assessment tasks")
+            [DashboardPermission.ManageScheduledAssessmentTasks] = new("Perm_ManageScheduledAssessmentTasks", "Manage scheduled assessment tasks"),
+            [DashboardPermission.UseCertificateInspector] = new("Perm_UseCertificateInspector", "Use Certificate Inspector")
         };
 
     /// <summary>

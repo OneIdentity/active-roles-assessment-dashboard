@@ -16,4 +16,10 @@
   <data name="Tool_PermissionTracker" xml:space="preserve">
 	<value>Jogosultságkövető</value>
   </data>
+  <data name="Tool_CertificateInspector" xml:space="preserve">
+	<value>Tanúsítványvizsgáló</value>
+  </data>
+  <data name="Dashboard_Certificates" xml:space="preserve">
+	<value>Tanúsítványok</value>
+  </data>
 </root>

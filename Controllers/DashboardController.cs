@@ -1,5 +1,7 @@
 ﻿using ActiveRolesDashboard.Models;
 using ActiveRolesDashboard.Services;
+using ActiveRolesDashboard.Services.Certificates;
+using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -42,8 +44,9 @@ public class DashboardController : ControllerBase
     private readonly IOptionsMonitor<ActiveRolesConfig> _arConfig;
     private readonly KpiThresholdService _thresholds;
     private readonly KpiExclusionService _exclusions;
+    private readonly CertificateResultStore _certificateResults;
 
-    public DashboardController(DashboardDataService data, UserSettingsService userSettingsService, DashboardCacheHolder cache, IOptionsMonitor<ActiveRolesConfig> arConfig, KpiThresholdService thresholds, KpiExclusionService exclusions)
+    public DashboardController(DashboardDataService data, UserSettingsService userSettingsService, DashboardCacheHolder cache, IOptionsMonitor<ActiveRolesConfig> arConfig, KpiThresholdService thresholds, KpiExclusionService exclusions, CertificateResultStore certificateResults)
     {
         _data = data;
         _userSettingsService = userSettingsService;
@@ -51,6 +54,7 @@ public class DashboardController : ControllerBase
         _arConfig = arConfig;
         _thresholds = thresholds;
         _exclusions = exclusions;
+        _certificateResults = certificateResults;
     }
 
     // ---------------------------------------------------------------------
@@ -204,7 +208,47 @@ public class DashboardController : ControllerBase
         public List<SourceSplitItem> SourceSplit { get; set; } = new();
         public ViewKpi? ManagedObjects { get; set; }
         public LicensingView? Licensing { get; set; }
+        /// <summary>Endpoint certificate monitoring results (only on the "Certificates" tab).</summary>
+        public CertificatesView? Certificates { get; set; }
         public DateTime GeneratedAtUtc { get; set; }
+    }
+
+    /// <summary>Latest result for one monitored endpoint.</summary>
+    public sealed class CertificateRow
+    {
+        public string Id { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public string Environment { get; set; } = string.Empty;
+        public string Host { get; set; } = string.Empty;
+        public int Port { get; set; }
+        public string Protocol { get; set; } = string.Empty;
+        public bool Enabled { get; set; }
+        /// <summary>"Ok" | "Expiring" | "Expired" | "NotYetValid" | "Error" | "NotChecked".</summary>
+        public string Status { get; set; } = string.Empty;
+        public string? Subject { get; set; }
+        public string? Issuer { get; set; }
+        public DateTime? NotAfterUtc { get; set; }
+        public int? DaysRemaining { get; set; }
+        public bool? HostnameMatches { get; set; }
+        public bool? SelfSigned { get; set; }
+        public int ChainErrorCount { get; set; }
+        public string? Error { get; set; }
+        public DateTime? CheckedAtUtc { get; set; }
+    }
+
+    public sealed class CertificatesView
+    {
+        public int WarningDays { get; set; }
+        public int Total { get; set; }
+        public int Ok { get; set; }
+        public int Expiring { get; set; }
+        public int Expired { get; set; }
+        public int NotYetValid { get; set; }
+        public int Unreachable { get; set; }
+        public int NotChecked { get; set; }
+        /// <summary>Checked endpoints whose certificate does not match the host name, is self-signed or has chain errors.</summary>
+        public int TrustIssues { get; set; }
+        public List<CertificateRow> Endpoints { get; set; } = new();
     }
 
     /// <summary>A labelled count; <see cref="Kind"/> lets the client localise suffixes (e.g. "tenant-hybrid").</summary>
@@ -306,7 +350,10 @@ public class DashboardController : ControllerBase
             GeneratedAtUtc = DateTime.UtcNow
         };
         payload.Tabs.Add(new DashboardTab { Key = OverviewKey, Title = CategoryInfo.Get("Overview").DisplayName });
-        payload.Tabs.AddRange(payload.Tiles.Select(t => new DashboardTab { Key = t.Key, Title = t.Title }));
+        var tabs = payload.Tiles.Select(t => new DashboardTab { Key = t.Key, Title = t.Title }).ToList();
+        if (CanViewCertificates(access))
+            tabs.Add(new DashboardTab { Key = CertificatesKey, Title = CertificatesTitle });
+        payload.Tabs.AddRange(tabs.OrderBy(t => t.Title, StringComparer.Create(CultureInfo.CurrentUICulture, ignoreCase: true)));
         payload.KpiIndex = BuildKpiIndex(payload.Tabs, summary, kpiSettings);
 
         return Ok(payload);
@@ -371,6 +418,20 @@ public class DashboardController : ControllerBase
 
         var kpiSettings = _userSettingsService.Load(User.Identity?.Name ?? string.Empty).KpiSettings;
         var access = await _data.ResolveAccessAsync(HttpContext, token);
+
+        if (string.Equals(key, CertificatesKey, StringComparison.OrdinalIgnoreCase))
+        {
+            if (!CanViewCertificates(access))
+                return NotFound();
+            return Ok(new DashboardView
+            {
+                Key = CertificatesKey,
+                Title = CertificatesTitle,
+                Certificates = BuildCertificates(),
+                GeneratedAtUtc = DateTime.UtcNow
+            });
+        }
+
         var summary = await _data.LoadIndexSummaryAsync(HttpContext, token, access, kpiSettings);
         _data.ApplyActiveSegmentFilter(HttpContext, summary);
 
@@ -661,6 +722,78 @@ public class DashboardController : ControllerBase
     }
 
     private const string OverviewKey = "Overview";
+    private const string CertificatesKey = "Certificates";
+    private static string CertificatesTitle => ToolCatalog.Localize("Dashboard_Certificates", "Certificates");
+
+    /// <summary>The Certificates tab is shown to Certificate Inspector users once at least one endpoint is monitored.</summary>
+    private bool CanViewCertificates(DashboardAccess access) =>
+        RolePermissionRegistry.CanUseCertificateInspector(access.Permissions, access.IsActiveRolesAdmin)
+        && _arConfig.CurrentValue.Certificates.Endpoints.Any(e => !string.IsNullOrWhiteSpace(e.Id));
+
+    private CertificatesView BuildCertificates()
+    {
+        var config = _arConfig.CurrentValue.Certificates;
+        var view = new CertificatesView { WarningDays = config.WarningDays };
+        foreach (var endpoint in config.Endpoints.Where(e => !string.IsNullOrWhiteSpace(e.Id)))
+        {
+            var result = _certificateResults.Get(endpoint.Id)?.Result;
+            var row = new CertificateRow
+            {
+                Id = endpoint.Id,
+                Name = endpoint.DisplayName,
+                Environment = endpoint.Environment ?? string.Empty,
+                Host = endpoint.Host,
+                Port = endpoint.Port,
+                Protocol = endpoint.Protocol.ToString(),
+                Enabled = endpoint.Enabled,
+                Status = result?.Status.ToString() ?? "NotChecked"
+            };
+            if (result is not null)
+            {
+                row.Subject = result.Subject;
+                row.Issuer = result.Issuer;
+                row.NotAfterUtc = result.NotAfterUtc;
+                row.DaysRemaining = result.DaysRemaining;
+                row.Error = result.Error;
+                row.CheckedAtUtc = result.CheckedAtUtc;
+                if (result.Subject is not null)
+                {
+                    row.HostnameMatches = result.HostnameMatches;
+                    row.SelfSigned = result.SelfSigned;
+                    row.ChainErrorCount = result.ChainErrors.Count;
+                }
+            }
+            view.Endpoints.Add(row);
+        }
+
+        view.Endpoints = view.Endpoints
+            .OrderBy(r => StatusRank(r.Status))
+            .ThenBy(r => r.DaysRemaining ?? int.MaxValue)
+            .ThenBy(r => r.Environment, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var active = view.Endpoints.Where(r => r.Enabled).ToList();
+        view.Total = active.Count;
+        view.Ok = active.Count(r => r.Status == nameof(CertificateStatus.Ok));
+        view.Expiring = active.Count(r => r.Status == nameof(CertificateStatus.Expiring));
+        view.Expired = active.Count(r => r.Status == nameof(CertificateStatus.Expired));
+        view.NotYetValid = active.Count(r => r.Status == nameof(CertificateStatus.NotYetValid));
+        view.Unreachable = active.Count(r => r.Status == nameof(CertificateStatus.Error));
+        view.NotChecked = active.Count(r => r.Status == "NotChecked");
+        view.TrustIssues = active.Count(r => r.HostnameMatches == false || r.SelfSigned == true || r.ChainErrorCount > 0);
+        return view;
+    }
+
+    private static int StatusRank(string status) => status switch
+    {
+        nameof(CertificateStatus.Expired) => 0,
+        nameof(CertificateStatus.Error) => 1,
+        nameof(CertificateStatus.NotYetValid) => 2,
+        nameof(CertificateStatus.Expiring) => 3,
+        "NotChecked" => 4,
+        _ => 5
+    };
 
     private ViewKpi ToViewKpi(KpiInfo kpi, DashboardSummary summary)
     {

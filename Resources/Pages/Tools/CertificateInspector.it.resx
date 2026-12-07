@@ -1,0 +1,56 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="PageTitle" xml:space="preserve"><value>Ispettore certificati</value></data>
+  <data name="Intro" xml:space="preserve"><value>Connettersi a un endpoint e ispezionare il certificato presentato: periodo di validità, giorni alla scadenza, corrispondenza del nome host e catena di certificati. Vengono letti solo dati pubblici del certificato.</value></data>
+  <data name="Host" xml:space="preserve"><value>Host</value></data>
+  <data name="Port" xml:space="preserve"><value>Porta</value></data>
+  <data name="Protocol" xml:space="preserve"><value>Protocollo</value></data>
+  <data name="Protocol_Tls" xml:space="preserve"><value>TLS (HTTPS, LDAPS, ...)</value></data>
+  <data name="Protocol_SqlServer" xml:space="preserve"><value>SQL Server</value></data>
+  <data name="WarningDays" xml:space="preserve"><value>Avvisa se scade entro (giorni)</value></data>
+  <data name="Inspect" xml:space="preserve"><value>Ispeziona</value></data>
+  <data name="ProtocolHint" xml:space="preserve"><value>Usare SQL Server per le istanze di SQL Server (porta predefinita 1433). Per la crittografia rigorosa di SQL Server (TDS 8.0), usare TLS.</value></data>
+  <data name="Status" xml:space="preserve"><value>Stato</value></data>
+  <data name="Status_Ok" xml:space="preserve"><value>Valido</value></data>
+  <data name="Status_Expiring" xml:space="preserve"><value>In scadenza</value></data>
+  <data name="Status_Expired" xml:space="preserve"><value>Scaduto</value></data>
+  <data name="Status_NotYetValid" xml:space="preserve"><value>Non ancora valido</value></data>
+  <data name="Status_Error" xml:space="preserve"><value>Impossibile recuperare il certificato</value></data>
+  <data name="Error" xml:space="preserve"><value>Errore</value></data>
+  <data name="Subject" xml:space="preserve"><value>Soggetto</value></data>
+  <data name="Issuer" xml:space="preserve"><value>Autorità emittente</value></data>
+  <data name="ValidFrom" xml:space="preserve"><value>Valido dal</value></data>
+  <data name="ValidTo" xml:space="preserve"><value>Valido fino al</value></data>
+  <data name="DaysRemaining" xml:space="preserve"><value>Giorni rimanenti</value></data>
+  <data name="HostnameMatch" xml:space="preserve"><value>Il nome host corrisponde</value></data>
+  <data name="SelfSigned" xml:space="preserve"><value>Autofirmato</value></data>
+  <data name="Thumbprint" xml:space="preserve"><value>Identificazione personale</value></data>
+  <data name="SerialNumber" xml:space="preserve"><value>Numero di serie</value></data>
+  <data name="San" xml:space="preserve"><value>Nomi alternativi del soggetto</value></data>
+  <data name="TlsProtocol" xml:space="preserve"><value>Protocollo TLS</value></data>
+  <data name="ChainErrors" xml:space="preserve"><value>Errori della catena</value></data>
+  <data name="None" xml:space="preserve"><value>Nessuno</value></data>
+  <data name="Chain" xml:space="preserve"><value>Catena di certificati</value></data>
+  <data name="Yes" xml:space="preserve"><value>Sì</value></data>
+  <data name="No" xml:space="preserve"><value>No</value></data>
+  <data name="Monitored" xml:space="preserve"><value>Endpoint monitorati</value></data>
+  <data name="MonitoredHint" xml:space="preserve"><value>Ultimi risultati delle verifiche pianificate. I certificati in scadenza entro {0} giorni sono segnalati come in scadenza.</value></data>
+  <data name="MonitoredNone" xml:space="preserve"><value>Nessun endpoint ancora monitorato.</value></data>
+  <data name="Environment" xml:space="preserve"><value>Ambiente</value></data>
+  <data name="Endpoint" xml:space="preserve"><value>Endpoint</value></data>
+  <data name="LastChecked" xml:space="preserve"><value>Ultima verifica</value></data>
+  <data name="Never" xml:space="preserve"><value>Mai</value></data>
+  <data name="CheckNow" xml:space="preserve"><value>Verifica ora</value></data>
+  <data name="Enable" xml:space="preserve"><value>Abilita</value></data>
+  <data name="Disable" xml:space="preserve"><value>Disabilita</value></data>
+  <data name="Remove" xml:space="preserve"><value>Rimuovi</value></data>
+  <data name="ConfirmRemove" xml:space="preserve"><value>Rimuovere questo endpoint monitorato?</value></data>
+  <data name="AddEndpoint" xml:space="preserve"><value>Aggiungi endpoint monitorato</value></data>
+  <data name="Name" xml:space="preserve"><value>Nome</value></data>
+  <data name="Add" xml:space="preserve"><value>Aggiungi</value></data>
+  <data name="ScheduleHint" xml:space="preserve"><value>Crea un&apos;attività pianificata &quot;Verifica certificati&quot; per verificare automaticamente questi endpoint.</value></data>
+</root>

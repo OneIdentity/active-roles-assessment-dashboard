@@ -19,6 +19,7 @@ public static class ToolCatalog
 
     public static readonly IReadOnlyList<Tool> All =
     [
+        new("certificateinspector", "Tools/CertificateInspector", "Tool_CertificateInspector", "Certificate Inspector", RolePermissionRegistry.CanUseCertificateInspector),
         new("groupanalyzer", "Tools/GroupAnalyzer", "Tool_GroupAnalyzer", "Group Analyzer", RolePermissionRegistry.CanUseGroupAnalyzer),
         new("permissiontracker", "Tools/PermissionTracker", "Tool_PermissionTracker", "Permission Tracker", RolePermissionRegistry.CanUsePermissionTracker)
     ];

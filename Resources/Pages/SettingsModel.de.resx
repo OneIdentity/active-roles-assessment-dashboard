@@ -43,4 +43,19 @@
   <data name="Updates_TooLarge" xml:space="preserve">
     <value>Das Aktualisierungspaket überschreitet die Größenbeschränkung von 1 MB.</value>
   </data>
+  <data name="Error_SmtpPortRange" xml:space="preserve">
+    <value>Der SMTP-Port muss zwischen 1 und 65535 liegen; der vorherige Wert wurde beibehalten.</value>
+  </data>
+  <data name="Error_InvalidEmail" xml:space="preserve">
+    <value>&quot;{0}&quot; ist keine gültige E-Mail-Adresse und wurde ignoriert.</value>
+  </data>
+  <data name="TestEmail_NotConfigured" xml:space="preserve">
+    <value>Geben Sie einen SMTP-Host, eine Absenderadresse und mindestens einen Empfänger ein, bevor Sie eine Test-E-Mail senden.</value>
+  </data>
+  <data name="TestEmail_Sent" xml:space="preserve">
+    <value>Test-E-Mail gesendet.</value>
+  </data>
+  <data name="TestEmail_Failed" xml:space="preserve">
+    <value>Senden der Test-E-Mail fehlgeschlagen: {0}</value>
+  </data>
 </root>

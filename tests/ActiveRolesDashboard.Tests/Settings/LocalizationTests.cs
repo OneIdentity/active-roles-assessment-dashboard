@@ -185,6 +185,18 @@ public class LocalizationTests
     }
 
     [Theory]
+    [InlineData("en", "Certificates")]
+    [InlineData("de", "Zertifikate")]
+    [InlineData("es", "Certificados")]
+    [InlineData("fr", "Certificats")]
+    [InlineData("hu", "Tanúsítványok")]
+    [InlineData("it", "Certificati")]
+    public void Certificates_dashboard_title_is_localized(string culture, string expected)
+    {
+        Assert.Equal(expected, InCulture(culture, () => ToolCatalog.Localize("Dashboard_Certificates", "Certificates")));
+    }
+
+    [Theory]
     [InlineData("CAF B2 Identity & Access Control")]
     [InlineData("Unknown Category !!")]
     public void Category_falls_back_to_original_name(string category)
