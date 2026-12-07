@@ -136,10 +136,11 @@ const en = {
 
 export type Strings = typeof en;
 
-type Overrides = Partial<Omit<Strings, 'risk' | 'licCat' | 'licKind'>> & {
+type Overrides = Partial<Omit<Strings, 'risk' | 'licCat' | 'licKind' | 'cert'>> & {
   risk?: Record<string, string>;
   licCat?: Record<string, string>;
   licKind?: Record<string, string>;
+  cert?: Partial<Strings['cert']>;
 };
 
 const merge = (o: Overrides): Strings => ({
@@ -148,9 +149,21 @@ const merge = (o: Overrides): Strings => ({
   risk: { ...en.risk, ...o.risk },
   licCat: { ...en.licCat, ...o.licCat },
   licKind: { ...en.licKind, ...o.licKind },
+  cert: { ...en.cert, ...o.cert, statuses: { ...en.cert.statuses, ...o.cert?.statuses } },
 } as Strings);
 
 const de = merge({
+  cert: {
+    title: 'Zertifikate',
+    monitored: 'Überwachte Endpunkte', valid: 'Gültig', expiring: 'Läuft ab', expired: 'Abgelaufen',
+    notYetValid: 'Noch nicht gültig', unreachable: 'Nicht erreichbar', notChecked: 'Nicht geprüft', trustIssues: 'Vertrauensprobleme',
+    warningHint: (d: number) => `Läuft ab = noch höchstens ${d} Tage gültig. Gezählt werden nur aktivierte Endpunkte.`,
+    endpoints: 'Endpunkte', environment: 'Umgebung', endpoint: 'Endpunkt', protocol: 'Protokoll', status: 'Status',
+    subject: 'Antragsteller', expires: 'Läuft ab am', daysLeft: 'Verbleibende Tage', checked: 'Zuletzt geprüft', disabled: 'Deaktiviert',
+    hostnameMismatch: 'Hostname stimmt nicht überein', selfSigned: 'Selbstsigniert', chainErrors: 'Kettenfehler',
+    none: 'Es werden keine Endpunkte überwacht.', manage: 'Im Certificate Inspector verwalten',
+    statuses: { Ok: 'Gültig', Expiring: 'Läuft ab', Expired: 'Abgelaufen', NotYetValid: 'Noch nicht gültig', Error: 'Nicht erreichbar', NotChecked: 'Nicht geprüft' },
+  },
   tools: 'Werkzeuge',
   scheduledTasks: 'Geplante Aufgaben',
   roles: { ActiveRolesAdmin: 'Active Roles-Administrator', DashboardAdministrator: 'Dashboard-Administrator', Auditor: 'Prüfer', PowerUser: 'Hauptbenutzer', User: 'Benutzer' },
@@ -187,6 +200,17 @@ const de = merge({
 });
 
 const es = merge({
+  cert: {
+    title: 'Certificados',
+    monitored: 'Puntos de conexión supervisados', valid: 'Válidos', expiring: 'Próximos a expirar', expired: 'Expirados',
+    notYetValid: 'Aún no válidos', unreachable: 'Inaccesibles', notChecked: 'Sin comprobar', trustIssues: 'Problemas de confianza',
+    warningHint: (d: number) => `Próximo a expirar = válido durante ${d} días o menos. Solo se cuentan los puntos de conexión habilitados.`,
+    endpoints: 'Puntos de conexión', environment: 'Entorno', endpoint: 'Punto de conexión', protocol: 'Protocolo', status: 'Estado',
+    subject: 'Sujeto', expires: 'Expira', daysLeft: 'Días restantes', checked: 'Última comprobación', disabled: 'Deshabilitado',
+    hostnameMismatch: 'El nombre de host no coincide', selfSigned: 'Autofirmado', chainErrors: 'Errores de cadena',
+    none: 'No se supervisa ningún punto de conexión.', manage: 'Administrar en Certificate Inspector',
+    statuses: { Ok: 'Válido', Expiring: 'Próximo a expirar', Expired: 'Expirado', NotYetValid: 'Aún no válido', Error: 'Inaccesible', NotChecked: 'Sin comprobar' },
+  },
   tools: 'Herramientas',
   scheduledTasks: 'Tareas programadas',
   roles: { ActiveRolesAdmin: 'Administrador de Active Roles', DashboardAdministrator: 'Administrador del panel', Auditor: 'Auditor', PowerUser: 'Usuario avanzado', User: 'Usuario' },
@@ -222,6 +246,17 @@ const es = merge({
 });
 
 const fr = merge({
+  cert: {
+    title: 'Certificats',
+    monitored: 'Points de terminaison surveillés', valid: 'Valides', expiring: 'Expirent bientôt', expired: 'Expirés',
+    notYetValid: 'Pas encore valides', unreachable: 'Inaccessibles', notChecked: 'Non vérifiés', trustIssues: 'Problèmes de confiance',
+    warningHint: (d: number) => `Expire bientôt = valide pendant ${d} jours ou moins. Seuls les points de terminaison activés sont comptés.`,
+    endpoints: 'Points de terminaison', environment: 'Environnement', endpoint: 'Point de terminaison', protocol: 'Protocole', status: 'État',
+    subject: 'Sujet', expires: 'Expiration', daysLeft: 'Jours restants', checked: 'Dernière vérification', disabled: 'Désactivé',
+    hostnameMismatch: 'Nom d’hôte non concordant', selfSigned: 'Auto-signé', chainErrors: 'Erreurs de chaîne',
+    none: 'Aucun point de terminaison n’est surveillé.', manage: 'Gérer dans Certificate Inspector',
+    statuses: { Ok: 'Valide', Expiring: 'Expire bientôt', Expired: 'Expiré', NotYetValid: 'Pas encore valide', Error: 'Inaccessible', NotChecked: 'Non vérifié' },
+  },
   tools: 'Outils',
   scheduledTasks: 'Tâches planifiées',
   roles: { ActiveRolesAdmin: 'Administrateur Active Roles', DashboardAdministrator: 'Administrateur du tableau de bord', Auditor: 'Auditeur', PowerUser: 'Utilisateur avancé', User: 'Utilisateur' },
@@ -256,6 +291,17 @@ const fr = merge({
 });
 
 const hu = merge({
+  cert: {
+    title: 'Tanúsítványok',
+    monitored: 'Figyelt végpontok', valid: 'Érvényes', expiring: 'Hamarosan lejár', expired: 'Lejárt',
+    notYetValid: 'Még nem érvényes', unreachable: 'Nem érhető el', notChecked: 'Nincs ellenőrizve', trustIssues: 'Megbízhatósági problémák',
+    warningHint: (d: number) => `Hamarosan lejár = legfeljebb ${d} napig érvényes. Csak az engedélyezett végpontok számítanak.`,
+    endpoints: 'Végpontok', environment: 'Környezet', endpoint: 'Végpont', protocol: 'Protokoll', status: 'Állapot',
+    subject: 'Tulajdonos', expires: 'Lejárat', daysLeft: 'Hátralévő napok', checked: 'Utolsó ellenőrzés', disabled: 'Letiltva',
+    hostnameMismatch: 'Az állomásnév nem egyezik', selfSigned: 'Önaláírt', chainErrors: 'Lánchibák',
+    none: 'Nincsenek figyelt végpontok.', manage: 'Kezelés a Certificate Inspectorban',
+    statuses: { Ok: 'Érvényes', Expiring: 'Hamarosan lejár', Expired: 'Lejárt', NotYetValid: 'Még nem érvényes', Error: 'Nem érhető el', NotChecked: 'Nincs ellenőrizve' },
+  },
   tools: 'Eszközök',
   scheduledTasks: 'Ütemezett feladatok',
   roles: { ActiveRolesAdmin: 'Active Roles-rendszergazda', DashboardAdministrator: 'Irányítópult-rendszergazda', Auditor: 'Auditor', PowerUser: 'Kiemelt felhasználó', User: 'Felhasználó' },
@@ -289,6 +335,17 @@ const hu = merge({
 });
 
 const it = merge({
+  cert: {
+    title: 'Certificati',
+    monitored: 'Endpoint monitorati', valid: 'Validi', expiring: 'In scadenza', expired: 'Scaduti',
+    notYetValid: 'Non ancora validi', unreachable: 'Non raggiungibili', notChecked: 'Non verificati', trustIssues: 'Problemi di attendibilità',
+    warningHint: (d: number) => `In scadenza = valido per ${d} giorni o meno. Vengono conteggiati solo gli endpoint abilitati.`,
+    endpoints: 'Endpoint', environment: 'Ambiente', endpoint: 'Endpoint', protocol: 'Protocollo', status: 'Stato',
+    subject: 'Soggetto', expires: 'Scadenza', daysLeft: 'Giorni rimanenti', checked: 'Ultima verifica', disabled: 'Disabilitato',
+    hostnameMismatch: 'Nome host non corrispondente', selfSigned: 'Autofirmato', chainErrors: 'Errori della catena',
+    none: 'Nessun endpoint monitorato.', manage: 'Gestisci in Certificate Inspector',
+    statuses: { Ok: 'Valido', Expiring: 'In scadenza', Expired: 'Scaduto', NotYetValid: 'Non ancora valido', Error: 'Non raggiungibile', NotChecked: 'Non verificato' },
+  },
   tools: 'Strumenti',
   scheduledTasks: 'Attività pianificate',
   roles: { ActiveRolesAdmin: 'Amministratore di Active Roles', DashboardAdministrator: 'Amministratore dashboard', Auditor: 'Revisore', PowerUser: 'Utente esperto', User: 'Utente' },

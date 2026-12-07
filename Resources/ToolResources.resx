@@ -19,4 +19,7 @@
   <data name="Tool_CertificateInspector" xml:space="preserve">
 	<value>Certificate Inspector</value>
   </data>
+  <data name="Dashboard_Certificates" xml:space="preserve">
+	<value>Certificates</value>
+  </data>
 </root>

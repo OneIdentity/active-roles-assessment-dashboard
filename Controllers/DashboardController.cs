@@ -352,7 +352,7 @@ public class DashboardController : ControllerBase
         payload.Tabs.Add(new DashboardTab { Key = OverviewKey, Title = CategoryInfo.Get("Overview").DisplayName });
         var tabs = payload.Tiles.Select(t => new DashboardTab { Key = t.Key, Title = t.Title }).ToList();
         if (CanViewCertificates(access))
-            tabs.Add(new DashboardTab { Key = CertificatesKey, Title = "Certificates" });
+            tabs.Add(new DashboardTab { Key = CertificatesKey, Title = CertificatesTitle });
         payload.Tabs.AddRange(tabs.OrderBy(t => t.Title, StringComparer.Create(CultureInfo.CurrentUICulture, ignoreCase: true)));
         payload.KpiIndex = BuildKpiIndex(payload.Tabs, summary, kpiSettings);
 
@@ -426,7 +426,7 @@ public class DashboardController : ControllerBase
             return Ok(new DashboardView
             {
                 Key = CertificatesKey,
-                Title = "Certificates",
+                Title = CertificatesTitle,
                 Certificates = BuildCertificates(),
                 GeneratedAtUtc = DateTime.UtcNow
             });
@@ -723,6 +723,7 @@ public class DashboardController : ControllerBase
 
     private const string OverviewKey = "Overview";
     private const string CertificatesKey = "Certificates";
+    private static string CertificatesTitle => ToolCatalog.Localize("Dashboard_Certificates", "Certificates");
 
     /// <summary>The Certificates tab is shown to Certificate Inspector users once at least one endpoint is monitored.</summary>
     private bool CanViewCertificates(DashboardAccess access) =>
