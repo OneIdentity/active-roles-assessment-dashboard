@@ -110,4 +110,13 @@
   <data name="PageInfo" xml:space="preserve">
     <value>View and manage scheduled background tasks</value>
   </data>
+  <data name="Status_DisabledMany" xml:space="preserve"><value>{0} scheduled tasks disabled.</value></data>
+  <data name="Btn_New" xml:space="preserve"><value>New</value></data>
+  <data name="Btn_Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="ConfirmRemoveSelected" xml:space="preserve"><value>Delete the selected scheduled tasks?</value></data>
+  <data name="Col_Select" xml:space="preserve"><value>Select</value></data>
+  <data name="Status_EnabledMany" xml:space="preserve"><value>{0} scheduled tasks enabled.</value></data>
+  <data name="TaskActions" xml:space="preserve"><value>Task actions</value></data>
+  <data name="Status_RemovedMany" xml:space="preserve"><value>{0} scheduled tasks removed.</value></data>
+  <data name="Btn_Refresh" xml:space="preserve"><value>Refresh</value></data>
 </root>

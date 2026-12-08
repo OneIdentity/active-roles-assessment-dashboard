@@ -46,6 +46,16 @@ public class ScheduledTasksModel : DashboardPageModel
     [BindProperty(SupportsGet = true)]
     public string? HistoryId { get; set; }
 
+    /// <summary>Opens the side sheet with a blank task when true.</summary>
+    [BindProperty(SupportsGet = true, Name = "new")]
+    public bool NewTask { get; set; }
+
+    /// <summary>True when the side sheet (new/edit) should be rendered open.</summary>
+    public bool SheetOpen { get; private set; }
+
+    /// <summary>True when the side sheet edits the built-in data refresh task (time only).</summary>
+    public bool EditingDataRefresh { get; private set; }
+
     /// <summary>Resource key of the status message shown after an action; formatted with <see cref="StatusArg"/>.</summary>
     [TempData]
     public string? StatusKey { get; set; }
@@ -78,16 +88,25 @@ public class ScheduledTasksModel : DashboardPageModel
         if (!CanManageAny) return Redirect($"{Request.PathBase}/app/");
 
         Load();
-        if (!string.IsNullOrWhiteSpace(EditId))
+        if (string.Equals(EditId, ScheduledTaskConfiguration.DataRefreshTaskId, StringComparison.OrdinalIgnoreCase))
+        {
+            if (!CanManageDataRefresh) return RedirectToPage();
+            EditingDataRefresh = true;
+            SheetOpen = true;
+            Editor = new ScheduledTaskDefinition { Type = ManageableTypes.FirstOrDefault(ScheduledTaskType.Assessment) };
+        }
+        else if (!string.IsNullOrWhiteSpace(EditId))
         {
             var existing = FindTask(EditId);
             if (existing == null || !CanManage(existing.Type))
                 return RedirectToPage();
             Editor = Clone(existing);
+            SheetOpen = true;
         }
         else
         {
             Editor = new ScheduledTaskDefinition { Type = ManageableTypes.FirstOrDefault(ScheduledTaskType.Assessment) };
+            SheetOpen = NewTask;
         }
         return Page();
     }
@@ -99,6 +118,7 @@ public class ScheduledTasksModel : DashboardPageModel
 
         // Editing: the stored task's type must also be manageable, so a type change cannot
         // be used to take over a task the user is not allowed to manage.
+        Editor.Id = EditId?.Trim() ?? string.Empty;
         var existing = string.IsNullOrWhiteSpace(Editor.Id) ? null : FindTask(Editor.Id);
         if (!CanManage(Editor.Type) || (existing != null && !CanManage(existing.Type)))
             return Forbid();
@@ -111,6 +131,7 @@ public class ScheduledTasksModel : DashboardPageModel
         {
             Load();
             EditId = Editor.Id;
+            SheetOpen = true;
             return Page();
         }
 
@@ -130,6 +151,9 @@ public class ScheduledTasksModel : DashboardPageModel
             Errors.Add("Time of day must be in HH:mm (24-hour) format.");
             Load();
             Editor = new ScheduledTaskDefinition { Type = ManageableTypes.FirstOrDefault(ScheduledTaskType.Assessment) };
+            EditId = ScheduledTaskConfiguration.DataRefreshTaskId;
+            EditingDataRefresh = true;
+            SheetOpen = true;
             return Page();
         }
 
@@ -165,6 +189,36 @@ public class ScheduledTasksModel : DashboardPageModel
             _store.SetEnabled(task.Id, !task.Enabled);
             return task.Enabled ? "Status_Disabled" : "Status_Enabled";
         });
+
+    public async Task<IActionResult> OnPostDeleteSelectedAsync(List<string> ids) =>
+        await ManageSelectedAsync(ids, task => _store.Delete(task.Id), "Status_Removed", "Status_RemovedMany");
+
+    public async Task<IActionResult> OnPostSetEnabledSelectedAsync(List<string> ids, bool enable) =>
+        await ManageSelectedAsync(ids, task => _store.SetEnabled(task.Id, enable),
+            enable ? "Status_Enabled" : "Status_Disabled",
+            enable ? "Status_EnabledMany" : "Status_DisabledMany");
+
+    /// <summary>
+    /// Applies an action to every selected task. All selected tasks must exist and be manageable;
+    /// otherwise nothing is changed.
+    /// </summary>
+    private async Task<IActionResult> ManageSelectedAsync(List<string>? ids, Action<ScheduledTaskDefinition> action, string singleKey, string manyKey)
+    {
+        var redirect = await InitializePageAsync();
+        if (redirect != null) return redirect;
+
+        var tasks = (ids ?? new()).Where(id => !string.IsNullOrWhiteSpace(id))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(FindTask)
+            .ToList();
+        if (tasks.Count == 0 || tasks.Any(t => t == null)) return NotFound();
+        if (tasks.Any(t => t!.Type == ScheduledTaskType.DataRefresh || !CanManage(t.Type))) return Forbid();
+
+        foreach (var task in tasks) action(task!);
+        if (tasks.Count == 1) SetStatus(singleKey, tasks[0]!.Name);
+        else SetStatus(manyKey, tasks.Count.ToString(System.Globalization.CultureInfo.CurrentCulture));
+        return RedirectToPage();
+    }
 
     public async Task<IActionResult> OnPostRunNowAsync(string id) =>
         await ManageExistingAsync(id, task =>
