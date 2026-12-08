@@ -16,7 +16,7 @@
 	<value>Politique de confidentialité</value>
   </data>
   <data name="Title" xml:space="preserve">
-	<value>Politique de confidentialité</value>
+	<value>Confidentialité</value>
   </data>
   <data name="BackToDashboard" xml:space="preserve">
 	<value>&#8592; Retour au tableau de bord</value>
@@ -25,12 +25,21 @@
 	<value>Se déconnecter</value>
   </data>
   <data name="Body" xml:space="preserve">
-	<value>Utilisez cette page pour détailler la politique de confidentialité de votre site.</value>
+	<value>Pour savoir comment One Identity collecte, utilise et protège les données personnelles, consultez la</value>
   </data>
   <data name="AnalyticsTitle" xml:space="preserve">
 	<value>Analyses d'utilisation</value>
   </data>
   <data name="AnalyticsBody" xml:space="preserve">
 	<value>Lorsqu'il est activé par un administrateur, ce tableau de bord envoie des données d'utilisation anonymes et agrégées à Google Analytics afin de comprendre quelles fonctionnalités sont utilisées. Aucune information personnelle identifiable n'est transmise : les adresses IP sont anonymisées, les vues de page automatiques sont désactivées et seuls les titres et chemins de page statiques (sans paramètres de requête) sont signalés.</value>
+  </data>
+  <data name="PageInfo" xml:space="preserve">
+    <value>Cette page présente la politique de One Identity</value>
+  </data>
+  <data name="PolicyTitle" xml:space="preserve">
+    <value>Politique</value>
+  </data>
+  <data name="PolicyLink" xml:space="preserve">
+    <value>Politique de confidentialité de One Identity</value>
   </data>
 </root>

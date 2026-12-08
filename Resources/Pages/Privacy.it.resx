@@ -16,7 +16,7 @@
 	<value>Informativa sulla privacy</value>
   </data>
   <data name="Title" xml:space="preserve">
-	<value>Informativa sulla privacy</value>
+	<value>Privacy</value>
   </data>
   <data name="BackToDashboard" xml:space="preserve">
 	<value>&#8592; Torna alla dashboard</value>
@@ -25,12 +25,21 @@
 	<value>Esci</value>
   </data>
   <data name="Body" xml:space="preserve">
-	<value>Utilizza questa pagina per descrivere l'informativa sulla privacy del tuo sito.</value>
+	<value>Per i dettagli su come One Identity raccoglie, utilizza e protegge i dati personali, consultare la</value>
   </data>
   <data name="AnalyticsTitle" xml:space="preserve">
 	<value>Analisi di utilizzo</value>
   </data>
   <data name="AnalyticsBody" xml:space="preserve">
 	<value>Quando abilitato da un amministratore, questo dashboard invia dati di utilizzo anonimi e aggregati a Google Analytics per aiutare a capire quali funzionalità vengono utilizzate. Non vengono trasmesse informazioni di identificazione personale: gli indirizzi IP sono resi anonimi, le visualizzazioni di pagina automatiche sono disabilitate e vengono segnalati solo titoli e percorsi di pagina statici (senza parametri della stringa di query).</value>
+  </data>
+  <data name="PageInfo" xml:space="preserve">
+    <value>Questa pagina descrive la politica di One Identity</value>
+  </data>
+  <data name="PolicyTitle" xml:space="preserve">
+    <value>Informativa</value>
+  </data>
+  <data name="PolicyLink" xml:space="preserve">
+    <value>Informativa sulla privacy di One Identity</value>
   </data>
 </root>

@@ -16,7 +16,7 @@
 	<value>Política de privacidad</value>
   </data>
   <data name="Title" xml:space="preserve">
-	<value>Política de privacidad</value>
+	<value>Privacidad</value>
   </data>
   <data name="BackToDashboard" xml:space="preserve">
 	<value>&#8592; Volver al panel</value>
@@ -25,12 +25,21 @@
 	<value>Cerrar sesión</value>
   </data>
   <data name="Body" xml:space="preserve">
-	<value>Utilice esta página para detallar la política de privacidad de su sitio.</value>
+	<value>Para obtener detalles sobre cómo One Identity recopila, utiliza y protege los datos personales, consulte la</value>
   </data>
   <data name="AnalyticsTitle" xml:space="preserve">
 	<value>Análisis de uso</value>
   </data>
   <data name="AnalyticsBody" xml:space="preserve">
 	<value>Cuando un administrador lo habilita, este panel envía datos de uso anónimos y agregados a Google Analytics para ayudar a comprender qué funciones se utilizan. No se transmite información de identificación personal: las direcciones IP se anonimizan, las vistas de página automáticas están deshabilitadas y solo se informan títulos y rutas de página estáticos (sin parámetros de cadena de consulta).</value>
+  </data>
+  <data name="PageInfo" xml:space="preserve">
+    <value>Esta página detalla la política de One Identity</value>
+  </data>
+  <data name="PolicyTitle" xml:space="preserve">
+    <value>Política</value>
+  </data>
+  <data name="PolicyLink" xml:space="preserve">
+    <value>Política de privacidad de One Identity</value>
   </data>
 </root>
