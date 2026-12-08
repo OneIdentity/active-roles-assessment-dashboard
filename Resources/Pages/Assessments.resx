@@ -95,4 +95,7 @@
   <data name="Delete" xml:space="preserve"><value>Delete</value></data>
   <data name="AppliedUpdates" xml:space="preserve"><value>Assessment updates applied:</value></data>
   <data name="RuleSetChanged" xml:space="preserve"><value>Rule sets differ between these runs (assessment updates changed); some differences may reflect rule changes rather than environment changes.</value></data>
+  <data name="PageInfo" xml:space="preserve">
+    <value>Run assessments against your environment and review their findings</value>
+  </data>
 </root>

@@ -19,8 +19,6 @@
     <link rel="stylesheet" href="css/iris-snapshots.css" asp-append-version="true" />
     <style>
         .iris-privacy .iris-title-row { display: flex; align-items: center; justify-content: space-between; gap: var(--oi-spacing-m); flex-wrap: wrap; }
-        .iris-privacy .privacy-back { display: inline-flex; align-items: center; text-decoration: none; }
-        .iris-privacy .privacy-back:hover { background: var(--oi-background-color-secondary); }
         .iris-privacy .snap-card { max-width: 820px; }
         .iris-privacy .snap-card p { font-size: var(--oi-font-size-s); color: var(--oi-content-color-secondary); line-height: 1.6; margin: 0; }
     </style>
@@ -34,13 +32,15 @@
     <partial name="_IrisShell" />
     <main class="iris-shell-main">
     <div class="iris-title-row">
-        <h1>@Localizer["Title"]</h1>
-        <a class="snap-btn privacy-back" href="@(HttpContext.Request.PathBase)/app/?restore=1">@Localizer["BackToDashboard"]</a>
+        <div class="iris-title-group">
+            <h1>@Localizer["Title"]</h1>
+            <span class="iris-info-tip iris-icon-info" role="img" title="@Localizer["PageInfo"]" aria-label="@Localizer["PageInfo"]"></span>
+        </div>
     </div>
 
     <section class="snap-card">
-        <h2>@Localizer["Title"]</h2>
-        <p>@Localizer["Body"]</p>
+        <h2>@Localizer["PolicyTitle"]</h2>
+        <p>@Localizer["Body"] <a href="https://www.oneidentity.com/legal/privacy/" target="_blank" rel="noopener noreferrer">@Localizer["PolicyLink"]</a>.</p>
     </section>
 
     <section class="snap-card">

@@ -107,4 +107,7 @@
   <data name="Field_FailOnExpired" xml:space="preserve"><value>Segna esecuzione non riuscita se scaduti/irraggiungibili</value></data>
   <data name="Yes" xml:space="preserve"><value>Sì</value></data>
   <data name="No" xml:space="preserve"><value>No</value></data>
+  <data name="PageInfo" xml:space="preserve">
+    <value>Visualizza e gestisci le attività pianificate in background</value>
+  </data>
 </root>

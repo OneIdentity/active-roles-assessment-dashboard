@@ -573,4 +573,7 @@
   <data name="Hint_SendTestEmail" xml:space="preserve">
     <value>Tesztüzenetet küld a címzetteknek a fent megadott értékekkel (mentés nélkül).</value>
   </data>
+  <data name="PageInfo" xml:space="preserve">
+    <value>Az irányítópult beállításainak konfigurálása</value>
+  </data>
 </root>

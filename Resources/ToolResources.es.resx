@@ -22,4 +22,7 @@
   <data name="Dashboard_Certificates" xml:space="preserve">
 	<value>Certificados</value>
   </data>
+  <data name="ToolsInfo" xml:space="preserve">
+	<value>Herramientas útiles para inspeccionar el entorno.</value>
+  </data>
 </root>

@@ -95,4 +95,7 @@
   <data name="Delete" xml:space="preserve"><value>Törlés</value></data>
   <data name="AppliedUpdates" xml:space="preserve"><value>Alkalmazott értékelési frissítések:</value></data>
   <data name="RuleSetChanged" xml:space="preserve"><value>A futtatások szabálykészletei eltérnek (értékelési frissítések változtak); egyes különbségek a szabályok, nem a környezet változásából adódhatnak.</value></data>
+  <data name="PageInfo" xml:space="preserve">
+    <value>Értékelések futtatása a környezeten és az eredmények áttekintése</value>
+  </data>
 </root>

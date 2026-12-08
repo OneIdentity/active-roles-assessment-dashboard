@@ -4,6 +4,13 @@
     var activeKey = ViewData["ActiveTool"] as string;
     var tools = ToolCatalog.Available(Model.DashboardPermissions, Model.IsActiveRolesAdmin);
 }
+<div class="iris-title-row">
+    <div class="iris-title-group">
+        <h1>@ToolCatalog.Localize("Tools", "Tools")</h1>
+        @{ var toolsInfo = ToolCatalog.Localize("ToolsInfo", "Useful tools for inspecting the environment."); }
+        <span class="iris-info-tip iris-icon-info" role="img" title="@toolsInfo" aria-label="@toolsInfo"></span>
+    </div>
+</div>
 <nav class="tools-tabs" aria-label="@ToolCatalog.Localize("TabsLabel", "Tools")">
     @foreach (var tool in tools)
     {

@@ -64,4 +64,7 @@
   <data name="SnapshotViewHint" xml:space="preserve"><value>Erfasst von {0} — {1} KPIs. Werte entsprechen dem Erfassungszeitpunkt, keine Live-Daten.</value></data>
   <data name="CompareWithLive" xml:space="preserve"><value>Mit Live-Daten vergleichen</value></data>
   <data name="Col_Value" xml:space="preserve"><value>Wert</value></data>
+  <data name="PageInfo" xml:space="preserve">
+    <value>Momentaufnahmen Ihrer Umgebung erstellen und vergleichen</value>
+  </data>
 </root>

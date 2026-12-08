@@ -26,8 +26,29 @@
     <partial name="_IrisShell" />
     <main class="iris-shell-main">
     <div class="iris-title-row">
-        <h1>@Localizer["PageTitle"]</h1>
+        <div class="iris-title-group">
+            <h1>@Localizer["PageTitle"]</h1>
+            <span class="iris-info-tip iris-icon-info" role="img" title="@Localizer["PageInfo"]" aria-label="@Localizer["PageInfo"]"></span>
+        </div>
     </div>
+
+    @if (Model.CanManageUserSettings || Model.CanViewSystemSettings || Model.CanViewUpdates)
+    {
+    <nav class="tools-tabs settings-tabs" aria-label="@Localizer["PageTitle"]">
+        @if (Model.CanManageUserSettings)
+        {
+            <a href="#tab-user" data-tab="tab-user">@SettingsCategoryInfo.User.DisplayName</a>
+        }
+        @if (Model.CanViewSystemSettings)
+        {
+            <a href="#tab-system" data-tab="tab-system">@SettingsCategoryInfo.System.DisplayName</a>
+        }
+        @if (Model.CanViewUpdates)
+        {
+            <a href="#tab-updates" data-tab="tab-updates">@SettingsCategoryInfo.Updates.DisplayName</a>
+        }
+    </nav>
+    }
 
     <form method="post" id="settingsForm">
         @if (!Model.CanAccessSettings)
@@ -38,11 +59,7 @@
         }
         @if (Model.CanManageUserSettings)
         {
-        <div class="settings-category">
-            <div class="category-header" onclick="toggleSection(this)">
-                <h2>@SettingsCategoryInfo.User.DisplayName</h2>
-                <button type="button" class="category-toggle"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
-            </div>
+        <div class="settings-category" id="tab-user" data-tab-panel>
             <div class="category-body">
 
         <div class="settings-card">
@@ -824,12 +841,8 @@
 
         @if (Model.CanViewSystemSettings)
         {
-        <div class="settings-category">
-            <div class="category-header collapsed" onclick="toggleSection(this)">
-                <h2>@SettingsCategoryInfo.System.DisplayName</h2>
-                <button type="button" class="category-toggle"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
-            </div>
-            <div class="category-body collapsed">
+        <div class="settings-category" id="tab-system" data-tab-panel>
+            <div class="category-body">
         @if (!Model.CanManageSystemSettings)
         {
             <p class="hint">@Localizer["SystemSettingsReadOnly"]</p>
@@ -1541,12 +1554,8 @@
         </form>
     @if (Model.CanViewUpdates)
     {
-    <div class="settings-category" id="updatesCategory">
-        <div class="category-header collapsed" onclick="toggleSection(this)">
-            <h2>@SettingsCategoryInfo.Updates.DisplayName</h2>
-            <button type="button" class="category-toggle"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
-        </div>
-        <div class="category-body collapsed">
+    <div class="settings-category" id="tab-updates" data-tab-panel>
+        <div class="category-body" id="updatesCategory">
         @if (Model.CanManageAssessmentUpdates)
         {
         <div class="settings-card upd-card">
@@ -1678,14 +1687,39 @@
 }
 @await Html.PartialAsync("_AppBaseScript")
 <script>
+    var showSettingsTab = (function () {
+        var links = Array.prototype.slice.call(document.querySelectorAll('.settings-tabs a[data-tab]'));
+        var panels = Array.prototype.slice.call(document.querySelectorAll('[data-tab-panel]'));
+        function show(id) {
+            if (!links.some(function (a) { return a.dataset.tab === id; })) id = links.length ? links[0].dataset.tab : null;
+            panels.forEach(function (p) { p.hidden = p.id !== id; });
+            links.forEach(function (a) {
+                var active = a.dataset.tab === id;
+                a.classList.toggle('active', active);
+                if (active) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+            });
+            if (id) sessionStorage.setItem('settingsTab', id);
+        }
+        links.forEach(function (a) {
+            a.addEventListener('click', function (e) {
+                e.preventDefault();
+                show(a.dataset.tab);
+                history.replaceState(null, '', location.pathname + location.search + '#' + a.dataset.tab);
+            });
+        });
+        show(sessionStorage.getItem('settingsTab'));
+        return show;
+    })();
+
     (function () {
         var target = location.hash ? document.getElementById(location.hash.substring(1)) : null;
         if (!target && document.getElementById('testEmailError')) target = document.getElementById('notifications');
         if (!target) return;
-        var category = target.closest('.settings-category');
-        [category && category.querySelector('.category-header'), target.querySelector('.section-header')].forEach(function (h) {
-            if (h && h.classList.contains('collapsed')) { h.classList.remove('collapsed'); h.nextElementSibling.classList.remove('collapsed'); }
-        });
+        var panel = target.closest('[data-tab-panel]');
+        if (panel) showSettingsTab(panel.id);
+        if (target.hasAttribute('data-tab-panel')) return;
+        var h = target.querySelector('.section-header');
+        if (h && h.classList.contains('collapsed')) { h.classList.remove('collapsed'); h.nextElementSibling.classList.remove('collapsed'); }
         target.scrollIntoView({ block: 'start' });
     })();
 

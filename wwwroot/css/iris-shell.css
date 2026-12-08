@@ -148,6 +148,11 @@ details[open] > summary > .pt-chevron { transform: rotate(90deg); }
 .iris-avatar-default { width: 32px; height: 32px; font-size: 14px; }
 .iris-avatar-lg { width: 40px; height: 40px; font-size: 16px; }
 
+/* Title + info tip (static equivalent of the dashboard .ad-title-group / .ad-info-tip) */
+.iris-title-group { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.iris-info-tip { display: inline-flex; flex: 0 0 24px; width: 24px; height: 24px; cursor: help; }
+.iris-icon-info { background-color: var(--oi-base-color-brand); mask: url('../images/iris/figma-info.svg') center / contain no-repeat; -webkit-mask: url('../images/iris/figma-info.svg') center / contain no-repeat; }
+
 /* Tools tab strip (static equivalent of the dashboard .ad-tabs) */
 .tools-tabs {
     display: flex;
@@ -181,6 +186,7 @@ details[open] > summary > .pt-chevron { transform: rotate(90deg); }
 }
 
 .tools-tabs a.active {
+    margin-bottom: 0;
     color: var(--oi-content-color-primary);
     border-bottom: 2px solid var(--oi-border-color-focus);
     background: var(--oi-background-color-tertiary);

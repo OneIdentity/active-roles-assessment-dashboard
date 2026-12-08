@@ -22,4 +22,7 @@
   <data name="Dashboard_Certificates" xml:space="preserve">
 	<value>Tanúsítványok</value>
   </data>
+  <data name="ToolsInfo" xml:space="preserve">
+	<value>Hasznos eszközök a környezet vizsgálatához.</value>
+  </data>
 </root>

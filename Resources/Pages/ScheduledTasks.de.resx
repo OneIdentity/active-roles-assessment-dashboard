@@ -107,4 +107,7 @@
   <data name="Field_FailOnExpired" xml:space="preserve"><value>Lauf bei abgelaufenen/nicht erreichbaren als fehlgeschlagen markieren</value></data>
   <data name="Yes" xml:space="preserve"><value>Ja</value></data>
   <data name="No" xml:space="preserve"><value>Nein</value></data>
+  <data name="PageInfo" xml:space="preserve">
+    <value>Geplante Hintergrundaufgaben anzeigen und verwalten</value>
+  </data>
 </root>
