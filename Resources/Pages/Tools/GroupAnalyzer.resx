@@ -105,4 +105,6 @@
   <data name="MultiPathCircular" xml:space="preserve">
     <value>Not calculated for groups in circular nesting.</value>
   </data>
+  <data name="SelectUser" xml:space="preserve"><value>Select a user</value></data>
+  <data name="SelectThenAnalyze" xml:space="preserve"><value>Make a selection, then click Analyze (or double-click an entry).</value></data>
 </root>

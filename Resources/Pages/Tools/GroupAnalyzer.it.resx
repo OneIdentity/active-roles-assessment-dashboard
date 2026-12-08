@@ -105,4 +105,6 @@
   <data name="MultiPathCircular" xml:space="preserve">
     <value>Non calcolato per i gruppi con annidamento circolare.</value>
   </data>
+  <data name="SelectUser" xml:space="preserve"><value>Seleziona un utente</value></data>
+  <data name="SelectThenAnalyze" xml:space="preserve"><value>Effettua una selezione, quindi fai clic su Analizza (oppure fai doppio clic su una voce).</value></data>
 </root>

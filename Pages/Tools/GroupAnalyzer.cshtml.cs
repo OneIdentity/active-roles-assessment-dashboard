@@ -37,6 +37,13 @@ public class GroupAnalyzerModel : DashboardPageModel
     [BindProperty(SupportsGet = true, Name = "user")]
     public string? UserQuery { get; set; }
 
+    /// <summary>DN of the user picked from <see cref="UserMatches"/> when the user query was ambiguous.</summary>
+    [BindProperty(SupportsGet = true, Name = "userDn")]
+    public string? SelectedUserDn { get; set; }
+
+    /// <summary>Candidate users offered when the user query matches more than one user.</summary>
+    public List<(string Dn, string Name)> UserMatches { get; } = [];
+
     /// <summary>DN of the resolved user; null when no user was given or it was not found/ambiguous.</summary>
     public string? UserDn { get; private set; }
     public bool UserNotFound { get; private set; }
@@ -141,6 +148,9 @@ public class GroupAnalyzerModel : DashboardPageModel
             NotFound = hits.Count == 0;
             MatchesTruncated = hits.Count > MaxMatches;
             Matches.AddRange(hits.Take(MaxMatches).Select(kv => (kv.Key, kv.Value)));
+            // Resolve the user now too, so both choices can be made before a single Analyze.
+            if (Matches.Count > 0 && !string.IsNullOrWhiteSpace(UserQuery))
+                await ResolveUserAsync(UserQuery.Trim());
         }
         return Page();
     }
@@ -173,24 +183,51 @@ public class GroupAnalyzerModel : DashboardPageModel
         if (!IsEntra)
         {
             if (GetAccessToken() is not { } token) { UserNotFound = true; return null; }
-            var (dn, memberOf, ambiguous) = await ArService.ResolveUserMembershipAsync(token, input);
-            if (ambiguous) { UserAmbiguous = true; return null; }
+            var (dn, memberOf, ambiguous) = await ArService.ResolveUserMembershipAsync(token, SelectedUserDn ?? input);
+            if (ambiguous)
+            {
+                // Only offer users that belong to at least one group visible to the caller.
+                var found = await ArService.FindUserCandidatesAsync(token, input, MaxMatches * 4);
+                UserMatches.AddRange(found.Where(u => u.MemberOf.Any(NameByDn.ContainsKey))
+                    .Take(MaxMatches).Select(u => (u.Dn, u.Name)));
+                UserAmbiguous = UserMatches.Count > 1;
+                UserNotFound = UserMatches.Count == 0;
+                if (UserMatches.Count != 1) return null;
+                (dn, memberOf, _) = await ArService.ResolveUserMembershipAsync(token, UserMatches[0].Dn);
+                UserMatches.Clear();
+            }
             var visible = memberOf.Where(NameByDn.ContainsKey).ToHashSet(StringComparer.OrdinalIgnoreCase);
             if (dn == null || visible.Count == 0) { UserNotFound = true; return null; }
             _userDirectGroups = visible;
             return dn;
         }
 
-        var candidates = _rawMembers.Values.SelectMany(v => v)
+        var all = _rawMembers.Values.SelectMany(v => v)
             .Where(m => !NameByDn.ContainsKey(m))
             .Distinct(StringComparer.OrdinalIgnoreCase)
-            .Where(m => m.Equals(input, StringComparison.OrdinalIgnoreCase)
-                || m.StartsWith($"CN={input},", StringComparison.OrdinalIgnoreCase))
             .ToList();
+        if (SelectedUserDn != null)
+        {
+            var picked = all.Find(m => m.Equals(SelectedUserDn, StringComparison.OrdinalIgnoreCase));
+            if (picked != null) return picked;
+        }
+        var candidates = all.Where(m => m.Equals(input, StringComparison.OrdinalIgnoreCase)
+                || m.StartsWith($"CN={input},", StringComparison.OrdinalIgnoreCase)).ToList();
+        if (candidates.Count == 0)
+            candidates = all.Where(m => CnOf(m).Contains(input, StringComparison.OrdinalIgnoreCase)).ToList();
         if (candidates.Count == 1) return candidates[0];
         UserAmbiguous = candidates.Count > 1;
         UserNotFound = candidates.Count == 0;
+        UserMatches.AddRange(candidates.OrderBy(CnOf, StringComparer.OrdinalIgnoreCase)
+            .Take(MaxMatches).Select(m => (m, CnOf(m))));
         return null;
+    }
+
+    private static string CnOf(string dn)
+    {
+        if (!dn.StartsWith("CN=", StringComparison.OrdinalIgnoreCase)) return dn;
+        var end = dn.IndexOf(',');
+        return end > 3 ? dn[3..end] : dn[3..];
     }
 
     private Dictionary<string, List<string>> BuildAdGraph()

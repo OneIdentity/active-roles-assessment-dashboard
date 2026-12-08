@@ -47,9 +47,10 @@ body.iris-shell {
 .snap-input.ga-listbox { height: auto; min-height: 96px; padding: 4px 0; }
 .ga-listbox option { padding: 6px 12px; cursor: pointer; }
 .ga-listbox option:checked { background: var(--oi-button-background-primary); color: var(--oi-content-color-constant); }
-.iris-tools .snap-card h3 { margin: 0 0 12px; font-size: 16px; font-weight: 600; }
+.iris-tools .snap-card h3 { margin: 28px 0 12px; font-size: 16px; font-weight: 600; }
 .ga-facts { display: grid; grid-template-columns: max-content auto; gap: 4px 16px; }
 .ga-facts dd { margin: 0; }
+.iris-tools .snap-card > h2 + h3, .iris-tools .snap-card > h3:first-child { margin-top: 0; }
 .ga-paths li { margin: 2px 0; word-break: break-word; }
 .ga-table { border-collapse: collapse; }
 .ga-table th, .ga-table td { padding: 4px 12px; text-align: left; border-bottom: 1px solid var(--iris-border, #d9d9d9); }

@@ -105,4 +105,6 @@
   <data name="MultiPathCircular" xml:space="preserve">
     <value>Non calculé pour les groupes à imbrication circulaire.</value>
   </data>
+  <data name="SelectUser" xml:space="preserve"><value>Sélectionnez un utilisateur</value></data>
+  <data name="SelectThenAnalyze" xml:space="preserve"><value>Faites une sélection, puis cliquez sur Analyser (ou double-cliquez sur une entrée).</value></data>
 </root>

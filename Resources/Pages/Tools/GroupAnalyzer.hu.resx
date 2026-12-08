@@ -105,4 +105,6 @@
   <data name="MultiPathCircular" xml:space="preserve">
     <value>Körkörös beágyazású csoportoknál nem kerül kiszámításra.</value>
   </data>
+  <data name="SelectUser" xml:space="preserve"><value>Válasszon felhasználót</value></data>
+  <data name="SelectThenAnalyze" xml:space="preserve"><value>Válasszon, majd kattintson az Elemzés gombra (vagy kattintson duplán egy elemre).</value></data>
 </root>
