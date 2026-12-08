@@ -41,6 +41,15 @@ public class CertificateInspectorModel : DashboardPageModel
 
     [BindProperty] public MonitoredCertificateEndpoint NewEndpoint { get; set; } = new();
 
+    /// <summary>Id of the endpoint being edited in the side sheet; taken from the query/route only.</summary>
+    [BindProperty(SupportsGet = true)] public string? EditId { get; set; }
+
+    /// <summary>Opens the side sheet with a new endpoint when true.</summary>
+    [BindProperty(SupportsGet = true, Name = "new")] public bool AddNew { get; set; }
+
+    /// <summary>True when the add/edit side sheet should be rendered open.</summary>
+    public bool SheetOpen { get; private set; }
+
     public CertificateInspectionResult? Result { get; private set; }
 
     public sealed record MonitoredRow(MonitoredCertificateEndpoint Endpoint, CertificateInspectionResult? Latest);
@@ -59,6 +68,25 @@ public class CertificateInspectorModel : DashboardPageModel
         if (!CanUseCertificateInspector)
             return Redirect($"{Request.PathBase}/app/");
         LoadMonitored();
+
+        if (!CanManageEndpoints)
+            return Page();
+        if (!string.IsNullOrWhiteSpace(EditId))
+        {
+            var existing = FindEndpoint(EditId);
+            if (existing == null) return RedirectToPage();
+            NewEndpoint = existing;
+            SheetOpen = true;
+        }
+        else if (AddNew)
+        {
+            // Optional prefill (e.g. from the Inspect result).
+            var q = Request.Query;
+            NewEndpoint = new MonitoredCertificateEndpoint { Host = q["host"].ToString().Trim() };
+            if (int.TryParse(q["port"], out var port)) NewEndpoint.Port = port;
+            if (Enum.TryParse<CertificateEndpointProtocol>(q["protocol"], out var protocol)) NewEndpoint.Protocol = protocol;
+            SheetOpen = true;
+        }
         return Page();
     }
 
@@ -75,60 +103,92 @@ public class CertificateInspectorModel : DashboardPageModel
         return Page();
     }
 
-    public async Task<IActionResult> OnPostAddEndpointAsync()
+    public async Task<IActionResult> OnPostSaveEndpointAsync()
     {
         var redirect = await InitializePageAsync();
         if (redirect != null) return redirect;
         if (!CanUseCertificateInspector || !CanManageEndpoints) return Forbid();
 
-        NewEndpoint.Id = string.Empty;
+        // The id comes from the route only, so a stale form value can never turn "Add" into an overwrite.
+        MonitoredCertificateEndpoint? existing = null;
+        if (!string.IsNullOrWhiteSpace(EditId))
+        {
+            existing = FindEndpoint(EditId);
+            if (existing == null) return NotFound();
+        }
+        NewEndpoint.Id = existing?.Id ?? string.Empty;
+
         EndpointErrors = CertificateEndpointStore.Validate(NewEndpoint).ToList();
         if (EndpointErrors.Count > 0)
         {
             LoadMonitored();
+            SheetOpen = true;
             return Page();
         }
-        _endpoints.Save(NewEndpoint);
+        var saved = _endpoints.Save(NewEndpoint);
+
+        // A result for a different host/port/protocol no longer describes this endpoint.
+        if (existing != null && (!string.Equals(existing.Host, saved.Host, StringComparison.OrdinalIgnoreCase)
+                                 || existing.Port != saved.Port || existing.Protocol != saved.Protocol))
+        {
+            _results.Prune(ArConfig.CurrentValue.Certificates.Endpoints
+                .Select(e => e.Id)
+                .Where(id => !string.Equals(id, saved.Id, StringComparison.OrdinalIgnoreCase)));
+        }
         return RedirectToPage();
     }
 
-    public async Task<IActionResult> OnPostToggleEndpointAsync(string id)
+    public Task<IActionResult> OnPostSetEnabledSelectedAsync(List<string> ids, bool enable) =>
+        ManageSelectedAsync(ids, endpoints =>
+        {
+            foreach (var endpoint in endpoints)
+            {
+                endpoint.Enabled = enable;
+                _endpoints.Save(endpoint);
+            }
+            return Task.CompletedTask;
+        });
+
+    public Task<IActionResult> OnPostDeleteSelectedAsync(List<string> ids) =>
+        ManageSelectedAsync(ids, endpoints =>
+        {
+            foreach (var endpoint in endpoints)
+                _endpoints.Delete(endpoint.Id);
+            _results.Prune(ArConfig.CurrentValue.Certificates.Endpoints.Select(e => e.Id));
+            return Task.CompletedTask;
+        });
+
+    public Task<IActionResult> OnPostCheckSelectedAsync(List<string> ids, CancellationToken ct) =>
+        ManageSelectedAsync(ids, async endpoints =>
+        {
+            var days = Math.Clamp(ArConfig.CurrentValue.Certificates.WarningDays, 1, 3650);
+            var transitions = new List<CertificateStatusTransition>();
+            foreach (var endpoint in endpoints)
+            {
+                var previous = _results.Get(endpoint.Id)?.Result.Status;
+                var result = await _inspector.InspectAsync(endpoint.Host, endpoint.Port, endpoint.Protocol, days, ct: ct);
+                _results.Set(new CertificateEndpointResult { EndpointId = endpoint.Id, Environment = endpoint.Environment, Result = result });
+                transitions.Add(new CertificateStatusTransition(endpoint, previous, result));
+            }
+            await _alerts.NotifyAsync(transitions, ct);
+        });
+
+    private async Task<IActionResult> ManageSelectedAsync(List<string> ids, Func<List<MonitoredCertificateEndpoint>, Task> action)
     {
         var redirect = await InitializePageAsync();
         if (redirect != null) return redirect;
         if (!CanUseCertificateInspector || !CanManageEndpoints) return Forbid();
 
-        var endpoint = FindEndpoint(id);
-        if (endpoint == null) return NotFound();
-        endpoint.Enabled = !endpoint.Enabled;
-        _endpoints.Save(endpoint);
-        return RedirectToPage();
-    }
-
-    public async Task<IActionResult> OnPostDeleteEndpointAsync(string id)
-    {
-        var redirect = await InitializePageAsync();
-        if (redirect != null) return redirect;
-        if (!CanUseCertificateInspector || !CanManageEndpoints) return Forbid();
-
-        if (!_endpoints.Delete(id)) return NotFound();
-        _results.Prune(ArConfig.CurrentValue.Certificates.Endpoints.Select(e => e.Id));
-        return RedirectToPage();
-    }
-
-    public async Task<IActionResult> OnPostCheckEndpointAsync(string id, CancellationToken ct)
-    {
-        var redirect = await InitializePageAsync();
-        if (redirect != null) return redirect;
-        if (!CanUseCertificateInspector || !CanManageEndpoints) return Forbid();
-
-        var endpoint = FindEndpoint(id);
-        if (endpoint == null) return NotFound();
-        var days = Math.Clamp(ArConfig.CurrentValue.Certificates.WarningDays, 1, 3650);
-        var previous = _results.Get(endpoint.Id)?.Result.Status;
-        var result = await _inspector.InspectAsync(endpoint.Host, endpoint.Port, endpoint.Protocol, days, ct: ct);
-        _results.Set(new CertificateEndpointResult { EndpointId = endpoint.Id, Environment = endpoint.Environment, Result = result });
-        await _alerts.NotifyAsync([new CertificateStatusTransition(endpoint, previous, result)], ct);
+        var distinct = (ids ?? new()).Where(i => !string.IsNullOrWhiteSpace(i)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (distinct.Count == 0) return BadRequest();
+        var endpoints = new List<MonitoredCertificateEndpoint>();
+        foreach (var id in distinct)
+        {
+            var endpoint = FindEndpoint(id);
+            if (endpoint == null) return NotFound();
+            endpoints.Add(endpoint);
+        }
+        await action(endpoints);
         return RedirectToPage();
     }
 

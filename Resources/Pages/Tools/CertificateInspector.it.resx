@@ -53,4 +53,13 @@
   <data name="Name" xml:space="preserve"><value>Nome</value></data>
   <data name="Add" xml:space="preserve"><value>Aggiungi</value></data>
   <data name="ScheduleHint" xml:space="preserve"><value>Crea un&apos;attività pianificata &quot;Verifica certificati&quot; per verificare automaticamente questi endpoint.</value></data>
+  <data name="EndpointActions" xml:space="preserve"><value>Azioni endpoint</value></data>
+  <data name="Edit" xml:space="preserve"><value>Modifica</value></data>
+  <data name="Refresh" xml:space="preserve"><value>Aggiorna</value></data>
+  <data name="Select" xml:space="preserve"><value>Seleziona</value></data>
+  <data name="ConfirmRemoveSelected" xml:space="preserve"><value>Rimuovere gli endpoint monitorati selezionati?</value></data>
+  <data name="EditEndpoint" xml:space="preserve"><value>Modifica «{0}»</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Annulla</value></data>
+  <data name="Save" xml:space="preserve"><value>Salva</value></data>
+  <data name="Enabled" xml:space="preserve"><value>Abilitato</value></data>
 </root>

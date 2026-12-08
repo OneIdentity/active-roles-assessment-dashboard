@@ -53,4 +53,13 @@
   <data name="Name" xml:space="preserve"><value>Nombre</value></data>
   <data name="Add" xml:space="preserve"><value>Agregar</value></data>
   <data name="ScheduleHint" xml:space="preserve"><value>Cree una tarea programada &quot;Comprobación de certificados&quot; para comprobar estos endpoints automáticamente.</value></data>
+  <data name="EndpointActions" xml:space="preserve"><value>Acciones del punto de conexión</value></data>
+  <data name="Edit" xml:space="preserve"><value>Editar</value></data>
+  <data name="Refresh" xml:space="preserve"><value>Actualizar</value></data>
+  <data name="Select" xml:space="preserve"><value>Seleccionar</value></data>
+  <data name="ConfirmRemoveSelected" xml:space="preserve"><value>¿Quitar los puntos de conexión supervisados seleccionados?</value></data>
+  <data name="EditEndpoint" xml:space="preserve"><value>Editar «{0}»</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancelar</value></data>
+  <data name="Save" xml:space="preserve"><value>Guardar</value></data>
+  <data name="Enabled" xml:space="preserve"><value>Habilitado</value></data>
 </root>

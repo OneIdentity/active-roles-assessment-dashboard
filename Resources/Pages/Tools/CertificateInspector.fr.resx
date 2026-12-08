@@ -53,4 +53,13 @@
   <data name="Name" xml:space="preserve"><value>Nom</value></data>
   <data name="Add" xml:space="preserve"><value>Ajouter</value></data>
   <data name="ScheduleHint" xml:space="preserve"><value>Créez une tâche planifiée « Vérification des certificats » pour vérifier ces points automatiquement.</value></data>
+  <data name="EndpointActions" xml:space="preserve"><value>Actions sur les points de terminaison</value></data>
+  <data name="Edit" xml:space="preserve"><value>Modifier</value></data>
+  <data name="Refresh" xml:space="preserve"><value>Actualiser</value></data>
+  <data name="Select" xml:space="preserve"><value>Sélectionner</value></data>
+  <data name="ConfirmRemoveSelected" xml:space="preserve"><value>Supprimer les points de terminaison surveillés sélectionnés ?</value></data>
+  <data name="EditEndpoint" xml:space="preserve"><value>Modifier « {0} »</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Annuler</value></data>
+  <data name="Save" xml:space="preserve"><value>Enregistrer</value></data>
+  <data name="Enabled" xml:space="preserve"><value>Activé</value></data>
 </root>

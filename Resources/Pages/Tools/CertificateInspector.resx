@@ -53,4 +53,13 @@
   <data name="Name" xml:space="preserve"><value>Name</value></data>
   <data name="Add" xml:space="preserve"><value>Add</value></data>
   <data name="ScheduleHint" xml:space="preserve"><value>Create a &quot;Certificate check&quot; scheduled task to check these endpoints automatically.</value></data>
+  <data name="EndpointActions" xml:space="preserve"><value>Endpoint actions</value></data>
+  <data name="Edit" xml:space="preserve"><value>Edit</value></data>
+  <data name="Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Select" xml:space="preserve"><value>Select</value></data>
+  <data name="ConfirmRemoveSelected" xml:space="preserve"><value>Remove the selected monitored endpoints?</value></data>
+  <data name="EditEndpoint" xml:space="preserve"><value>Edit &apos;{0}&apos;</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Enabled" xml:space="preserve"><value>Enabled</value></data>
 </root>
