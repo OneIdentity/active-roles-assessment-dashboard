@@ -1,4 +1,4 @@
-﻿@page
+@page
 @model ActiveRolesDashboard.Pages.Tools.PermissionTrackerModel
 @inject Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer Localizer
 @using ActiveRolesDashboard.Services.PermissionTracker
@@ -21,6 +21,24 @@
     <link rel="stylesheet" href="css/iris-shell.css" asp-append-version="true" />
     <link rel="stylesheet" href="css/iris-snapshots.css" asp-append-version="true" />
     <link rel="stylesheet" href="css/iris-group-tree.css" asp-append-version="true" />
+    <style>
+        .iris-tools .ga-facts dt { font-weight: 600; }
+        .pt-source { margin: 0 0 8px; font-size: 18px; font-weight: 600; }
+        .pt-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin: 12px 0 16px; }
+        .pt-toolbar form { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin: 0; }
+        .pt-toolbar .pt-export { margin: 0 0 0 auto; }
+        .pt-export .iris-segmented button svg { width: 22px; height: 22px; }
+        .pt-toolbar .pt-filters { margin: 0; }
+        .iris-segmented { display: inline-flex; padding: 4px; gap: 12px; }
+        .iris-segmented button { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 32px; padding: 0; border: 0; border-radius: var(--oi-border-radius-default); background: transparent; color: var(--oi-content-color-secondary); cursor: pointer; }
+        .iris-segmented button svg { width: 18px; height: 18px; pointer-events: none; }
+        .iris-segmented button:hover:not(:disabled) { background: var(--oi-background-color-primary); box-shadow: var(--oi-shadow-low); }
+        .iris-segmented button[aria-pressed="true"] { background: var(--oi-background-color-secondary); color: var(--oi-content-color-primary); }
+        .iris-segmented button:not(:disabled):active { background: var(--oi-background-color-secondary); }
+        .iris-segmented button:disabled { opacity: .45; cursor: not-allowed; }
+        .iris-segmented button:focus-visible { outline: 2px solid var(--oi-border-color-focus); outline-offset: 1px; }
+        .pt-tabs.tools-tabs { margin: 0 0 16px; }
+    </style>
 </head>
 <body class="iris-shell iris-tools">
 <div class="page iris-shell-page">
@@ -104,44 +122,46 @@
         var isAr = Model.IsArTab;
         var tab = Model.CurrentTab;
         <section class="snap-card">
-            <nav class="pt-tabs" aria-label="@Localizer["Sources"]">
-                @if (scan.Request.IncludeActiveDirectory)
-                {
-                    <a href="@Model.TabUrl("ad")" class="snap-btn @(tab == "ad" ? "snap-btn-primary" : "")" aria-current="@(tab == "ad" ? "page" : null)">
-                        @Localizer["SourceAd"] (@Model.AdHighRiskCount @Localizer["HighRisk"])
-                    </a>
-                }
-                @if (!scan.Request.IncludeActiveDirectory)
-                {
-                    <a href="@Model.TabUrl("ar")" class="snap-btn snap-btn-primary" aria-current="page">
-                        @Localizer["SourceAr"]
-                    </a>
-                }
-            </nav>
+            <h2 class="pt-source">@(scan.Request.IncludeActiveDirectory ? $"{Localizer["SourceAd"].Value} ({Model.AdHighRiskCount} {Localizer["HighRisk"].Value})" : Localizer["SourceAr"].Value)</h2>
 
-            <form method="get" class="ga-search pt-filters">
+            @{
+                const string svgOpen = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">";
+                const string fileSvg = "<path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z\"/><path d=\"M14 2v6h6\"/>";
+                string FileIcon(string label) => svgOpen + fileSvg + "<text x=\"12\" y=\"18.5\" text-anchor=\"middle\" font-size=\"7\" font-weight=\"700\" fill=\"currentColor\" stroke=\"none\">" + label + "</text></svg>";
+                var flags = new List<(string Name, bool On, string Label, string? Hint, string Icon)>
+                {
+                    ("riskOnly", Model.RiskOnly, Localizer["RiskOnly"].Value, null, "<path d=\"M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z\"/><path d=\"M12 9v4M12 17h.01\"/>")
+                };
+                if (Model.ShowAd)
+                {
+                    flags.Add(("hideDefault", Model.HideDefault, Localizer["HideDefault"].Value, Localizer["HideDefaultHint"].Value, "<path d=\"m12 2 10 5-10 5L2 7z\"/><path d=\"m2 17 10 5 10-5M2 12l10 5 10-5\"/>"));
+                    flags.Add(("hideInherited", Model.HideInherited, Localizer["HideInherited"].Value, null, "<path d=\"M6 3v12\"/><circle cx=\"18\" cy=\"6\" r=\"3\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><path d=\"M18 9a9 9 0 0 1-9 9\"/>"));
+                    flags.Add(("hideExchange", Model.HideExchange, Localizer["HideExchange"].Value, Localizer["HideExchangeHint"].Value, "<rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/><path d=\"m22 7-10 6L2 7\"/>"));
+                    flags.Add(("showArDelegations", Model.ShowArDelegations, Localizer["ShowArDelegations"].Value, Localizer["ShowArDelegationsHint"].Value, "<path d=\"M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z\"/>"));
+                    flags.Add(("hideBuiltIn", Model.HideBuiltIn, Localizer["HideBuiltIn"].Value, null, "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"m17 8 5 5M22 8l-5 5\"/>"));
+                }
+            }
+            <div class="pt-toolbar">
+            <form method="get" class="pt-filters">
                 <input type="hidden" name="job" value="@scan.Id" />
                 <input type="hidden" name="tab" value="@tab" />
                 @if (Model.IsConfigPartition)
                 {
                     <input type="hidden" name="partition" value="config" />
                 }
-                <label>@Localizer["View"]
-                    <select name="view" class="snap-input">
-                        <option value="tree" selected="@(!Model.IsTable)">@Localizer["ViewTree"]</option>
-                        <option value="table" selected="@Model.IsTable">@Localizer["ViewTable"]</option>
-                    </select>
-                </label>
-                <label class="pt-check"><input type="checkbox" name="riskOnly" value="true" checked="@Model.RiskOnly" /> @Localizer["RiskOnly"]</label>
-                @if (Model.ShowAd)
+                <input type="hidden" name="view" value="@(Model.IsTable ? "table" : "tree")" />
+                <div class="iris-segmented" role="group" aria-label="@Localizer["View"]">
+                    <button type="button" data-view="tree" aria-pressed="@(Model.IsTable ? "false" : "true")" title="@Localizer["ViewTree"]" aria-label="@Localizer["ViewTree"]">@Html.Raw(svgOpen + "<path d=\"M21 12h-8\"/><path d=\"M21 6H8\"/><path d=\"M21 18h-8\"/><path d=\"M3 6v4c0 1.1.9 2 2 2h3\"/><path d=\"M3 10v6c0 1.1.9 2 2 2h3\"/></svg>")</button>
+                    <button type="button" data-view="table" aria-pressed="@(Model.IsTable ? "true" : "false")" title="@Localizer["ViewTable"]" aria-label="@Localizer["ViewTable"]">@Html.Raw(svgOpen + "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 9h18M3 15h18M9 3v18\"/></svg>")</button>
+                </div>
+                <div class="iris-segmented" role="group" aria-label="@Localizer["Filters"]">
+                @foreach (var f in flags)
                 {
-                    <label class="pt-check" title="@Localizer["HideDefaultHint"]"><input type="checkbox" name="hideDefault" value="true" checked="@Model.HideDefault" /><input type="hidden" name="hideDefault" value="false" /> @Localizer["HideDefault"]</label>
-                    <label class="pt-check"><input type="checkbox" name="hideInherited" value="true" checked="@Model.HideInherited" /><input type="hidden" name="hideInherited" value="false" /> @Localizer["HideInherited"]</label>
-                    <label class="pt-check" title="@Localizer["HideExchangeHint"]"><input type="checkbox" name="hideExchange" value="true" checked="@Model.HideExchange" /><input type="hidden" name="hideExchange" value="false" /> @Localizer["HideExchange"]</label>
-                    <label class="pt-check" title="@Localizer["ShowArDelegationsHint"]"><input type="checkbox" name="showArDelegations" value="true" checked="@Model.ShowArDelegations" /><input type="hidden" name="showArDelegations" value="false" /> <span class="pt-icon pt-icon-ars" aria-hidden="true"></span>@Localizer["ShowArDelegations"]</label>
-                    <label class="pt-check"><input type="checkbox" name="hideBuiltIn" value="true" checked="@Model.HideBuiltIn" /> @Localizer["HideBuiltIn"]</label>
+                    var tip = f.Hint == null ? f.Label : f.Label + " - " + f.Hint;
+                    <input type="hidden" name="@f.Name" value="@(f.On ? "true" : "false")" />
+                    <button type="button" data-flag="@f.Name" aria-pressed="@(f.On ? "true" : "false")" title="@tip" aria-label="@f.Label">@Html.Raw(svgOpen + f.Icon + "</svg>")</button>
                 }
-                <button type="submit" class="snap-btn">@Localizer["Apply"]</button>
+                </div>
             </form>
 
             <form method="post" asp-page-handler="Export" asp-route-job="@scan.Id" class="pt-export">
@@ -150,11 +170,13 @@
                 <input type="hidden" name="hideBuiltIn" value="@(Model.HideBuiltIn ? "true" : "false")" />
                 <input type="hidden" name="hideDefault" value="@(Model.HideDefault ? "true" : "false")" />
                 <input type="hidden" name="hideExchange" value="@(Model.HideExchange ? "true" : "false")" />
-                <span class="snap-hint">@Localizer["Export"]</span>
-                <button type="submit" name="format" value="Excel" class="snap-btn">Excel</button>
-                <button type="submit" name="format" value="Pdf" class="snap-btn">PDF</button>
-                <button type="submit" name="format" value="Word" class="snap-btn">Word</button>
+                <div class="iris-segmented" role="group" aria-label="@Localizer["Export"]">
+                    <button type="submit" name="format" value="Excel" title="@Localizer["Export"] Excel" aria-label="@Localizer["Export"] Excel">@Html.Raw(FileIcon("XLS"))</button>
+                    <button type="submit" name="format" value="Pdf" title="@Localizer["Export"] PDF" aria-label="@Localizer["Export"] PDF">@Html.Raw(FileIcon("PDF"))</button>
+                    <button type="submit" name="format" value="Word" title="@Localizer["Export"] Word" aria-label="@Localizer["Export"] Word">@Html.Raw(FileIcon("DOC"))</button>
+                </div>
             </form>
+            </div>
 
             @if (Model.ShowAr)
             {
@@ -239,9 +261,9 @@
                 {
                     <h3 class="pt-section-title">@Localizer["SourceAd"]</h3>
                 }
-                <nav class="pt-tabs" aria-label="@Localizer["Partition"]">
-                    <a href="@Model.PartitionUrl("domain")" class="snap-btn @(!Model.IsConfigPartition ? "snap-btn-primary" : "")" aria-current="@(!Model.IsConfigPartition ? "page" : null)">@Localizer["PartitionDomain"]: @Model.PartitionDomains(false) (@Model.PartitionCount(false))</a>
-                    <a href="@Model.PartitionUrl("config")" class="snap-btn @(Model.IsConfigPartition ? "snap-btn-primary" : "")" aria-current="@(Model.IsConfigPartition ? "page" : null)">@Localizer["PartitionConfig"]: @Model.PartitionDomains(true) (@Model.PartitionCount(true))</a>
+                <nav class="pt-tabs tools-tabs" aria-label="@Localizer["Partition"]">
+                    <a href="@Model.PartitionUrl("domain")" class="@(!Model.IsConfigPartition ? "active" : "")" aria-current="@(!Model.IsConfigPartition ? "page" : null)">@Localizer["PartitionDomain"]: @Model.PartitionDomains(false) (@Model.PartitionCount(false))</a>
+                    <a href="@Model.PartitionUrl("config")" class="@(Model.IsConfigPartition ? "active" : "")" aria-current="@(Model.IsConfigPartition ? "page" : null)">@Localizer["PartitionConfig"]: @Model.PartitionDomains(true) (@Model.PartitionCount(true))</a>
                 </nav>
                 @if (Model.IsTable)
                 {
