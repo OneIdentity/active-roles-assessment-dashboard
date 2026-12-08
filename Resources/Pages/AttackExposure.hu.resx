@@ -42,4 +42,7 @@
   <data name="CompareNote" xml:space="preserve">
     <value>A kitettség nem tárolódik külön; a korábbi kitettséget a mentett &lt;a href="{0}"&gt;pillanatképekből&lt;/a&gt; számítjuk újra. Válasszon egy alapállapotot, amelyet egy másik pillanatképpel vagy az aktuális élő nézettel hasonlíthat össze.</value>
   </data>
+  <data name="PageInfo" xml:space="preserve">
+    <value>Támadási útvonalak és a privilegizált hozzáférés kitettségének azonosítása</value>
+  </data>
 </root>

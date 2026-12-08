@@ -107,4 +107,7 @@
   <data name="Field_FailOnExpired" xml:space="preserve"><value>Marcar como fallida si hay caducados/inaccesibles</value></data>
   <data name="Yes" xml:space="preserve"><value>Sí</value></data>
   <data name="No" xml:space="preserve"><value>No</value></data>
+  <data name="PageInfo" xml:space="preserve">
+    <value>Ver y administrar tareas programadas en segundo plano</value>
+  </data>
 </root>

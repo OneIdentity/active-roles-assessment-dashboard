@@ -64,4 +64,7 @@
   <data name="SnapshotViewHint" xml:space="preserve"><value>Captured by {0} — {1} KPIs. Values are as recorded at capture time, not live data.</value></data>
   <data name="CompareWithLive" xml:space="preserve"><value>Compare with live</value></data>
   <data name="Col_Value" xml:space="preserve"><value>Value</value></data>
+  <data name="PageInfo" xml:space="preserve">
+    <value>Capture and compare point-in-time snapshots of your environment</value>
+  </data>
 </root>

@@ -85,4 +85,7 @@
   <data name="Delete" xml:space="preserve"><value>Supprimer</value></data>
   <data name="AppliedUpdates" xml:space="preserve"><value>Mises à jour d'évaluation appliquées :</value></data>
   <data name="RuleSetChanged" xml:space="preserve"><value>Les jeux de règles diffèrent entre ces exécutions (mises à jour d'évaluation modifiées) ; certaines différences peuvent provenir de changements de règles plutôt que de l'environnement.</value></data>
+  <data name="PageInfo" xml:space="preserve">
+    <value>Exécutez des évaluations de votre environnement et examinez leurs résultats</value>
+  </data>
 </root>

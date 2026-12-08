@@ -64,4 +64,7 @@
   <data name="SnapshotViewHint" xml:space="preserve"><value>Acquisito da {0} — {1} KPI. I valori sono quelli registrati al momento dell'acquisizione, non dati in tempo reale.</value></data>
   <data name="CompareWithLive" xml:space="preserve"><value>Confronta con i dati attuali</value></data>
   <data name="Col_Value" xml:space="preserve"><value>Valore</value></data>
+  <data name="PageInfo" xml:space="preserve">
+    <value>Acquisisci e confronta snapshot del tuo ambiente in un determinato momento</value>
+  </data>
 </root>

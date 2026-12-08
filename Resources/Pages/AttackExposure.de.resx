@@ -39,4 +39,7 @@
   <data name="Mitigation" xml:space="preserve"><value>Gegenmaßnahme</value></data>
   <data name="Footer" xml:space="preserve"><value>Active Roles Dashboard &#8212; ATT&amp;CK-Gefährdung erstellt am {0} UTC</value></data>
   <data name="PageTitle" xml:space="preserve"><value>ATT&amp;CK-Gefährdung</value></data>
+  <data name="PageInfo" xml:space="preserve">
+    <value>Angriffspfade und die Gefährdung privilegierter Zugriffe erkennen</value>
+  </data>
 </root>

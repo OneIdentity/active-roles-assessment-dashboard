@@ -107,4 +107,7 @@
   <data name="Field_FailOnExpired" xml:space="preserve"><value>Marquer l&apos;exécution en échec si expiré/inaccessible</value></data>
   <data name="Yes" xml:space="preserve"><value>Oui</value></data>
   <data name="No" xml:space="preserve"><value>Non</value></data>
+  <data name="PageInfo" xml:space="preserve">
+    <value>Afficher et gérer les tâches planifiées en arrière-plan</value>
+  </data>
 </root>

@@ -64,4 +64,7 @@
   <data name="SnapshotViewHint" xml:space="preserve"><value>Capturé par {0} — {1} KPI. Les valeurs sont celles enregistrées lors de la capture, pas des données en direct.</value></data>
   <data name="CompareWithLive" xml:space="preserve"><value>Comparer aux données en direct</value></data>
   <data name="Col_Value" xml:space="preserve"><value>Valeur</value></data>
+  <data name="PageInfo" xml:space="preserve">
+    <value>Capturez et comparez des instantanés de votre environnement</value>
+  </data>
 </root>

@@ -69,7 +69,12 @@
     }
     <partial name="_IrisShell" />
     <main class="iris-shell-main">
-    <div class="iris-title-row"><h1>@Localizer["PageTitle"]</h1></div>
+    <div class="iris-title-row">
+        <div class="iris-title-group">
+            <h1>@Localizer["PageTitle"]</h1>
+            <span class="iris-info-tip iris-icon-info" role="img" title="@Localizer["PageInfo"]" aria-label="@Localizer["PageInfo"]"></span>
+        </div>
+    </div>
 
     @if (!string.IsNullOrEmpty(Model.StatusKey))
     {

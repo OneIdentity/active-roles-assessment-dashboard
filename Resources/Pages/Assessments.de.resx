@@ -85,4 +85,7 @@
   <data name="Delete" xml:space="preserve"><value>Löschen</value></data>
   <data name="AppliedUpdates" xml:space="preserve"><value>Angewendete Bewertungsupdates:</value></data>
   <data name="RuleSetChanged" xml:space="preserve"><value>Die Regelsätze dieser Läufe unterscheiden sich (Bewertungsupdates geändert); einige Unterschiede können auf Regeländerungen statt auf Umgebungsänderungen zurückgehen.</value></data>
+  <data name="PageInfo" xml:space="preserve">
+    <value>Führen Sie Bewertungen Ihrer Umgebung durch und prüfen Sie deren Ergebnisse</value>
+  </data>
 </root>

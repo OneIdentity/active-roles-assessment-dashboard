@@ -39,4 +39,7 @@
   <data name="Mitigation" xml:space="preserve"><value>Atténuation</value></data>
   <data name="Footer" xml:space="preserve"><value>Active Roles Dashboard &#8212; Exposition ATT&amp;CK générée le {0} UTC</value></data>
   <data name="PageTitle" xml:space="preserve"><value>Exposition ATT&amp;CK</value></data>
+  <data name="PageInfo" xml:space="preserve">
+    <value>Identifiez les chemins d&apos;attaque et l&apos;exposition des accès privilégiés</value>
+  </data>
 </root>
