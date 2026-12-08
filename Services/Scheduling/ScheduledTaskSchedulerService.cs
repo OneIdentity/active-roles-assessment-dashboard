@@ -29,6 +29,13 @@ public class ScheduledTaskSchedulerService : BackgroundService
     private readonly SemaphoreSlim _wake = new(0);
     private readonly Dictionary<string, (string Signature, DateTimeOffset? Next)> _nextDue = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentQueue<(string TaskId, ScheduledTaskTrigger Trigger)> _pending = new();
+    private readonly object _supersetGate = new();
+    private readonly List<string> _deferredMissed = new();
+    private bool _supersetLoaded;
+
+    /// <summary>Task types whose executors read the dashboard superset and cannot run before it is loaded.</summary>
+    internal static bool RequiresSuperset(ScheduledTaskType type) =>
+        type is ScheduledTaskType.Snapshot or ScheduledTaskType.Assessment;
 
     public ScheduledTaskSchedulerService(
         IOptionsMonitor<ActiveRolesConfig> config,
@@ -60,6 +67,13 @@ public class ScheduledTaskSchedulerService : BackgroundService
     // Rebuild notifications arrive on the loader's thread; only queue work and wake the loop.
     private void OnSupersetRebuilt()
     {
+        lock (_supersetGate)
+        {
+            _supersetLoaded = true;
+            foreach (var id in _deferredMissed)
+                _pending.Enqueue((id, ScheduledTaskTrigger.MissedRun));
+            _deferredMissed.Clear();
+        }
         foreach (var task in EligibleTasks().Where(t => t.RunAfterCacheRebuild))
             _pending.Enqueue((task.Id, ScheduledTaskTrigger.CacheRebuild));
         Wake();
@@ -114,6 +128,18 @@ public class ScheduledTaskSchedulerService : BackgroundService
                 continue;
             if (NextOccurrence(task, last.StartedUtc) is { } missed && missed <= now)
             {
+                if (RequiresSuperset(task.Type))
+                {
+                    lock (_supersetGate)
+                    {
+                        if (!_supersetLoaded)
+                        {
+                            _logger.LogInformation("Scheduled task '{Name}' missed its run at {Missed:o}; it will run once dashboard data is loaded.", task.Name, missed);
+                            _deferredMissed.Add(task.Id);
+                            continue;
+                        }
+                    }
+                }
                 _logger.LogInformation("Scheduled task '{Name}' missed its run at {Missed:o}; running now.", task.Name, missed);
                 await RunAsync(task, ScheduledTaskTrigger.MissedRun, ct).ConfigureAwait(false);
             }

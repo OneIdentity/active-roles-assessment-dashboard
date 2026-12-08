@@ -110,4 +110,13 @@
   <data name="PageInfo" xml:space="preserve">
     <value>Geplante Hintergrundaufgaben anzeigen und verwalten</value>
   </data>
+  <data name="Status_DisabledMany" xml:space="preserve"><value>{0} geplante Aufgaben deaktiviert.</value></data>
+  <data name="Btn_New" xml:space="preserve"><value>Neu</value></data>
+  <data name="Btn_Delete" xml:space="preserve"><value>Löschen</value></data>
+  <data name="ConfirmRemoveSelected" xml:space="preserve"><value>Die ausgewählten geplanten Aufgaben löschen?</value></data>
+  <data name="Col_Select" xml:space="preserve"><value>Auswählen</value></data>
+  <data name="Status_EnabledMany" xml:space="preserve"><value>{0} geplante Aufgaben aktiviert.</value></data>
+  <data name="TaskActions" xml:space="preserve"><value>Aufgabenaktionen</value></data>
+  <data name="Status_RemovedMany" xml:space="preserve"><value>{0} geplante Aufgaben entfernt.</value></data>
+  <data name="Btn_Refresh" xml:space="preserve"><value>Aktualisieren</value></data>
 </root>

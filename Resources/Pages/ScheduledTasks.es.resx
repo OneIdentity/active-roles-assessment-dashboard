@@ -110,4 +110,13 @@
   <data name="PageInfo" xml:space="preserve">
     <value>Ver y administrar tareas programadas en segundo plano</value>
   </data>
+  <data name="Status_DisabledMany" xml:space="preserve"><value>{0} tareas programadas deshabilitadas.</value></data>
+  <data name="Btn_New" xml:space="preserve"><value>Nueva</value></data>
+  <data name="Btn_Delete" xml:space="preserve"><value>Eliminar</value></data>
+  <data name="ConfirmRemoveSelected" xml:space="preserve"><value>¿Eliminar las tareas programadas seleccionadas?</value></data>
+  <data name="Col_Select" xml:space="preserve"><value>Seleccionar</value></data>
+  <data name="Status_EnabledMany" xml:space="preserve"><value>{0} tareas programadas habilitadas.</value></data>
+  <data name="TaskActions" xml:space="preserve"><value>Acciones de tarea</value></data>
+  <data name="Status_RemovedMany" xml:space="preserve"><value>{0} tareas programadas eliminadas.</value></data>
+  <data name="Btn_Refresh" xml:space="preserve"><value>Actualizar</value></data>
 </root>

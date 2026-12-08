@@ -110,4 +110,13 @@
   <data name="PageInfo" xml:space="preserve">
     <value>Visualizza e gestisci le attività pianificate in background</value>
   </data>
+  <data name="Status_DisabledMany" xml:space="preserve"><value>{0} attività pianificate disabilitate.</value></data>
+  <data name="Btn_New" xml:space="preserve"><value>Nuova</value></data>
+  <data name="Btn_Delete" xml:space="preserve"><value>Elimina</value></data>
+  <data name="ConfirmRemoveSelected" xml:space="preserve"><value>Eliminare le attività pianificate selezionate?</value></data>
+  <data name="Col_Select" xml:space="preserve"><value>Seleziona</value></data>
+  <data name="Status_EnabledMany" xml:space="preserve"><value>{0} attività pianificate abilitate.</value></data>
+  <data name="TaskActions" xml:space="preserve"><value>Azioni attività</value></data>
+  <data name="Status_RemovedMany" xml:space="preserve"><value>{0} attività pianificate rimosse.</value></data>
+  <data name="Btn_Refresh" xml:space="preserve"><value>Aggiorna</value></data>
 </root>

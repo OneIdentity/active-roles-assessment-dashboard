@@ -110,4 +110,13 @@
   <data name="PageInfo" xml:space="preserve">
     <value>Afficher et gérer les tâches planifiées en arrière-plan</value>
   </data>
+  <data name="Status_DisabledMany" xml:space="preserve"><value>{0} tâches planifiées désactivées.</value></data>
+  <data name="Btn_New" xml:space="preserve"><value>Nouveau</value></data>
+  <data name="Btn_Delete" xml:space="preserve"><value>Supprimer</value></data>
+  <data name="ConfirmRemoveSelected" xml:space="preserve"><value>Supprimer les tâches planifiées sélectionnées ?</value></data>
+  <data name="Col_Select" xml:space="preserve"><value>Sélectionner</value></data>
+  <data name="Status_EnabledMany" xml:space="preserve"><value>{0} tâches planifiées activées.</value></data>
+  <data name="TaskActions" xml:space="preserve"><value>Actions sur les tâches</value></data>
+  <data name="Status_RemovedMany" xml:space="preserve"><value>{0} tâches planifiées supprimées.</value></data>
+  <data name="Btn_Refresh" xml:space="preserve"><value>Actualiser</value></data>
 </root>

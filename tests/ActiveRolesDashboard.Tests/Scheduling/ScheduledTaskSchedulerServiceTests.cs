@@ -155,9 +155,13 @@ public class ScheduledTaskSchedulerServiceTests : IDisposable
         var store = NewStore();
         store.Add(new ScheduledTaskRunRecord { TaskId = "t1", StartedUtc = _clock.GetUtcNow().AddDays(-2) });
         var executor = new RecordingExecutor();
-        var (scheduler, _) = Create(config, store, executor);
+        var (scheduler, notifier) = Create(config, store, executor);
 
         await scheduler.StartAsync(CancellationToken.None);
+        await Settle();
+        Assert.Equal(0, executor.Runs);
+
+        notifier.NotifyRebuilt();
         await WaitFor(() => executor.Runs == 1);
         Assert.Equal(ScheduledTaskTrigger.MissedRun, store.GetLastRun("t1")!.Trigger);
         await Settle();

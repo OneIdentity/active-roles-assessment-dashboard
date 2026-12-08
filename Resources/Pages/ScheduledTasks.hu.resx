@@ -110,4 +110,13 @@
   <data name="PageInfo" xml:space="preserve">
     <value>Ütemezett háttérfeladatok megtekintése és kezelése</value>
   </data>
+  <data name="Status_DisabledMany" xml:space="preserve"><value>{0} ütemezett feladat letiltva.</value></data>
+  <data name="Btn_New" xml:space="preserve"><value>Új</value></data>
+  <data name="Btn_Delete" xml:space="preserve"><value>Törlés</value></data>
+  <data name="ConfirmRemoveSelected" xml:space="preserve"><value>Törli a kijelölt ütemezett feladatokat?</value></data>
+  <data name="Col_Select" xml:space="preserve"><value>Kijelölés</value></data>
+  <data name="Status_EnabledMany" xml:space="preserve"><value>{0} ütemezett feladat engedélyezve.</value></data>
+  <data name="TaskActions" xml:space="preserve"><value>Feladatműveletek</value></data>
+  <data name="Status_RemovedMany" xml:space="preserve"><value>{0} ütemezett feladat eltávolítva.</value></data>
+  <data name="Btn_Refresh" xml:space="preserve"><value>Frissítés</value></data>
 </root>
