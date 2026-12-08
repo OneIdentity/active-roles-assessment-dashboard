@@ -573,4 +573,7 @@
   <data name="Hint_SendTestEmail" xml:space="preserve">
     <value>Sendet eine Testnachricht an die Empfänger mit den oben eingegebenen Werten (ohne zu speichern).</value>
   </data>
+  <data name="PageInfo" xml:space="preserve">
+    <value>Dashboard-Einstellungen konfigurieren</value>
+  </data>
 </root>
