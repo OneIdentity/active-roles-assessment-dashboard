@@ -20,6 +20,10 @@
     <link rel="stylesheet" href="css/iris-shell.css" asp-append-version="true" />
     <link rel="stylesheet" href="css/iris-snapshots.css" asp-append-version="true" />
     <link rel="stylesheet" href="css/iris-group-tree.css" asp-append-version="true" />
+    <style>
+        .ga-pickers { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 16px; }
+        .ga-pickers .ga-matches { flex: 1 1 320px; display: flex; flex-direction: column; gap: 8px; }
+    </style>
 </head>
 <body class="iris-shell iris-tools">
 <div class="page iris-shell-page">
@@ -34,7 +38,11 @@
     <p class="snap-hint">@Localizer["Intro"]</p>
 
     <section class="snap-card">
-    <form method="get" class="snap-compare-form ga-search">
+    <form method="get" id="gaSearch" class="snap-compare-form ga-search">
+        @if (report != null && Model.UserMatches.Count > 0)
+        {
+            <input type="hidden" name="dn" value="@report.GroupDn" data-ga-for="query" />
+        }
         <label>@Localizer["Source"]
             <select name="source" class="snap-input">
                 <option value="ad" selected="@(!Model.IsEntra)">@Localizer["SourceAd"]</option>
@@ -59,30 +67,62 @@
         <p role="status">@Localizer["NotFound"]</p>
     }
 
-    @if (Model.Matches.Count > 0)
+    @if (Model.Matches.Count > 0 || Model.UserMatches.Count > 0)
     {
-        <form method="get" class="ga-matches">
-            <input type="hidden" name="source" value="@source" />
-            <input type="hidden" name="query" value="@Model.Query" />
-            <input type="hidden" name="user" value="@Model.UserQuery" />
-            <label for="gaMatches"><strong>@Localizer["SelectGroup"]</strong></label>
-            <select id="gaMatches" name="dn" class="snap-input ga-listbox" size="@Math.Min(10, Math.Max(3, Model.Matches.Count))" required
-                    ondblclick="if (this.value) this.form.submit()">
-                @foreach (var (dn, name) in Model.Matches)
-                {
-                    <option value="@dn" title="@dn">@name</option>
-                }
-            </select>
-            <div>
-                <button type="submit" class="snap-btn snap-btn-primary">@Localizer["Analyze"]</button>
-            </div>
-        </form>
-        @if (Model.MatchesTruncated)
+        <div class="ga-pickers">
+        @if (Model.Matches.Count > 0)
         {
-            <p class="snap-hint">@Localizer["MatchesTruncated", ActiveRolesDashboard.Pages.Tools.GroupAnalyzerModel.MaxMatches]</p>
+            <div class="ga-matches">
+                <label for="gaMatches"><strong>@Localizer["SelectGroup"]</strong></label>
+                <select id="gaMatches" name="dn" form="gaSearch" data-ga-for="query" class="snap-input ga-listbox" size="@Math.Min(10, Math.Max(3, Model.Matches.Count))" required>
+                    @foreach (var (dn, name) in Model.Matches)
+                    {
+                        <option value="@dn" title="@dn">@name</option>
+                    }
+                </select>
+                @if (Model.MatchesTruncated)
+                {
+                    <p class="snap-hint">@Localizer["MatchesTruncated", ActiveRolesDashboard.Pages.Tools.GroupAnalyzerModel.MaxMatches]</p>
+                }
+            </div>
         }
+        @if (Model.UserMatches.Count > 0)
+        {
+            <div class="ga-matches">
+                <label for="gaUserMatches"><strong>@Localizer["SelectUser"]</strong></label>
+                <select id="gaUserMatches" name="userDn" form="gaSearch" data-ga-for="user" class="snap-input ga-listbox" size="@Math.Min(10, Math.Max(3, Model.UserMatches.Count))" required>
+                    @foreach (var (dn, name) in Model.UserMatches)
+                    {
+                        <option value="@dn" title="@dn">@name</option>
+                    }
+                </select>
+            </div>
+        }
+        </div>
+        <p class="snap-hint">@Localizer["SelectThenAnalyze"]</p>
     }
     </section>
+    <script>
+        (function () {
+            const form = document.getElementById('gaSearch');
+            // Editing a search box invalidates the choice made from its pick list.
+            form.querySelectorAll('input[name=query], input[name=user]').forEach(function (input) {
+                input.addEventListener('input', function () {
+                    document.querySelectorAll('[data-ga-for="' + input.name + '"]').forEach(function (el) {
+                        el.disabled = true;
+                        const box = el.closest('.ga-matches');
+                        if (box) box.hidden = true;
+                    });
+                });
+            });
+            // Double-clicking a choice analyzes straight away once every pick list has a selection.
+            document.querySelectorAll('select.ga-listbox').forEach(function (list) {
+                list.addEventListener('dblclick', function () {
+                    if (list.value) form.requestSubmit();
+                });
+            });
+        })();
+    </script>
 
     @if (report != null)
     {

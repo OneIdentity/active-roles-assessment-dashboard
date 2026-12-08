@@ -53,4 +53,13 @@
   <data name="Name" xml:space="preserve"><value>Name</value></data>
   <data name="Add" xml:space="preserve"><value>Hinzufügen</value></data>
   <data name="ScheduleHint" xml:space="preserve"><value>Erstellen Sie eine geplante Aufgabe vom Typ &quot;Zertifikatsprüfung&quot;, um diese Endpunkte automatisch zu prüfen.</value></data>
+  <data name="EndpointActions" xml:space="preserve"><value>Endpunktaktionen</value></data>
+  <data name="Edit" xml:space="preserve"><value>Bearbeiten</value></data>
+  <data name="Refresh" xml:space="preserve"><value>Aktualisieren</value></data>
+  <data name="Select" xml:space="preserve"><value>Auswählen</value></data>
+  <data name="ConfirmRemoveSelected" xml:space="preserve"><value>Die ausgewählten überwachten Endpunkte entfernen?</value></data>
+  <data name="EditEndpoint" xml:space="preserve"><value>„{0}“ bearbeiten</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Abbrechen</value></data>
+  <data name="Save" xml:space="preserve"><value>Speichern</value></data>
+  <data name="Enabled" xml:space="preserve"><value>Aktiviert</value></data>
 </root>

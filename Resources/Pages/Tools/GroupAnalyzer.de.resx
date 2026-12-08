@@ -105,4 +105,6 @@
   <data name="MultiPathCircular" xml:space="preserve">
     <value>Für Gruppen mit zirkulärer Verschachtelung nicht berechnet.</value>
   </data>
+  <data name="SelectUser" xml:space="preserve"><value>Benutzer auswählen</value></data>
+  <data name="SelectThenAnalyze" xml:space="preserve"><value>Treffen Sie eine Auswahl und klicken Sie dann auf „Analysieren“ (oder doppelklicken Sie auf einen Eintrag).</value></data>
 </root>

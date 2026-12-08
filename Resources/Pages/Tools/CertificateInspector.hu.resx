@@ -53,4 +53,13 @@
   <data name="Name" xml:space="preserve"><value>Név</value></data>
   <data name="Add" xml:space="preserve"><value>Hozzáadás</value></data>
   <data name="ScheduleHint" xml:space="preserve"><value>Hozzon létre egy &quot;Tanúsítvány-ellenőrzés&quot; ütemezett feladatot a végpontok automatikus ellenőrzéséhez.</value></data>
+  <data name="EndpointActions" xml:space="preserve"><value>Végpontműveletek</value></data>
+  <data name="Edit" xml:space="preserve"><value>Szerkesztés</value></data>
+  <data name="Refresh" xml:space="preserve"><value>Frissítés</value></data>
+  <data name="Select" xml:space="preserve"><value>Kijelölés</value></data>
+  <data name="ConfirmRemoveSelected" xml:space="preserve"><value>Eltávolítja a kijelölt figyelt végpontokat?</value></data>
+  <data name="EditEndpoint" xml:space="preserve"><value>„{0}” szerkesztése</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Mégse</value></data>
+  <data name="Save" xml:space="preserve"><value>Mentés</value></data>
+  <data name="Enabled" xml:space="preserve"><value>Engedélyezve</value></data>
 </root>

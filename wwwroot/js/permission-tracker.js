@@ -23,6 +23,26 @@
     var filterForm = document.querySelector('form.pt-filters');
     if (filterForm) {
         filterForm.addEventListener('submit', busy);
+        var apply = function () {
+            if (filterForm.requestSubmit) filterForm.requestSubmit(); else { busy(); filterForm.submit(); }
+        };
+        // Toggle buttons write their state into the matching hidden input and apply immediately.
+        filterForm.querySelectorAll('button[data-flag]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var on = btn.getAttribute('aria-pressed') !== 'true';
+                btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+                var input = filterForm.querySelector('input[type=hidden][name="' + btn.getAttribute('data-flag') + '"]');
+                if (input) input.value = on ? 'true' : 'false';
+                apply();
+            });
+        });
+        filterForm.querySelectorAll('button[data-view]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                if (btn.getAttribute('aria-pressed') === 'true') return;
+                filterForm.querySelector('input[name=view]').value = btn.getAttribute('data-view');
+                apply();
+            });
+        });
         // Apply immediately when the view or a flag changes.
         filterForm.querySelectorAll('select, input[type=checkbox]').forEach(function (el) {
             el.addEventListener('change', function () {

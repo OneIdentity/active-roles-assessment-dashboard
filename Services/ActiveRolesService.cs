@@ -2740,6 +2740,28 @@ public class ActiveRolesService
     }
 
     /// <summary>
+    /// Returns every user matching <paramref name="input"/> (ANR), with display name and direct
+    /// group DNs, so callers can offer a choice when a partial name is ambiguous.
+    /// </summary>
+    public async Task<List<(string Dn, string Name, List<string> MemberOf)>> FindUserCandidatesAsync(string token, string input, int max)
+    {
+        var config = _configMonitor.CurrentValue;
+        const string attrs = "objectGUID,objectClass,sAMAccountName,name,distinguishedName,memberOf";
+        var name = input.Trim();
+        var slash = name.IndexOf('\\');
+        if (slash >= 0) name = name[(slash + 1)..];
+        var hits = await SearchObjectsAsync(token, config.DefaultActiveDirectoryDN,
+            $"(&(objectClass=user)(objectCategory=person)(anr={EscapeLdapFilterValue(name)}))", "sub", attrs);
+        return hits
+            .Select(u => (Dn: GetAttr(u, "distinguishedName"), Name: GetAttr(u, "name"), MemberOf: GetMultiValuedAttr(u, "memberOf").Select(NormalizeAdDn).ToList()))
+            .Where(u => !string.IsNullOrEmpty(u.Dn))
+            .Select(u => (NormalizeAdDn(u.Dn!), string.IsNullOrEmpty(u.Name) ? u.Dn! : u.Name!, u.MemberOf))
+            .OrderBy(u => u.Item2, StringComparer.OrdinalIgnoreCase)
+            .Take(max)
+            .ToList();
+    }
+
+    /// <summary>
     /// Returns true when the (already-resolved, normalized) <paramref name="userDn"/> is a member -
     /// direct or indirect - of the group resolved by <paramref name="filter"/> under
     /// <paramref name="baseDn"/>.
