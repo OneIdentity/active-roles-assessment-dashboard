@@ -151,7 +151,7 @@ function CategoryCharts({ category }: { category: ViewCategory }) {
 }
 
 /** TRIAL: categories rendered as Certificates-style KPI tiles instead of rows. */
-const TILE_CATEGORIES = new Set(['ADGroupsCategory']);
+const TILE_CATEGORIES = new Set(['ADGroupsCategory', 'NHIs']);
 
 /** Pass/warn/fail from the KPI's warn/fail thresholds; no (or non-applicable) thresholds stay neutral. */
 const thresholdStatus = (kpi: ViewKpi): { cls: string; caption: string } => {
