@@ -87,6 +87,7 @@
     <None Include=".github\copilot-instructions.md" />
     <None Include="ClientApp\src\ux\images\figma-privacy.svg" />
     <None Include="ClientApp\src\ux\images\figma-signout.svg" />
+    <None Include="obj\ci-strings.ps1" />
     <None Include="tests\ActiveRolesDashboard.Tests\ActiveRolesDashboard.Tests.csproj" />
     <None Include="tools\ActiveRolesAssessmentTool\ActiveRolesAssessmentTool.csproj" />
     <None Include="tools\gen-scheduledtasks-resx.ps1" />
@@ -103,6 +104,12 @@
          through the App_Data override layer, not by changing the published files. -->
     <Content Remove="Definitions\**" />
     <EmbeddedResource Include="Definitions\*.definitions.json" LogicalName="ActiveRolesDashboard.Definitions.%(Filename)%(Extension)" />
+    <Content Include="obj\ci-monitored.txt" />
+    <Content Include="obj\ci-strings.json" />
+    <Content Include="obj\snap-card.txt" />
+    <Content Include="obj\snap-js.txt" />
+    <Content Include="obj\snap-js2.txt" />
+    <Content Include="obj\snap-table.txt" />
     <None Include="Definitions\definitions.schema.json" />
   </ItemGroup>
 

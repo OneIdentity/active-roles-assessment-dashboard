@@ -150,8 +150,52 @@ function CategoryCharts({ category }: { category: ViewCategory }) {
   );
 }
 
+/** TRIAL: categories rendered as Certificates-style KPI tiles instead of rows. */
+const TILE_CATEGORIES = new Set(['ADGroupsCategory']);
+
+/** Pass/warn/fail from the KPI's warn/fail thresholds; no (or non-applicable) thresholds stay neutral. */
+const thresholdStatus = (kpi: ViewKpi): { cls: string; caption: string } => {
+  const warn = kpi.warnThreshold, fail = kpi.failThreshold;
+  if (kpi.error != null || warn == null || fail == null) return { cls: '', caption: t.thresholdNotSet };
+  if (kpi.count >= fail) return { cls: 'is-fail', caption: t.failExceeded.replace('{0}', formatNumber(fail)) };
+  if (kpi.count >= warn) return { cls: 'is-warn', caption: t.warnExceeded.replace('{0}', formatNumber(warn)) };
+  return { cls: 'is-pass', caption: t.warnNotReached.replace('{0}', formatNumber(warn)) };
+};
+
+function KpiTiles({ category, onKpi }: { category: ViewCategory; onKpi: (kpi: ViewKpi) => void }) {
+  return (
+    <div className="kpi-tiles">
+      {category.kpis.map((kpi) => {
+        const status = thresholdStatus(kpi);
+        return (
+        <button type="button" key={kpi.key} data-section={kpi.sectionId} data-kpi-key={kpi.key} onClick={() => onKpi(kpi)}
+          title={[status.caption, kpiTitle(kpi)].filter(Boolean).join('\n')} aria-label={`${kpi.label}: ${kpiValue(kpi)}. ${status.caption}${exclusionSuffix(kpi)}`}
+          className={`kpi-tile ${kpi.isRisk ? 'is-risk' : ''} ${kpi.isRisk && hasRisk(kpi) ? 'has-risk' : ''} ${kpi.isRisk ? severityClass(kpi) : ''} ${status.cls}`}>
+          <span className="kpi-tile-label"><span className="kpi-tile-icon" title={kpi.isRisk ? t.kpiRiskIcon : t.kpiNoRiskIcon} aria-hidden="true" /><span>{kpi.label}</span></span>
+          <span className="kpi-tile-value">{kpiValue(kpi)}<ExclusionMark kpi={kpi} /></span>
+        </button>
+        );
+      })}
+    </div>
+  );
+}
+
 /** One collapsible accordion per category; any category charts sit directly under the header. */
 function CategoryAccordion({ category, onKpi }: { category: ViewCategory; onKpi: (kpi: ViewKpi) => void }) {
+  if (TILE_CATEGORIES.has(category.key)) {
+    return (
+      <details className="iris-accordion ad-category-accordion">
+        <summary className="iris-accordion-header">
+          <span className="iris-accordion-caret" aria-hidden="true" />
+          <span>{category.title}</span>
+        </summary>
+        <div className="iris-accordion-content ad-category-content">
+          <CategoryCharts category={category} />
+          <KpiTiles category={category} onKpi={onKpi} />
+        </div>
+      </details>
+    );
+  }
   return (
     <details className="iris-accordion ad-category-accordion">
       <summary className="iris-accordion-header">

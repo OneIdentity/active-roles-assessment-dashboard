@@ -180,7 +180,11 @@ public class DashboardController : ControllerBase
         public bool IsRisk { get; set; }
         /// <summary>Threshold severity (none/low/medium/high), or null when the KPI has no thresholds.</summary>
         public string? Severity { get; set; }
-        /// <summary>Exclusions are configured for this KPI but could not be applied to its count.</summary>
+        /// <summary>Count at or above which the KPI warns, or null when the KPI has no thresholds.</summary>
+        public int? WarnThreshold { get; set; }
+        /// <summary>Count at or above which the KPI fails, or null when the KPI has no thresholds.</summary>
+        public int? FailThreshold { get; set; }
+        /// <summary>Exclusions are configured
         public bool ExclusionsNotApplied { get; set; }
     }
 
@@ -798,6 +802,7 @@ public class DashboardController : ControllerBase
     private ViewKpi ToViewKpi(KpiInfo kpi, DashboardSummary summary)
     {
         var result = _exclusions.Evaluate(summary, kpi.Key);
+        var thresholds = result.Error == null ? ResolveThresholds(kpi.Key, summary) : null;
         return new ViewKpi
         {
             Key = kpi.Key,
@@ -808,12 +813,14 @@ public class DashboardController : ControllerBase
             Color = ResolveColor(kpi.CssColor),
             SectionId = kpi.SectionId,
             IsRisk = kpi.IsRiskKpi,
-            Severity = result.Error == null ? ResolveSeverity(kpi.Key, result.Count, summary) : null,
+            Severity = thresholds is { } t ? KpiThresholdService.LevelFor(result.Count, t).ToString().ToLowerInvariant() : null,
+            WarnThreshold = thresholds?.Medium,
+            FailThreshold = thresholds?.High,
             ExclusionsNotApplied = result.NotApplied
         };
     }
 
-    private string? ResolveSeverity(string kpiKey, int count, DashboardSummary summary)
+    private ResolvedKpiThresholds? ResolveThresholds(string kpiKey, DashboardSummary summary)
     {
         ResolvedKpiThresholds? thresholds = null;
         var lookup = _exclusions.LookupFor(summary);
@@ -821,8 +828,7 @@ public class DashboardController : ControllerBase
             thresholds = _thresholds.Resolve(kpiKey, builtIn, lookup);
         else if (_thresholds.GetConfigured(kpiKey) is { } configured)
             thresholds = KpiThresholdService.Resolve(configured, kpiKey, new ResolvedKpiThresholds(1, 1), lookup);
-        if (thresholds is null) return null;
-        return KpiThresholdService.LevelFor(count, thresholds.Value).ToString().ToLowerInvariant();
+        return thresholds;
     }
 
     /// <summary>

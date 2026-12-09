@@ -68,6 +68,8 @@ export interface ViewKpi {
   sectionId: string;
   isRisk: boolean;
   severity?: 'none' | 'low' | 'medium' | 'high' | null;
+  warnThreshold?: number | null;
+  failThreshold?: number | null;
   exclusionsNotApplied?: boolean;
 }
 

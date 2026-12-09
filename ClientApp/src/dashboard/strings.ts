@@ -1,6 +1,7 @@
 // UI strings for the React dashboard. English is the default; additional cultures
 // (de, es, fr, hu, it) are added alongside and selected from <html lang>.
 const en = {
+  kpiRiskIcon: 'This KPI is considered potentially risky', kpiNoRiskIcon: 'This KPI is not considered risky',
   roles: { ActiveRolesAdmin: 'Active Roles Admin', DashboardAdministrator: 'Dashboard Admin', Auditor: 'Auditor', PowerUser: 'Power User', User: 'User' } as Record<string, string>,
   activeRoles: 'Active Roles',
   dashboard: 'Dashboard',
@@ -49,7 +50,7 @@ const en = {
     none: 'No endpoints are monitored.', manage: 'Manage in Certificate Inspector',
     statuses: { Ok: 'Valid', Expiring: 'Expiring', Expired: 'Expired', NotYetValid: 'Not yet valid', Error: 'Unreachable', NotChecked: 'Not checked' } as Record<string, string>,
   },
-  noActionRequired: 'No action required', severityNone: 'None', severityLow: 'Low', severityMedium: 'Medium', severityHigh: 'High', excluded: 'Excluded', excludedHint: 'Matches a configured exclusion and is not counted', exclusionsNotApplied: 'Exclusions are configured but cannot be applied to this count', exclusionsNotAppliedDetail: 'Exclusions are configured for this KPI, but its count cannot be adjusted because the detail list is incomplete or has no name/DN column. Matching objects are still counted.',
+  noActionRequired: 'No action required', thresholdNotSet: 'No threshold set', warnNotReached: 'Warn threshold {0} not reached', warnExceeded: 'Warn threshold {0} exceeded', failExceeded: 'Fail threshold {0} exceeded', severityNone: 'None', severityLow: 'Low', severityMedium: 'Medium', severityHigh: 'High', excluded: 'Excluded', excludedHint: 'Matches a configured exclusion and is not counted', exclusionsNotApplied: 'Exclusions are configured but cannot be applied to this count', exclusionsNotAppliedDetail: 'Exclusions are configured for this KPI, but its count cannot be adjusted because the detail list is incomplete or has no name/DN column. Matching objects are still counted.',
   viewDetails: 'View details',
   footer: 'Active Roles Dashboard',
   close: 'Close',
@@ -153,6 +154,7 @@ const merge = (o: Overrides): Strings => ({
 } as Strings);
 
 const de = merge({
+  thresholdNotSet: 'Kein Schwellenwert festgelegt', warnNotReached: 'Warnschwellenwert {0} nicht erreicht', warnExceeded: 'Warnschwellenwert {0} überschritten', failExceeded: 'Fehlerschwellenwert {0} überschritten', kpiRiskIcon: 'Dieser KPI gilt als potenziell riskant', kpiNoRiskIcon: 'Dieser KPI gilt nicht als riskant',
   cert: {
     title: 'Zertifikate',
     monitored: 'Überwachte Endpunkte', valid: 'Gültig', expiring: 'Läuft ab', expired: 'Abgelaufen',
@@ -200,6 +202,7 @@ const de = merge({
 });
 
 const es = merge({
+  thresholdNotSet: 'No hay ningún umbral establecido', warnNotReached: 'Umbral de advertencia {0} no alcanzado', warnExceeded: 'Umbral de advertencia {0} superado', failExceeded: 'Umbral de error {0} superado', kpiRiskIcon: 'Este KPI se considera potencialmente arriesgado', kpiNoRiskIcon: 'Este KPI no se considera arriesgado',
   cert: {
     title: 'Certificados',
     monitored: 'Puntos de conexión supervisados', valid: 'Válidos', expiring: 'Próximos a expirar', expired: 'Expirados',
@@ -246,6 +249,7 @@ const es = merge({
 });
 
 const fr = merge({
+  thresholdNotSet: 'Aucun seuil défini', warnNotReached: 'Seuil d’avertissement {0} non atteint', warnExceeded: 'Seuil d’avertissement {0} dépassé', failExceeded: 'Seuil d’échec {0} dépassé', kpiRiskIcon: 'Ce KPI est considéré comme potentiellement risqué', kpiNoRiskIcon: 'Ce KPI n’est pas considéré comme risqué',
   cert: {
     title: 'Certificats',
     monitored: 'Points de terminaison surveillés', valid: 'Valides', expiring: 'Expirent bientôt', expired: 'Expirés',
@@ -291,6 +295,7 @@ const fr = merge({
 });
 
 const hu = merge({
+  thresholdNotSet: 'Nincs beállított küszöbérték', warnNotReached: 'A(z) {0} figyelmeztetési küszöbérték nincs elérve', warnExceeded: 'A(z) {0} figyelmeztetési küszöbérték túllépve', failExceeded: 'A(z) {0} hibaküszöbérték túllépve', kpiRiskIcon: 'Ez a KPI potenciálisan kockázatosnak minősül', kpiNoRiskIcon: 'Ez a KPI nem minősül kockázatosnak',
   cert: {
     title: 'Tanúsítványok',
     monitored: 'Figyelt végpontok', valid: 'Érvényes', expiring: 'Hamarosan lejár', expired: 'Lejárt',
@@ -335,6 +340,7 @@ const hu = merge({
 });
 
 const it = merge({
+  thresholdNotSet: 'Nessuna soglia impostata', warnNotReached: 'Soglia di avviso {0} non raggiunta', warnExceeded: 'Soglia di avviso {0} superata', failExceeded: 'Soglia di errore {0} superata', kpiRiskIcon: 'Questo KPI è considerato potenzialmente rischioso', kpiNoRiskIcon: 'Questo KPI non è considerato rischioso',
   cert: {
     title: 'Certificati',
     monitored: 'Endpoint monitorati', valid: 'Validi', expiring: 'In scadenza', expired: 'Scaduti',
