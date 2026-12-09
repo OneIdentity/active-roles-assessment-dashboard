@@ -67,4 +67,7 @@
   <data name="PageInfo" xml:space="preserve">
     <value>Capturez et comparez des instantanés de votre environnement</value>
   </data>
+  <data name="SelectAll" xml:space="preserve"><value>Tout sélectionner</value></data>
+  <data name="Swap" xml:space="preserve"><value>Inverser</value></data>
+  <data name="Close" xml:space="preserve"><value>Fermer</value></data>
 </root>

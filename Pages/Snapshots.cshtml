@@ -50,122 +50,129 @@
         <div class="membership-warning" role="status">@Model.EntraMembershipPendingWarning</div>
     }
 
-    <div class="snap-panels">
-        <section class="snap-card">
-            <h2>@Localizer["TakeSnapshot"]</h2>
-            <p class="snap-hint">@Localizer["TakeSnapshotHint"]</p>
-            <form method="post" asp-page-handler="Capture" class="snap-capture-form" id="snapCaptureForm">
-                <input type="text" name="label" maxlength="80" placeholder="@Localizer["OptionalLabelPlaceholder"]" class="snap-input" @(Model.CanRunAndSaveSnapshots ? null : "disabled") />
-                <button type="submit" class="snap-btn snap-btn-primary" disabled="@(!Model.CanRunAndSaveSnapshots)">@Localizer["CaptureSnapshot"]</button>
-            </form>
-        </section>
+	<section class="snap-card">
+		<div class="snap-card-head">
+			<h2>@Localizer["PageTitle"]</h2>
+			<div class="iris-segmented" role="group" aria-label="@Localizer["PageTitle"]" id="snapActions">
+				<button type="button" id="snapAddBtn" title="@Localizer["TakeSnapshot"]" aria-label="@Localizer["TakeSnapshot"]" disabled="@(!Model.CanRunAndSaveSnapshots)">
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+				</button>
+				<button type="button" id="snapViewBtn" title="@Localizer["Tip_ViewSnapshot"]" aria-label="@Localizer["Tip_ViewSnapshot"]" disabled>
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+				</button>
+				<button type="button" id="snapCompareOpenBtn" data-allowed="@(Model.CanCompareSnapshots ? "true" : "false")" title="@Localizer["Compare"]" aria-label="@Localizer["Compare"]" disabled>
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+				</button>
+				<button type="submit" form="snapDeleteForm" id="snapDeleteBtn" data-allowed="@(Model.CanDeleteSnapshots ? "true" : "false")" title="@Localizer["Tip_DeleteSnapshot"]" aria-label="@Localizer["Tip_DeleteSnapshot"]" disabled>
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+				</button>
+			</div>
+		</div>
+		@if (Model.Snapshots.Count == 0)
+		{
+			<p class="snap-hint">@Localizer["NoSnapshotsYet"]</p>
+		}
+		else
+		{
+			<form method="post" asp-page-handler="Delete" class="snap-delete-form" id="snapDeleteForm" data-confirm="@Localizer["ConfirmDelete"]">
+			<table class="snap-table">
+				<thead>
+					<tr>
+						<th class="snap-check"><input type="checkbox" id="snapSelectAll" aria-label="@Localizer["SelectAll"]" /></th>
+						<th>@Localizer["Col_Label"]</th>
+						<th>@Localizer["Col_CapturedUtc"]</th>
+						<th>@Localizer["Col_By"]</th>
+						<th class="snap-num">@Localizer["Col_Kpis"]</th>
+					</tr>
+				</thead>
+				<tbody>
+					@foreach (var h in Model.Snapshots)
+					{
+						var rowLabel = string.IsNullOrWhiteSpace(h.Label) ? Localizer["Unlabelled"].Value : h.Label;
+						<tr class="@(h.Id == Model.ViewedSnapshot?.Header.Id ? "snap-row-viewed" : null)">
+							<td class="snap-check"><input type="checkbox" name="ids" value="@h.Id" data-created="@h.CreatedUtc.ToString("o")" class="snap-row-check" aria-label="@rowLabel" /></td>
+							<td>@rowLabel</td>
+							<td>@h.CreatedUtc.ToString("yyyy-MM-dd HH:mm")</td>
+							<td>@(h.CreatedBy ?? "—")</td>
+							<td class="snap-num">@h.KpiCount</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+			</form>
+		}
+	</section>
 
-        <section class="snap-card">
-            <h2>@Localizer["Compare"]</h2>
-            @if (Model.Snapshots.Count == 0)
-            {
-                <p class="snap-hint">@Localizer["NoSnapshotsForComparison"]</p>
-            }
-            else
-            {
-                <form method="get" class="snap-compare-form" id="snapCompareForm">
-                    <label>
-                        <span>@Localizer["Baseline"]</span>
-                        <select name="FromId" class="snap-input" id="snapFromId"@(Model.CanCompareSnapshots ? "" : " disabled")>
-                            @foreach (var h in Model.Snapshots)
-                            {
-                                <option value="@h.Id" selected="@(h.Id == Model.FromId)">@SnapshotsModel_Label(h)</option>
-                            }
-                        </select>
-                    </label>
-                    <label>
-                        <span>@Localizer["CompareTo"]</span>
-                        <select name="ToId" class="snap-input" id="snapToId"@(Model.CanCompareSnapshots ? "" : " disabled")>
-                            <option value="current" selected="@(string.Equals(Model.ToId, "current", StringComparison.OrdinalIgnoreCase))">@Localizer["CurrentLive"]</option>
-                            @foreach (var h in Model.Snapshots)
-                            {
-                                <option value="@h.Id" selected="@(h.Id == Model.ToId)">@SnapshotsModel_Label(h)</option>
-                            }
-                        </select>
-                    </label>
-                    <button type="submit"@(Model.CanCompareSnapshots ? "" : " disabled") class="snap-btn snap-btn-primary" id="snapCompareBtn">@Localizer["Compare"]</button>
-                </form>
-            }
-        </section>
-    </div>
+	<div class="iris-sidesheet-backdrop" id="snapAddBackdrop" data-sheet-close hidden></div>
+	<aside class="iris-sidesheet" id="snapAddSheet" role="dialog" aria-modal="true" aria-labelledby="snapAddTitle" hidden>
+		<form method="post" asp-page-handler="Capture" id="snapCaptureForm">
+			<div class="iris-sidesheet-header">
+				<h2 id="snapAddTitle">@Localizer["TakeSnapshot"]</h2>
+				<button type="button" class="iris-sidesheet-close" data-sheet-close aria-label="@Localizer["Cancel"]">&times;</button>
+			</div>
+			<div class="iris-sidesheet-body">
+				<p class="snap-hint">@Localizer["TakeSnapshotHint"]</p>
+				<label class="snap-field">
+					<span>@Localizer["Col_Label"]</span>
+					<input type="text" name="label" maxlength="80" placeholder="@Localizer["OptionalLabelPlaceholder"]" class="snap-input" />
+				</label>
+			</div>
+			<div class="iris-sidesheet-footer">
+				<button type="button" class="snap-btn" data-sheet-close>@Localizer["Cancel"]</button>
+				<button type="submit" class="snap-btn snap-btn-primary">@Localizer["CaptureSnapshot"]</button>
+			</div>
+		</form>
+	</aside>
 
-    <section class="snap-card">
-        <h2>@Localizer["SavedSnapshots"]</h2>
-        @if (Model.Snapshots.Count == 0)
-        {
-            <p class="snap-hint">@Localizer["NoSnapshotsYet"]</p>
-        }
-        else
-        {
-            <table class="snap-table">
-                <thead>
-                    <tr>
-                        <th>@Localizer["Col_Label"]</th>
-                        <th>@Localizer["Col_CapturedUtc"]</th>
-                        <th>@Localizer["Col_By"]</th>
-                        <th class="snap-num">@Localizer["Col_Kpis"]</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var h in Model.Snapshots)
-                    {
-                        <tr>
-                            <td>@(string.IsNullOrWhiteSpace(h.Label) ? Localizer["Unlabelled"].Value : h.Label)</td>
-                            <td>@h.CreatedUtc.ToString("yyyy-MM-dd HH:mm")</td>
-                            <td>@(h.CreatedBy ?? "—")</td>
-                            <td class="snap-num">@h.KpiCount</td>
-                            <td class="snap-row-actions">
-                                <a href="@(pathBase)/Snapshots?ViewId=@h.Id" class="snap-icon-btn@(h.Id == Model.ViewedSnapshot?.Header.Id ? " snap-icon-active" : "")" title="@Localizer["Tip_ViewSnapshot"]" aria-label="@Localizer["Tip_ViewSnapshot"]">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                                </a>
-                                @if (Model.CanCompareSnapshots)
-                                {
-                                    <a href="@(pathBase)/Snapshots?FromId=@h.Id&ToId=current" class="snap-icon-btn snap-compare-link" title="@Localizer["Tip_CompareToCurrent"]" aria-label="@Localizer["Tip_CompareToCurrent"]">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-                                    </a>
-                                }
-                                else
-                                {
-                                    <span class="snap-icon-btn snap-icon-disabled" title="@Localizer["Tip_CompareToCurrent"]" aria-label="@Localizer["Tip_CompareToCurrent"]" aria-disabled="true">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-                                    </span>
-                                }
-                                <form method="post" asp-page-handler="Delete" class="snap-inline-form snap-delete-form" data-confirm="@Localizer["ConfirmDelete"]">
-                                    <input type="hidden" name="id" value="@h.Id" />
-                                    <button type="submit" class="snap-icon-btn snap-icon-danger" title="@Localizer["Tip_DeleteSnapshot"]" aria-label="@Localizer["Tip_DeleteSnapshot"]" disabled="@(!Model.CanDeleteSnapshots)">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
-                                    </button>
-                                </form>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        }
-    </section>
+	@if (Model.Snapshots.Count > 0)
+	{
+		<div class="iris-sidesheet-backdrop" id="snapCompareBackdrop" data-sheet-close hidden></div>
+		<aside class="iris-sidesheet" id="snapCompareSheet" role="dialog" aria-modal="true" aria-labelledby="snapCompareTitle" hidden>
+			<form method="get" id="snapCompareForm">
+				<div class="iris-sidesheet-header">
+					<h2 id="snapCompareTitle">@Localizer["Compare"]</h2>
+					<button type="button" class="iris-sidesheet-close" data-sheet-close aria-label="@Localizer["Cancel"]">&times;</button>
+				</div>
+				<div class="iris-sidesheet-body">
+					<label class="snap-field">
+						<span>@Localizer["Baseline"]</span>
+						<select name="FromId" class="snap-input" id="snapFromId">
+							@foreach (var h in Model.Snapshots)
+							{
+								<option value="@h.Id">@SnapshotsModel_Label(h)</option>
+							}
+						</select>
+					</label>
+					<label class="snap-field">
+						<span>@Localizer["CompareTo"]</span>
+						<select name="ToId" class="snap-input" id="snapToId">
+							<option value="current">@Localizer["CurrentLive"]</option>
+							@foreach (var h in Model.Snapshots)
+							{
+								<option value="@h.Id">@SnapshotsModel_Label(h)</option>
+							}
+						</select>
+					</label>
+				</div>
+				<div class="iris-sidesheet-footer">
+					<button type="button" class="snap-btn" data-sheet-close>@Localizer["Cancel"]</button>
+					<button type="submit" class="snap-btn snap-btn-primary" id="snapCompareBtn">@Localizer["Compare"]</button>
+				</div>
+			</form>
+		</aside>
+	}
 
     @if (Model.ViewedSnapshot != null)
     {
         var vs = Model.ViewedSnapshot;
         <section class="snap-card snap-view-card">
+            <a class="iris-sidesheet-close snap-card-close" href="@(pathBase)/Snapshots" title="@Localizer["Close"]" aria-label="@Localizer["Close"]">&times;</a>
             <h2>
                 @Localizer["SnapshotView"]
                 <span class="snap-pill snap-pill-snapshot">@Localizer["SnapshotBadge"]</span>
                 <span class="snap-cmp-caption">@SnapshotsModel_Label(vs.Header)</span>
             </h2>
             <p class="snap-hint">@Localizer["SnapshotViewHint", vs.Header.CreatedBy ?? "—", vs.Header.KpiCount]</p>
-            @if (Model.CanCompareSnapshots)
-            {
-                <div class="snap-summary">
-                    <a class="snap-btn snap-compare-link" href="@(pathBase)/Snapshots?FromId=@vs.Header.Id&ToId=current">@Localizer["CompareWithLive"]</a>
-                </div>
-            }
             @foreach (var dashboard in vs.Dashboards)
             {
                 <h3 class="snap-cmp-dashboard">@dashboard.DisplayName</h3>
@@ -205,6 +212,7 @@
     {
         var cmp = Model.Comparison;
         <section class="snap-card">
+            <a class="iris-sidesheet-close snap-card-close" href="@(pathBase)/Snapshots" title="@Localizer["Close"]" aria-label="@Localizer["Close"]">&times;</a>
             <h2>
                 @Localizer["Comparison"]
                 <span class="snap-cmp-caption">
@@ -317,6 +325,62 @@
         allKpis: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["AllKpisFormat"].Value)),
         kpisSelected: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["KpisSelectedFormat"].Value))
     };
+	(function () {
+		var checks = Array.prototype.slice.call(document.querySelectorAll('.snap-row-check'));
+		var all = document.getElementById('snapSelectAll');
+		var addBtn = document.getElementById('snapAddBtn');
+		var viewBtn = document.getElementById('snapViewBtn');
+		var cmpBtn = document.getElementById('snapCompareOpenBtn');
+		var delBtn = document.getElementById('snapDeleteBtn');
+		var canAdd = @(Model.CanRunAndSaveSnapshots ? "true" : "false");
+		var base = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(pathBase + "/Snapshots"));
+		var openSheet = null, opener = null;
+		function selected() { return checks.filter(function (c) { return c.checked; }); }
+		function sync() {
+			var n = selected().length;
+			addBtn.disabled = !canAdd || openSheet === 'snapAdd';
+			viewBtn.disabled = n !== 1;
+			cmpBtn.disabled = (n !== 1 && n !== 2) || cmpBtn.dataset.allowed !== 'true';
+			delBtn.disabled = n < 1 || delBtn.dataset.allowed !== 'true';
+			if (all) { all.checked = n > 0 && n === checks.length; all.indeterminate = n > 0 && n < checks.length; }
+		}
+		function show(name) {
+			opener = document.activeElement;
+			openSheet = name;
+			document.getElementById(name + 'Backdrop').hidden = false;
+			var sheet = document.getElementById(name + 'Sheet');
+			sheet.hidden = false;
+			var first = sheet.querySelector('input, select');
+			if (first) first.focus();
+			sync();
+		}
+		function hide() {
+			if (!openSheet) return;
+			document.getElementById(openSheet + 'Backdrop').hidden = true;
+			document.getElementById(openSheet + 'Sheet').hidden = true;
+			openSheet = null;
+			sync();
+			if (opener) opener.focus();
+		}
+		document.querySelectorAll('[data-sheet-close]').forEach(function (el) { el.addEventListener('click', hide); });
+		document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && openSheet) hide(); });
+		checks.forEach(function (c) { c.addEventListener('change', sync); });
+		if (all) all.addEventListener('change', function () { checks.forEach(function (c) { c.checked = all.checked; }); sync(); });
+		addBtn.addEventListener('click', function () { show('snapAdd'); });
+		viewBtn.addEventListener('click', function () {
+			var s = selected(); if (s.length === 1) location.href = base + '?ViewId=' + encodeURIComponent(s[0].value);
+		});
+		cmpBtn.addEventListener('click', function () {
+			var s = selected().sort(function (a, b) { return a.dataset.created < b.dataset.created ? -1 : 1; });
+			if (s.length < 1 || s.length > 2) return;
+			document.getElementById('snapFromId').value = s[0].value;
+			var to = document.getElementById('snapToId');
+			to.value = s.length === 2 ? s[1].value : 'current';
+			to.dispatchEvent(new Event('change'));
+			show('snapCompare');
+		});
+		sync();
+	})();
     (function () {
         var dialog = document.getElementById('snapDeleteDialog');
         var okBtn = document.getElementById('snapDeleteOk');
@@ -385,14 +449,7 @@
             });
         }
 
-        // The per-row "Compare to current" links also run a comparison.
-        Array.prototype.forEach.call(document.querySelectorAll('.snap-compare-link'), function (link) {
-            link.addEventListener('click', function () {
-                showOverlay(snapI18n.comparing);
-            });
-        });
-
-        // Snapshot trend chart with cascading dashboard/category/KPI filters.
+        // Snapshot trend chart
         var trendDataEl = document.getElementById('snapshotTrendData');
         var trendCanvas = document.getElementById('snapshotTrendChart');
         if (trendDataEl && trendCanvas && typeof Chart !== 'undefined') {

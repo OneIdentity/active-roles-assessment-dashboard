@@ -87,7 +87,7 @@ public class SnapshotsModel : DashboardPageModel
         return RedirectToPage();
     }
 
-    public async Task<IActionResult> OnPostDeleteAsync(string id)
+    public async Task<IActionResult> OnPostDeleteAsync(string[] ids)
     {
         var redirect = await InitializePageAsync();
         if (redirect != null) return redirect;
@@ -96,7 +96,13 @@ public class SnapshotsModel : DashboardPageModel
         if (!CanDeleteSnapshots)
             return Redirect($"{Request.PathBase}/app/");
 
-        StatusMessage = _snapshots.Delete(id) ? "Snapshot deleted." : "Snapshot not found.";
+        var deleted = (ids ?? Array.Empty<string>()).Count(id => _snapshots.Delete(id));
+        StatusMessage = deleted switch
+        {
+            0 => "Snapshot not found.",
+            1 => "Snapshot deleted.",
+            _ => $"{deleted} snapshots deleted."
+        };
         return RedirectToPage();
     }
 

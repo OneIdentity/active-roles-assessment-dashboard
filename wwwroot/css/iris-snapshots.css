@@ -45,8 +45,18 @@
 .snap-table th { font-size: var(--oi-font-size-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; color: var(--oi-content-color-secondary); border-bottom-color: var(--oi-border-color-default); }
 .snap-table tbody tr:hover td { background: var(--oi-background-color-secondary); }
 .snap-num { text-align: right; font-variant-numeric: tabular-nums; }
-.snap-table th.snap-num { text-align: right; }
-.snap-row-actions { display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
+.snap-table th.snap-num, .snap-table td.snap-num { text-align: right; }
+.snap-toolbar { display: flex; justify-content: flex-end; margin: 0 0 8px; }
+.snap-table .snap-check { width: 32px; padding-right: 0; }
+.snap-table .snap-check input { margin: 0; accent-color: var(--oi-content-color-brand); }
+.snap-table tr.snap-row-viewed td { background: var(--oi-background-color-secondary); }
+.iris-segmented { display: inline-flex; padding: 4px; gap: 12px; }
+.iris-segmented button, .iris-segmented a { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 32px; padding: 0; border: 0; border-radius: var(--oi-border-radius-default); background: transparent; color: var(--oi-content-color-secondary); cursor: pointer; text-decoration: none; }
+.iris-segmented svg { width: 18px; height: 18px; pointer-events: none; }
+.iris-segmented button:hover:not(:disabled), .iris-segmented a:hover { background: var(--oi-background-color-primary); box-shadow: var(--oi-shadow-low); }
+.iris-segmented button:not(:disabled):active, .iris-segmented a:active, .iris-segmented a[aria-current="true"] { background: var(--oi-background-color-secondary); color: var(--oi-content-color-primary); }
+.iris-segmented button:disabled, .iris-segmented [aria-disabled="true"] { opacity: .45; cursor: not-allowed; pointer-events: none; }
+.iris-segmented button:focus-visible, .iris-segmented a:focus-visible { outline: 2px solid var(--oi-border-color-focus); outline-offset: 1px; }
 .snap-inline-form { display: inline; }
 .snap-link { color: var(--oi-content-color-brand); text-decoration: none; }
 .snap-link:hover { text-decoration: underline; }
@@ -101,3 +111,20 @@
 .snap-icon-btn.snap-icon-active { background: var(--oi-background-color-secondary); color: var(--oi-content-color-primary); border-color: var(--oi-border-color-focus); }
 .snap-pill-snapshot { margin: 0 8px; vertical-align: middle; background: var(--oi-background-color-secondary); color: var(--oi-content-color-primary); border-style: dashed; }
 .snap-view-card .snap-summary .snap-btn { text-decoration: none; }
+
+.snap-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.snap-card-head h2 { margin: 0; }
+.snap-field { display: flex; flex-direction: column; gap: 4px; font-weight: 500; margin-bottom: 16px; }
+.snap-swap-row { margin: -4px 0 12px; }
+.snap-swap-row .snap-btn { display: inline-flex; align-items: center; gap: 6px; }
+.iris-sidesheet-backdrop { position: fixed; inset: 0; background: var(--oi-background-color-blanket); z-index: 1000; }
+.iris-sidesheet { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 100vw); display: flex; flex-direction: column; background: var(--oi-background-color-primary); box-shadow: var(--oi-shadow-high, 0 8px 24px rgba(0,0,0,.2)); z-index: 1001; }
+.iris-sidesheet[hidden], .iris-sidesheet-backdrop[hidden] { display: none; }
+.iris-sidesheet-header { display: flex; align-items: center; justify-content: space-between; padding: 20px 24px; border-bottom: 1px solid var(--oi-border-color-muted); }
+.iris-sidesheet-header h2 { margin: 0; }
+.iris-sidesheet-close { width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; font-size: 20px; border: 0; background: transparent; cursor: pointer; color: var(--oi-content-color-secondary); border-radius: var(--oi-border-radius-default); }
+.iris-sidesheet-close:hover { background: var(--oi-background-color-secondary); }
+.iris-sidesheet form { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.iris-sidesheet-body { flex: 1; overflow-y: auto; padding: 20px 24px; }
+.iris-sidesheet-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 16px 24px; border-top: 1px solid var(--oi-border-color-muted); }
+.snap-card-close { float: right; margin: -4px -8px 0 8px; }
