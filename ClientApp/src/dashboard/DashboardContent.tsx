@@ -27,7 +27,7 @@ const severityLabel = (kpi: ViewKpi) => {
 };
 const severitySuffix = (kpi: ViewKpi) => (severityLabel(kpi) ? ` (${severityLabel(kpi)})` : '');
 const exclusionSuffix = (kpi: ViewKpi) => (kpi.exclusionsNotApplied ? `. ${t.exclusionsNotApplied}` : '');
-const kpiTitle = (kpi: ViewKpi) => [severityLabel(kpi), kpi.exclusionsNotApplied ? t.exclusionsNotApplied : ''].filter(Boolean).join(' \u2013 ') || undefined;
+const kpiTitle = (kpi: ViewKpi) => [severityLabel(kpi) && t.riskLevel.replace('{0}', severityLabel(kpi)), kpi.exclusionsNotApplied ? t.exclusionsNotApplied : ''].filter(Boolean).join(' \u2013 ') || undefined;
 const ExclusionMark = ({ kpi }: { kpi: ViewKpi }) =>
   kpi.exclusionsNotApplied ? <span className="kpi-exclusion-na" aria-hidden="true">*</span> : null;
 
@@ -117,7 +117,7 @@ function CategoryCharts({ category }: { category: ViewCategory }) {
 }
 
 /** TRIAL: categories rendered as Certificates-style KPI tiles instead of rows. */
-const TILE_CATEGORIES = new Set(['ADGroupsCategory', 'NHIs']);
+const TILE_CATEGORIES = new Set(['ADGroupsCategory', 'NHIs', 'ComputersCategory']);
 
 /** Pass/warn/fail from the KPI's warn/fail thresholds; no (or non-applicable) thresholds stay neutral. */
 const thresholdStatus = (kpi: ViewKpi): { cls: string; caption: string } => {

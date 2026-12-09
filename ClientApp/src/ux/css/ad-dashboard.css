@@ -1075,6 +1075,11 @@
 .ad-category-content .kpi-tile.is-risk.has-risk .kpi-tile-icon { background-color: var(--oi-content-color-error); mask-image: url('../images/figma-risk.svg'); -webkit-mask-image: url('../images/figma-risk.svg'); }
 .ad-category-content .kpi-tile.is-risk.has-risk.severity-low .kpi-tile-icon { background-color: var(--oi-content-color-tertiary); mask-image: url('../images/figma-info-status.svg'); -webkit-mask-image: url('../images/figma-info-status.svg'); }
 .ad-category-content .kpi-tile.is-risk.has-risk.severity-medium .kpi-tile-icon { background-color: var(--oi-content-color-warning); }
+/* When thresholds apply they drive the value colour; keep the risk icon in step with it. */
+.ad-category-content .kpi-tile.kpi-tile.is-risk:not(.is-pass):not(.is-warn):not(.is-fail) .kpi-tile-icon { background-color: var(--oi-content-color-primary); }
+.ad-category-content .kpi-tile.kpi-tile.is-risk.is-pass .kpi-tile-icon { background-color: var(--oi-content-color-success); mask-image: url('../images/figma-info-status.svg'); -webkit-mask-image: url('../images/figma-info-status.svg'); }
+.ad-category-content .kpi-tile.kpi-tile.is-risk.is-warn .kpi-tile-icon { background-color: var(--oi-content-color-warning); mask-image: url('../images/figma-info-status.svg'); -webkit-mask-image: url('../images/figma-info-status.svg'); }
+.ad-category-content .kpi-tile.kpi-tile.is-risk.is-fail .kpi-tile-icon { background-color: var(--oi-content-color-error); mask-image: url('../images/figma-risk.svg'); -webkit-mask-image: url('../images/figma-risk.svg'); }
 .ad-category-content .kpi-tile-value {
   display: block;
   width: 100%;
