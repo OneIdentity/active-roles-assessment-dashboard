@@ -67,4 +67,7 @@
   <data name="PageInfo" xml:space="preserve">
     <value>Acquisisci e confronta snapshot del tuo ambiente in un determinato momento</value>
   </data>
+  <data name="SelectAll" xml:space="preserve"><value>Seleziona tutto</value></data>
+  <data name="Swap" xml:space="preserve"><value>Scambia</value></data>
+  <data name="Close" xml:space="preserve"><value>Chiudi</value></data>
 </root>

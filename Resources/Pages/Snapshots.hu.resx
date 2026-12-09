@@ -67,4 +67,7 @@
   <data name="PageInfo" xml:space="preserve">
     <value>Pillanatképek készítése és összehasonlítása a környezetről</value>
   </data>
+  <data name="SelectAll" xml:space="preserve"><value>Összes kijelölése</value></data>
+  <data name="Swap" xml:space="preserve"><value>Csere</value></data>
+  <data name="Close" xml:space="preserve"><value>Bezárás</value></data>
 </root>

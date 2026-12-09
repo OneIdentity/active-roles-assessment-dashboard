@@ -67,4 +67,7 @@
   <data name="PageInfo" xml:space="preserve">
     <value>Momentaufnahmen Ihrer Umgebung erstellen und vergleichen</value>
   </data>
+  <data name="SelectAll" xml:space="preserve"><value>Alle auswählen</value></data>
+  <data name="Swap" xml:space="preserve"><value>Tauschen</value></data>
+  <data name="Close" xml:space="preserve"><value>Schließen</value></data>
 </root>
