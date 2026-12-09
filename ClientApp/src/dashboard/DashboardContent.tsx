@@ -17,11 +17,6 @@ const SUMMARY_KEYS: Record<string, { icon: string; capacity: string }> = {
 /** Key of the main dashboard view; its single Risk & Governance category is expanded by default. */
 const OVERVIEW = 'Overview';
 
-const RISK_GROUPS = [
-  ['EmptyGroups', 'NoGroupOwner', 'NoManagerServiceAccount', 'NoManagerUser', 'SpnUserAccounts', 'UserAccountLockedOut'],
-  ['CircularGroupNesting', 'ExpiredUsers', 'NeverLoggedIn', 'ReversibleEncryption', 'StaleUsers', 'UnconstrainedComputers'],
-];
-
 const kpiValue = (kpi: ViewKpi) => kpi.error ?? formatNumber(kpi.count);
 /** A KPI needs attention on error, or when its threshold severity is above none (any count when no thresholds apply). */
 const hasRisk = (kpi: ViewKpi) => kpi.error != null || (kpi.severity ? kpi.severity !== 'none' : kpi.count > 0);
