@@ -121,6 +121,7 @@ const en = {
     SpnUserAccounts: 'Service accounts that have a service principal name.',
     UserAccountLockedOut: 'User accounts currently locked out.',
     CircularGroupNesting: 'Circular group nesting detected.',
+    DeepGroupNesting: 'Groups nested beyond the configured depth.',
     ExpiredUsers: 'User accounts past their expiration date.',
     NeverLoggedIn: 'Users with no sign-in activity.',
     ReversibleEncryption: 'Accounts configured for reversible encryption.',

@@ -89,12 +89,6 @@ function SourceDistribution({ category, view }: { category: ViewCategory; view: 
 }
 
 function Governance({ category, onKpi, defaultOpen }: { category: ViewCategory; onKpi: (kpi: ViewKpi) => void; defaultOpen: boolean }) {
-  const byKey = new Map(category.kpis.map((k) => [k.key, k]));
-  const known = new Set(RISK_GROUPS.flat());
-  // KPIs without a fixed UX slot are appended to the shorter column so nothing is dropped.
-  const extra = category.kpis.filter((k) => !known.has(k.key));
-  const groups = RISK_GROUPS.map((g) => g.map((key) => byKey.get(key)).filter((k): k is ViewKpi => !!k));
-  extra.forEach((k) => (groups[0].length <= groups[1].length ? groups[0] : groups[1]).push(k));
   const actionRequired = category.kpis.filter(hasRisk).length;
 
   return (
@@ -108,31 +102,8 @@ function Governance({ category, onKpi, defaultOpen }: { category: ViewCategory; 
           </span>
         </span>
       </summary>
-      <div className="iris-accordion-content ad-governance-content">
-        <div className="ad-governance-surface">
-          <div className="ad-risk-groups">
-            {groups.map((group, i) => (
-              <div className="ad-risk-group" key={i}>
-                {group.map((kpi) => {
-                  const risk = hasRisk(kpi);
-                  return (
-                    <button type="button" key={kpi.key} className={`kpi ad-risk-row ${risk ? 'has-risk' : 'is-clear'} ${severityClass(kpi)}`}
-                      data-section={kpi.sectionId} data-kpi-key={kpi.key} aria-label={`${kpi.label}: ${kpiValue(kpi)}${severitySuffix(kpi)}${exclusionSuffix(kpi)}. ${t.viewDetails}`}
-                      title={kpiTitle(kpi)}
-                      onClick={() => onKpi(kpi)}>
-                      <span className={`ad-risk-icon ${risk ? 'has-risk' : ''} ${severityClass(kpi)}`} aria-hidden="true" />
-                      <span className="ad-risk-copy">
-                        <span className="ad-risk-title">{kpi.label}</span>
-                        <span className="ad-risk-description">{t.risk[kpi.key] ?? ''}</span>
-                      </span>
-                      <span className="ad-risk-value">{kpiValue(kpi)}<ExclusionMark kpi={kpi} /></span>
-                    </button>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
-        </div>
+      <div className="iris-accordion-content ad-governance-content ad-category-content">
+        <KpiTiles category={category} onKpi={onKpi} sortAz describe />
       </div>
     </details>
   );
@@ -162,16 +133,20 @@ const thresholdStatus = (kpi: ViewKpi): { cls: string; caption: string } => {
   return { cls: 'is-pass', caption: t.warnNotReached.replace('{0}', formatNumber(warn)) };
 };
 
-function KpiTiles({ category, onKpi }: { category: ViewCategory; onKpi: (kpi: ViewKpi) => void }) {
+function KpiTiles({ category, onKpi, sortAz = false, describe = false }: { category: ViewCategory; onKpi: (kpi: ViewKpi) => void; sortAz?: boolean; describe?: boolean }) {
+  const kpis = sortAz
+    ? [...category.kpis].sort((a, b) => a.label.localeCompare(b.label, document.documentElement.lang || undefined, { sensitivity: 'base' }))
+    : category.kpis;
   return (
     <div className="kpi-tiles">
-      {category.kpis.map((kpi) => {
+      {kpis.map((kpi) => {
         const status = thresholdStatus(kpi);
+        const description = describe ? t.risk[kpi.key] : undefined;
         return (
         <button type="button" key={kpi.key} data-section={kpi.sectionId} data-kpi-key={kpi.key} onClick={() => onKpi(kpi)}
-          title={[status.caption, kpiTitle(kpi)].filter(Boolean).join('\n')} aria-label={`${kpi.label}: ${kpiValue(kpi)}. ${status.caption}${exclusionSuffix(kpi)}`}
+          title={[description, status.caption, kpiTitle(kpi)].filter(Boolean).join('\n')} aria-label={`${kpi.label}: ${kpiValue(kpi)}. ${status.caption}${exclusionSuffix(kpi)}`}
           className={`kpi-tile ${kpi.isRisk ? 'is-risk' : ''} ${kpi.isRisk && hasRisk(kpi) ? 'has-risk' : ''} ${kpi.isRisk ? severityClass(kpi) : ''} ${status.cls}`}>
-          <span className="kpi-tile-label"><span className="kpi-tile-icon" title={kpi.isRisk ? t.kpiRiskIcon : t.kpiNoRiskIcon} aria-hidden="true" /><span>{kpi.label}</span></span>
+          <span className="kpi-tile-label"><span className="kpi-tile-icon" title={describe ? '' : kpi.isRisk ? t.kpiRiskIcon : t.kpiNoRiskIcon} aria-hidden="true" /><span>{kpi.label}</span></span>
           <span className="kpi-tile-value">{kpiValue(kpi)}<ExclusionMark kpi={kpi} /></span>
         </button>
         );
