@@ -1711,6 +1711,42 @@
         return show;
     })();
 
+    document.querySelectorAll('.section-header').forEach(function (header, index) {
+        var heading = header.querySelector('h2');
+        var iconButton = header.querySelector('.section-toggle');
+        var body = header.nextElementSibling;
+        var control = document.createElement('span');
+        var icon = iconButton.querySelector('svg');
+        body.id = 'settings-section-' + index;
+        control.className = 'section-control';
+        control.setAttribute('role', 'button');
+        control.setAttribute('tabindex', '0');
+        control.setAttribute('aria-controls', body.id);
+        icon.setAttribute('aria-hidden', 'true');
+        control.appendChild(icon);
+        while (heading.firstChild) control.appendChild(heading.firstChild);
+        heading.appendChild(control);
+        iconButton.remove();
+        control.addEventListener('keydown', function (event) {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                toggleSection(header);
+            }
+        });
+        setSectionExpanded(header, !header.classList.contains('collapsed'));
+    });
+
+    var invalidSectionPending = false;
+    document.addEventListener('invalid', function (event) {
+        var body = event.target.closest('.section-body');
+        if (!body || invalidSectionPending) return;
+        invalidSectionPending = true;
+        var panel = body.closest('[data-tab-panel]');
+        if (panel) showSettingsTab(panel.id);
+        setSectionExpanded(body.previousElementSibling, true);
+        Promise.resolve().then(function () { invalidSectionPending = false; });
+    }, true);
+
     (function () {
         var target = location.hash ? document.getElementById(location.hash.substring(1)) : null;
         if (!target && document.getElementById('testEmailError')) target = document.getElementById('notifications');
@@ -1719,7 +1755,7 @@
         if (panel) showSettingsTab(panel.id);
         if (target.hasAttribute('data-tab-panel')) return;
         var h = target.querySelector('.section-header');
-        if (h && h.classList.contains('collapsed')) { h.classList.remove('collapsed'); h.nextElementSibling.classList.remove('collapsed'); }
+        if (h) setSectionExpanded(h, true);
         target.scrollIntoView({ block: 'start' });
     })();
 
@@ -1777,10 +1813,16 @@
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !dialog.hidden) close(); });
     })();
 
-    function toggleSection(header) {
-        header.classList.toggle('collapsed');
+    function setSectionExpanded(header, expanded) {
         var body = header.nextElementSibling;
-        body.classList.toggle('collapsed');
+        header.classList.toggle('collapsed', !expanded);
+        body.classList.toggle('collapsed', !expanded);
+        body.hidden = !expanded;
+        header.querySelector('.section-control').setAttribute('aria-expanded', String(expanded));
+    }
+
+    function toggleSection(header) {
+        setSectionExpanded(header, header.classList.contains('collapsed'));
     }
 
     function filterKpiThresholds(text) {
