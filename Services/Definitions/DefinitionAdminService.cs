@@ -235,9 +235,69 @@ public sealed partial class DefinitionAdminService(DefinitionStore store)
         }
     }
 
-    private IReadOnlyList<string> ValidateAndWrite(DefinitionSet custom)
+    /// <summary>
+    /// Removes editable selections encoded as <c>Kind:Id:File</c>. Validates the complete
+    /// resulting effective set before writing, so selected dependents may be removed together.
+    /// </summary>
+    public IReadOnlyList<string> RemoveMany(IReadOnlyCollection<string>? selectedDefinitions)
     {
-        var overrides = ReadOverrideFiles()
+        if (!IsAvailable) return ["Definition overrides are not configured."];
+        if (selectedDefinitions is null || selectedDefinitions.Count == 0)
+            return ["Select at least one definition to remove."];
+
+        var selections = new List<(DefinitionKind Kind, string Id)>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var selection in selectedDefinitions)
+        {
+            var parts = selection?.Split(':');
+            if (parts is not { Length: 3 } || string.IsNullOrWhiteSpace(parts[1]) ||
+                !string.Equals(parts[2], CustomFileName, StringComparison.OrdinalIgnoreCase) ||
+                !Enum.TryParse<DefinitionKind>(parts[0], true, out var kind) ||
+                !Enum.IsDefined(kind) || !string.Equals(parts[0], kind.ToString(), StringComparison.OrdinalIgnoreCase))
+                return ["Invalid or noneditable definition selection."];
+            if (!seen.Add($"{kind}:{parts[1]}"))
+                return [$"Definition '{parts[1]}' was selected more than once."];
+            selections.Add((kind, parts[1]));
+        }
+
+        lock (WriteLock)
+        {
+            try
+            {
+                // Unlike the read-only list, deletion must fail closed if any file cannot be read.
+                var files = new List<(string File, DefinitionSet Set)>();
+                if (Directory.Exists(store.OverrideDirectory))
+                    foreach (var path in Directory.GetFiles(store.OverrideDirectory!, "*.definitions.json").Order(StringComparer.OrdinalIgnoreCase))
+                        files.Add((Path.GetFileName(path), DefinitionStore.ReadFile(path)));
+
+                var current = files.FirstOrDefault(f => Same(f.File, CustomFileName)).Set ?? new DefinitionSet();
+                foreach (var (kind, id) in selections)
+                {
+                    var matches = kind switch
+                    {
+                        DefinitionKind.Category => current.Categories.Count(c => Same(c.Id, id)),
+                        DefinitionKind.Dataset => current.Datasets.Count(d => Same(d.Id, id)),
+                        _ => current.Kpis.Count(k => Same(k.Id, id))
+                    };
+                    if (matches != 1)
+                        return [$"Editable {kind.ToString().ToLowerInvariant()} '{id}' was not found or is ambiguous."];
+                }
+
+                var updated = current;
+                foreach (var (kind, id) in selections)
+                    updated = Replace(updated, kind, id, null);
+                return ValidateAndWrite(updated, files);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or NotSupportedException or InvalidOperationException)
+            {
+                return [$"Unable to remove definitions: {ex.Message}"];
+            }
+        }
+    }
+
+    private IReadOnlyList<string> ValidateAndWrite(DefinitionSet custom, List<(string File, DefinitionSet Set)>? files = null)
+    {
+        var overrides = (files ?? ReadOverrideFiles())
             .Where(f => !string.Equals(f.File, CustomFileName, StringComparison.OrdinalIgnoreCase))
             .Append((File: CustomFileName, Set: custom))
             .OrderBy(f => f.File, StringComparer.OrdinalIgnoreCase)

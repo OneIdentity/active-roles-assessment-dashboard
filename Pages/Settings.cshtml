@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="@Url.Content("~/css/iris-tokens.css")" asp-append-version="true" />
     <link rel="stylesheet" href="@Url.Content("~/css/iris-auth.css")" asp-append-version="true" />
     <link rel="stylesheet" href="@Url.Content("~/css/iris-shell.css")" asp-append-version="true" />
+    <link rel="stylesheet" href="@Url.Content("~/css/iris-snapshots.css")" asp-append-version="true" />
     <link rel="stylesheet" href="@Url.Content("~/css/iris-settings.css")" asp-append-version="true" />
 </head>
 <body class="iris-shell iris-settings">
@@ -906,11 +907,24 @@
 
 					<div class="form-group">
 						<div class="def-subheader">
-							<label>@Localizer["Definitions_Custom"]</label>
-							<div class="def-actions">
-								<a class="btn-secondary" href="@Url.Page("/DefinitionEdit", new { kind = "Kpi" })">@Localizer["Definitions_AddKpi"]</a>
-								<a class="btn-secondary" href="@Url.Page("/DefinitionEdit", new { kind = "Category" })">@Localizer["Definitions_AddCategory"]</a>
-								<a class="btn-secondary" href="@Url.Page("/DefinitionEdit", new { kind = "Dataset" })">@Localizer["Definitions_AddDataset"]</a>
+							<span class="def-table-title">@Localizer["Definitions_Custom"]</span>
+							<div class="iris-segmented def-toolbar" role="group" aria-label="@Localizer["Definitions_Custom"]" id="defToolbar" data-editor-url="@Url.Page("/DefinitionEdit")">
+								<button type="button" data-add-kind="Kpi" title="@Localizer["Definitions_AddKpi"]" aria-label="@Localizer["Definitions_AddKpi"]">
+									<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18M6 17v-4m4 4V8m4 9v-6"/><path d="M19 3v6m-3-3h6"/></svg>
+								</button>
+								<button type="button" data-add-kind="Category" title="@Localizer["Definitions_AddCategory"]" aria-label="@Localizer["Definitions_AddCategory"]">
+									<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 6H9L7 4H3a1 1 0 0 0-1 1v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-5"/><path d="M19 3v6m-3-3h6"/></svg>
+								</button>
+								<button type="button" data-add-kind="Dataset" title="@Localizer["Definitions_AddDataset"]" aria-label="@Localizer["Definitions_AddDataset"]">
+									<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="9" cy="5" rx="6" ry="3"/><path d="M3 5v6c0 1.7 2.7 3 6 3s6-1.3 6-3V5M3 11v6c0 1.7 2.7 3 6 3 1 0 2-.1 2.8-.4M19 13v8m-4-4h8"/></svg>
+								</button>
+								<span class="snap-action-divider" aria-hidden="true"></span>
+								<button type="button" id="defEdit" title="@Localizer["Definitions_Edit"]" aria-label="@Localizer["Definitions_Edit"]" disabled>
+									<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>
+								</button>
+								<button type="submit" form="definitionsForm" formaction="@Url.Page("/Settings", "RemoveDefinitions")#definitions" id="defDelete" title="@Localizer["Definitions_Remove"]" aria-label="@Localizer["Definitions_Remove"]" data-confirm="@Localizer["Definitions_ConfirmRemoveSelected"]" data-confirm-ok="@Localizer["Definitions_Remove"]" data-confirm-danger="1" disabled>
+									<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+								</button>
 							</div>
 						</div>
 						@if (customDefs.Count == 0)
@@ -921,22 +935,16 @@
 						{
 							<div class="kpi-exclusion-scroll">
 								<table class="role-matrix-table kpi-threshold-table def-table">
-									<thead><tr><th>@Localizer["Definitions_ColId"]</th><th>@Localizer["Definitions_ColKind"]</th><th>@Localizer["Definitions_ColCategory"]</th><th>@Localizer["Definitions_ColOrigin"]</th><th></th></tr></thead>
+									<thead><tr><th><input type="checkbox" id="defSelectAll" aria-label="@Localizer["Definitions_SelectAll"]" /></th><th>@Localizer["Definitions_ColId"]</th><th>@Localizer["Definitions_ColKind"]</th><th>@Localizer["Definitions_ColCategory"]</th><th>@Localizer["Definitions_ColOrigin"]</th></tr></thead>
 									<tbody>
 									@foreach (var e in customDefs)
 									{
 										<tr>
+											<td>@if (e.Editable) { <input type="checkbox" class="def-select" data-kind="@e.Kind" data-id="@e.Id" data-file="@e.File" aria-label="@Localizer["Definitions_Select", e.Id]" /> }</td>
 											<td>@e.Id@if (!e.Enabled) { <span class="muted"> (disabled)</span> }@if (!e.Editable) { <div class="hint">@e.File</div> }</td>
 											<td>@e.Kind · @e.Type</td>
 											<td>@e.CategoryId</td>
 											<td>@Localizer["Definitions_Origin_" + e.Origin]</td>
-											<td class="def-row-actions">
-												@if (e.Editable)
-												{
-													<a class="btn-secondary" href="@Url.Page("/DefinitionEdit", new { kind = e.Kind.ToString(), id = e.Id })">@Localizer["Definitions_Edit"]</a>
-													<button type="submit" class="btn-secondary btn-danger" form="definitionsForm" formaction="@Url.Page("/Settings", "RemoveDefinition", new { kind = e.Kind.ToString(), id = e.Id })#definitions" data-blocked-by="@string.Join("|", Model.DefinitionDependents.GetValueOrDefault($"{e.Kind}:{e.Id}") ?? [])" data-confirm="@Localizer["Definitions_ConfirmRemove", e.Id]" data-confirm-ok="@Localizer["Definitions_Remove"]" data-confirm-danger="1">@Localizer["Definitions_Remove"]</button>
-												}
-											</td>
 										</tr>
 									}
 									</tbody>
@@ -945,22 +953,29 @@
 						}
 					</div>
 
-					<div class="form-group">
+					<div class="form-group def-system-filter">
 						<label for="definitionFilter">@Localizer["Definitions_System"]</label>
 						<p class="hint">@Localizer["Hint_DefinitionsSystem"]</p>
-						<input type="search" id="definitionFilter" placeholder="@Localizer["Definitions_Filter"]" oninput="filterDefinitions(this.value)" />
+						<div class="def-system-filter-row">
+							<input type="search" id="definitionFilter" placeholder="@Localizer["Definitions_Filter"]" oninput="filterDefinitions(this.value)" />
+							<div class="iris-segmented def-toolbar" role="group" aria-label="@Localizer["Definitions_System"]">
+								<button type="button" id="defClone" title="@Localizer["Definitions_Clone"]" aria-label="@Localizer["Definitions_Clone"]" disabled>
+									<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>
+								</button>
+							</div>
+						</div>
 					</div>
 					<div class="kpi-exclusion-scroll">
 						<table class="role-matrix-table kpi-threshold-table def-table">
-							<thead><tr><th>@Localizer["Definitions_ColId"]</th><th>@Localizer["Definitions_ColKind"]</th><th>@Localizer["Definitions_ColCategory"]</th><th></th></tr></thead>
+							<thead><tr><th></th><th>@Localizer["Definitions_ColId"]</th><th>@Localizer["Definitions_ColKind"]</th><th>@Localizer["Definitions_ColCategory"]</th></tr></thead>
 							<tbody>
 							@foreach (var e in systemDefs)
 							{
 								<tr class="definition-row" data-name="@($"{e.Kind} {e.Id} {e.Type} {e.CategoryId}".ToLowerInvariant())">
+									<td><input type="checkbox" class="def-system-select" data-kind="@e.Kind" data-id="@e.Id" aria-label="@Localizer["Definitions_Select", e.Id]" /></td>
 									<td>@e.Id</td>
 									<td>@e.Kind · @e.Type</td>
 									<td>@e.CategoryId</td>
-									<td class="def-row-actions"><a class="btn-secondary" href="@Url.Page("/DefinitionEdit", new { kind = e.Kind.ToString(), id = e.Id, clone = true })">@Localizer["Definitions_Clone"]</a></td>
 								</tr>
 							}
 							</tbody>
@@ -1664,23 +1679,22 @@
 </div>
 @if (Model.Definitions is not null)
 {
+<div class="iris-sidesheet-backdrop" id="defSheetBackdrop" hidden></div>
+<aside class="iris-sidesheet def-sheet" id="defSheet" role="dialog" aria-modal="true" aria-labelledby="defSheetTitle" hidden>
+    <div class="iris-sidesheet-header">
+        <h2 id="defSheetTitle">@Localizer["Definitions_Custom"]</h2>
+        <button type="button" class="iris-sidesheet-close" id="defSheetClose" aria-label="@Localizer["Dialog_Close"]">&times;</button>
+    </div>
+    <iframe id="defEditor" title="@Localizer["Definitions_Custom"]"></iframe>
+</aside>
 <div class="iris-dialog-backdrop" id="defConfirmDialog" hidden>
     <div class="iris-dialog" role="alertdialog" aria-modal="true" aria-labelledby="defConfirmTitle" aria-describedby="defConfirmText">
         <h2 id="defConfirmTitle">@Localizer["Dialog_ConfirmTitle"]</h2>
         <p id="defConfirmText"></p>
+        <ul id="defConfirmItems" class="def-blocked-list"></ul>
         <div class="iris-dialog-actions">
             <button type="button" class="btn-secondary" id="defConfirmCancel">@Localizer["Dialog_Cancel"]</button>
             <button type="button" class="btn-secondary" id="defConfirmOk" data-default="OK">OK</button>
-        </div>
-    </div>
-</div>
-<div class="iris-dialog-backdrop" id="defBlockedDialog" hidden>
-    <div class="iris-dialog" role="alertdialog" aria-modal="true" aria-labelledby="defBlockedTitle" aria-describedby="defBlockedText">
-        <h2 id="defBlockedTitle">@Localizer["Dialog_CannotRemoveTitle"]</h2>
-        <p id="defBlockedText" data-template="@Localizer["Dialog_CannotRemove", "{0}"]"></p>
-        <ul id="defBlockedList" class="def-blocked-list"></ul>
-        <div class="iris-dialog-actions">
-            <button type="button" class="btn-secondary" id="defBlockedClose">@Localizer["Dialog_Close"]</button>
         </div>
     </div>
 </div>
@@ -1760,40 +1774,125 @@
     })();
 
     (function () {
+        var toolbar = document.getElementById('defToolbar');
+        if (!toolbar) return;
+        var sheet = document.getElementById('defSheet');
+        var backdrop = document.getElementById('defSheetBackdrop');
+        var frame = document.getElementById('defEditor');
+        var closeButton = document.getElementById('defSheetClose');
+        var title = document.getElementById('defSheetTitle');
+        var page = document.querySelector('.iris-shell-page');
+        var checks = Array.prototype.slice.call(document.querySelectorAll('.def-select'));
+        var selectAll = document.getElementById('defSelectAll');
+        var edit = document.getElementById('defEdit');
+        var remove = document.getElementById('defDelete');
+        var clone = document.getElementById('defClone');
+        var systemChoices = Array.prototype.slice.call(document.querySelectorAll('.def-system-select'));
+        var adds = Array.prototype.slice.call(toolbar.querySelectorAll('[data-add-kind]'));
+        var opener = null;
+        function selected() { return checks.filter(function (c) { return c.checked; }); }
+        function update() {
+            var count = selected().length;
+            adds.forEach(function (b) { b.disabled = !sheet.hidden; });
+            edit.disabled = !sheet.hidden || count !== 1;
+            remove.disabled = !sheet.hidden || count === 0;
+            clone.disabled = !sheet.hidden || !systemChoices.some(function (c) { return c.checked; });
+            if (selectAll) {
+                selectAll.checked = checks.length > 0 && count === checks.length;
+                selectAll.indeterminate = count > 0 && count < checks.length;
+                selectAll.disabled = checks.length === 0 || !sheet.hidden;
+            }
+        }
+        function open(button, kind, id, isClone) {
+            var url = new URL(toolbar.dataset.editorUrl, location.href);
+            url.searchParams.set('kind', kind);
+            url.searchParams.set('embedded', 'true');
+            if (id) url.searchParams.set('id', id);
+            if (isClone) url.searchParams.set('clone', 'true');
+            opener = button;
+            title.textContent = button.getAttribute('aria-label');
+            frame.title = title.textContent;
+            sheet.hidden = false;
+            backdrop.hidden = false;
+            page.inert = true;
+            frame.src = url.href;
+            update();
+            closeButton.focus();
+        }
+        function close() {
+            sheet.hidden = true;
+            backdrop.hidden = true;
+            page.inert = false;
+            frame.removeAttribute('src');
+            update();
+            if (opener) opener.focus();
+            opener = null;
+        }
+        adds.forEach(function (button) { button.addEventListener('click', function () { open(button, button.dataset.addKind); }); });
+        edit.addEventListener('click', function () { var row = selected()[0]; if (row) open(edit, row.dataset.kind, row.dataset.id); });
+        clone.addEventListener('click', function () {
+            var row = systemChoices.find(function (c) { return c.checked; });
+            if (row) open(clone, row.dataset.kind, row.dataset.id, true);
+        });
+        systemChoices.forEach(function (choice) {
+            choice.addEventListener('change', function () {
+                if (choice.checked) systemChoices.forEach(function (other) { if (other !== choice) other.checked = false; });
+                update();
+            });
+        });
+        remove.addEventListener('click', function () {
+            var form = document.getElementById('definitionsForm');
+            form.querySelectorAll('.def-selection').forEach(function (input) { input.remove(); });
+            var list = document.getElementById('defConfirmItems');
+            list.replaceChildren();
+            selected().forEach(function (row) {
+                var input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'selectedDefinitions';
+                input.className = 'def-selection';
+                input.value = [row.dataset.kind, row.dataset.id, row.dataset.file].join(':');
+                form.appendChild(input);
+                var item = document.createElement('li');
+                item.textContent = row.dataset.kind + ': ' + row.dataset.id;
+                list.appendChild(item);
+            });
+        });
+        checks.forEach(function (check) { check.addEventListener('change', update); });
+        if (selectAll) selectAll.addEventListener('change', function () { checks.forEach(function (c) { c.checked = selectAll.checked; }); update(); });
+        closeButton.addEventListener('click', close);
+        backdrop.addEventListener('click', close);
+        document.addEventListener('keydown', function (event) { if (event.key === 'Escape' && !sheet.hidden) close(); });
+        window.addEventListener('message', function (event) {
+            if (event.origin !== location.origin || event.source !== frame.contentWindow || !event.data) return;
+            if (event.data.type === 'definition-editor-cancel') close();
+            if (event.data.type === 'definition-editor-saved') {
+                history.replaceState(null, '', location.pathname + location.search + '#definitions');
+                location.reload();
+            }
+        });
+        update();
+    })();
+
+    (function () {
         var dialog = document.getElementById('defConfirmDialog');
         if (!dialog) return;
         var text = document.getElementById('defConfirmText');
         var okBtn = document.getElementById('defConfirmOk');
         var cancelBtn = document.getElementById('defConfirmCancel');
         var pending = null, opener = null;
-        var blocked = document.getElementById('defBlockedDialog');
-        var blockedText = document.getElementById('defBlockedText');
-        var blockedList = document.getElementById('defBlockedList');
-        var blockedClose = document.getElementById('defBlockedClose');
         function backToDefinitions() {
             var card = document.getElementById('definitions');
             if (location.hash !== '#definitions') history.replaceState(null, '', location.pathname + location.search + '#definitions');
             if (card) card.scrollIntoView({ block: 'start' });
         }
-        function closeBlocked() { blocked.hidden = true; if (opener) opener.focus(); backToDefinitions(); }
-        blockedClose.addEventListener('click', closeBlocked);
-        blocked.addEventListener('mousedown', function (e) { if (e.target === blocked) closeBlocked(); });
-        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !blocked.hidden) closeBlocked(); });
         function close() { dialog.hidden = true; pending = null; if (opener) opener.focus(); backToDefinitions(); }
         document.querySelectorAll('button[data-confirm]').forEach(function (btn) {
             btn.addEventListener('click', function (e) {
                 e.preventDefault();
                 opener = btn;
-                if (btn.dataset.blockedBy) {
-                    blockedText.textContent = blockedText.dataset.template.replace('{0}', btn.closest('tr').querySelector('td').textContent.trim());
-                    blockedList.innerHTML = '';
-                    btn.dataset.blockedBy.split('|').forEach(function (d) { var li = document.createElement('li'); li.textContent = d; blockedList.appendChild(li); });
-                    blocked.hidden = false;
-                    blockedClose.focus();
-                    return;
-                }
                 pending = btn;
                 text.textContent = btn.dataset.confirm;
+                if (btn.id !== 'defDelete') document.getElementById('defConfirmItems').replaceChildren();
                 okBtn.textContent = btn.dataset.confirmOk || okBtn.dataset.default;
                 okBtn.classList.toggle('btn-danger', btn.dataset.confirmDanger === '1');
                 dialog.hidden = false;
@@ -1835,7 +1934,13 @@
     function filterDefinitions(text) {
         var q = (text || '').toLowerCase();
         document.querySelectorAll('.definition-row').forEach(function (r) {
-            r.style.display = r.getAttribute('data-name').indexOf(q) >= 0 ? '' : 'none';
+            var matches = r.getAttribute('data-name').indexOf(q) >= 0;
+            r.style.display = matches ? '' : 'none';
+            var choice = r.querySelector('.def-system-select');
+            if (!matches && choice.checked) {
+                choice.checked = false;
+                choice.dispatchEvent(new Event('change', { bubbles: true }));
+            }
         });
     }
 

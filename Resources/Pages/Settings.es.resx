@@ -393,6 +393,10 @@
   <data name="Definitions_ConfirmRemove" xml:space="preserve">
     <value>¿Quitar la definición personalizada &apos;{0}&apos;?</value>
   </data>
+  <data name="Definitions_SelectAll" xml:space="preserve"><value>Seleccionar todas las definiciones personalizadas editables</value></data>
+  <data name="Definitions_Select" xml:space="preserve"><value>Seleccionar {0}</value></data>
+  <data name="Definitions_ConfirmRemoveSelected" xml:space="preserve"><value>¿Quitar las definiciones personalizadas seleccionadas?</value></data>
+  <data name="Definitions_RemovedSelected" xml:space="preserve"><value>Definiciones personalizadas seleccionadas eliminadas. Aplique y reinicie para usar los cambios.</value></data>
   <data name="Definitions_Filter" xml:space="preserve">
     <value>Filtrar definiciones</value>
   </data>

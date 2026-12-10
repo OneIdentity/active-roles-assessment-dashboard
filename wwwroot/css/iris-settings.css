@@ -92,7 +92,7 @@
 
 .role-matrix-table th { font-weight: 600; color: var(--oi-content-color-secondary); border-bottom: 1px solid var(--oi-border-color-default); }
 .role-matrix-table td { border-bottom: 1px solid var(--oi-border-color-muted); }
-.role-matrix-table input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--oi-content-color-brand); }
+.role-matrix-table input[type="checkbox"], .role-matrix-table input[type="radio"] { width: 16px; height: 16px; accent-color: var(--oi-content-color-brand); }
 
 .iris-settings .form-group input[type="search"],
 .kpi-threshold-table input[type="number"],
@@ -147,6 +147,17 @@
 .btn-secondary.btn-danger { color: var(--oi-content-color-error, #b91c1c); }
 .def-subheader { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
 .def-subheader label { margin: 0; }
+.def-table-title { font-weight: 600; }
+.iris-segmented.def-toolbar { flex-wrap: wrap; }
+.def-system-filter .hint { margin: 4px 0 12px; }
+.def-system-filter-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.iris-settings .def-system-filter-row input[type="search"] { min-width: 0; flex: 1 1 360px; }
+.def-sheet { width: min(720px, 100vw); }
+.def-sheet iframe { flex: 1; width: 100%; min-height: 0; border: 0; }
+body.def-edit-embedded { background: var(--oi-background-color-primary); }
+.def-edit-embedded .sidebar, .def-edit-embedded .iris-app-bar, .def-edit-embedded .iris-title-row { display: none; }
+.def-edit-embedded .iris-shell-page { margin: 0; padding: 0; }
+.def-edit-embedded .iris-shell-main { margin-top: 0; padding: 20px 24px; }
 .def-actions, .def-row-actions { display: flex; gap: 6px; justify-content: flex-end; }
 .def-table { width: 100%; border-collapse: collapse; }
 .def-table th { text-align: left; }

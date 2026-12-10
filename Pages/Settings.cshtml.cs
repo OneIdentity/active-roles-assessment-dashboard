@@ -138,9 +138,6 @@ public class SettingsModel : PageModel
 
     public string? DefinitionMessage { get; private set; }
 
-    /// <summary>Items that reference each editable custom definition, keyed by "Kind:Id"; removal is blocked while any exist.</summary>
-    public IReadOnlyDictionary<string, IReadOnlyList<string>> DefinitionDependents { get; private set; } = new Dictionary<string, IReadOnlyList<string>>();
-
     public IReadOnlyList<string> DefinitionErrors { get; private set; } = [];
 
     public async Task<IActionResult> OnPostRemoveDefinitionAsync(ActiveRolesDashboard.Services.Definitions.DefinitionKind kind, string id)
@@ -152,6 +149,26 @@ public class SettingsModel : PageModel
         DefinitionErrors = _definitionAdmin.Remove(kind, id);
         if (DefinitionErrors.Count == 0)
             DefinitionMessage = _localizer["Definitions_Removed", id];
+        await OnGet();
+        return Page();
+    }
+
+    /// <summary>Removes editable <c>Kind:Id:File</c> selections as one validated change.</summary>
+    public async Task<IActionResult> OnPostRemoveDefinitionsAsync(string[]? selectedDefinitions)
+    {
+        await ResolvePermissionsAsync();
+        if (!IsActiveRolesAdmin)
+            return Forbid();
+
+        var selectionBindingFailed = ModelState.Any(entry =>
+            (string.Equals(entry.Key, nameof(selectedDefinitions), StringComparison.OrdinalIgnoreCase) ||
+             entry.Key.StartsWith(nameof(selectedDefinitions) + "[", StringComparison.OrdinalIgnoreCase)) &&
+            entry.Value?.Errors.Count > 0);
+        DefinitionErrors = selectionBindingFailed
+            ? ["Invalid definition selection."]
+            : _definitionAdmin.RemoveMany(selectedDefinitions);
+        if (DefinitionErrors.Count == 0)
+            DefinitionMessage = _localizer["Definitions_RemovedSelected"];
         await OnGet();
         return Page();
     }
@@ -180,9 +197,6 @@ public class SettingsModel : PageModel
             _definitionStore.CurrentOverrideFiles,
             pending ? _definitionStore.ValidateCurrentOverrides() : []);
         DefinitionEntries = _definitionAdmin.List();
-        DefinitionDependents = DefinitionEntries.Where(e => e.Editable)
-            .GroupBy(e => $"{e.Kind}:{e.Id}", StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => _definitionAdmin.Dependents(g.First().Kind, g.First().Id), StringComparer.OrdinalIgnoreCase);
         if (TempData["DefinitionMessage"] is string saved)
             DefinitionMessage ??= saved;
     }

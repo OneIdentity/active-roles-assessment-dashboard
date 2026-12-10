@@ -393,6 +393,10 @@
   <data name="Definitions_ConfirmRemove" xml:space="preserve">
     <value>Eltávolítja a(z) „{0}” egyéni definíciót?</value>
   </data>
+  <data name="Definitions_SelectAll" xml:space="preserve"><value>Összes szerkeszthető egyéni definíció kijelölése</value></data>
+  <data name="Definitions_Select" xml:space="preserve"><value>{0} kijelölése</value></data>
+  <data name="Definitions_ConfirmRemoveSelected" xml:space="preserve"><value>Eltávolítja a kijelölt egyéni definíciókat?</value></data>
+  <data name="Definitions_RemovedSelected" xml:space="preserve"><value>A kijelölt egyéni definíciók eltávolítva. Alkalmazza és indítsa újra a módosítások használatához.</value></data>
   <data name="Definitions_Filter" xml:space="preserve">
     <value>Definíciók szűrése</value>
   </data>

@@ -393,6 +393,10 @@
   <data name="Definitions_ConfirmRemove" xml:space="preserve">
     <value>Remove custom definition &apos;{0}&apos;?</value>
   </data>
+  <data name="Definitions_SelectAll" xml:space="preserve"><value>Select all editable custom definitions</value></data>
+  <data name="Definitions_Select" xml:space="preserve"><value>Select {0}</value></data>
+  <data name="Definitions_ConfirmRemoveSelected" xml:space="preserve"><value>Remove the selected custom definitions?</value></data>
+  <data name="Definitions_RemovedSelected" xml:space="preserve"><value>Selected custom definitions removed. Apply and restart to use the changes.</value></data>
   <data name="Definitions_Filter" xml:space="preserve">
     <value>Filter definitions</value>
   </data>
