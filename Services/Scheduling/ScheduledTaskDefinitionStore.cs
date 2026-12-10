@@ -5,7 +5,7 @@ using ActiveRolesDashboard.Models;
 namespace ActiveRolesDashboard.Services.Scheduling;
 
 /// <summary>
-/// Adds, updates and removes user-defined task definitions in appsettings.json
+/// Adds, updates and removes user-defined task definitions in the active appsettings file
 /// (ActiveRoles:ScheduledTasks:Tasks) and reloads configuration so the scheduler picks them up.
 /// Callers are responsible for permission checks.
 /// </summary>
@@ -27,7 +27,7 @@ public sealed class ScheduledTaskDefinitionStore
     private readonly object _gate = new();
 
     public ScheduledTaskDefinitionStore(IWebHostEnvironment env, IConfiguration configuration)
-        : this(Path.Combine(env.ContentRootPath, "appsettings.json"), configuration) { }
+        : this(AppSettingsPath.Resolve(env), configuration) { }
 
     public ScheduledTaskDefinitionStore(string appSettingsPath, IConfiguration? configuration = null)
     {

@@ -1,0 +1,63 @@
+using System.Net;
+using ActiveRolesDashboard.Models;
+using ActiveRolesDashboard.Tests.Infrastructure;
+using Microsoft.Extensions.Configuration;
+
+namespace ActiveRolesDashboard.Tests.InfrastructureTests;
+
+public class PackagedConfigurationTests
+{
+    [Fact]
+    public void Packaged_settings_are_unconfigured_and_bind_cleanly()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddJsonFile(RepositoryPaths.PackagedAppSettings, optional: false)
+            .Build();
+        var settings = configuration.GetSection("ActiveRoles").Get<ActiveRolesConfig>();
+
+        Assert.NotNull(settings);
+        Assert.True(string.IsNullOrEmpty(settings.ApiBaseUrl));
+        Assert.True(string.IsNullOrEmpty(settings.RstsUrl));
+        Assert.True(string.IsNullOrEmpty(settings.WebInterfaceUrl));
+        Assert.True(string.IsNullOrEmpty(settings.ServiceAccount.Username));
+        Assert.True(string.IsNullOrEmpty(settings.ServiceAccount.ProtectedPassword));
+        var roleGroups = configuration.GetSection("ActiveRoles:RoleGroups");
+        Assert.Equal("ActiveDirectory", roleGroups["DirectoryType"]);
+        Assert.Equal("", roleGroups["ActiveRolesAdmins"]);
+        Assert.Equal("", roleGroups["DashboardAdmins"]);
+        Assert.Equal("", roleGroups["Auditors"]);
+        Assert.Equal("", roleGroups["PowerUsers"]);
+        Assert.Equal(RoleGroupDirectoryType.ActiveDirectory, settings.RoleGroups.DirectoryType);
+        Assert.True(string.IsNullOrEmpty(settings.RoleGroups.ActiveRolesAdmins));
+        Assert.True(string.IsNullOrEmpty(settings.RoleGroups.DashboardAdmins));
+        Assert.True(string.IsNullOrEmpty(settings.RoleGroups.Auditors));
+        Assert.True(string.IsNullOrEmpty(settings.RoleGroups.PowerUsers));
+        Assert.Equal(0, settings.Licensing.DomainObjects);
+        Assert.Equal(0, settings.Licensing.PartitionObjects);
+        Assert.Equal(0, settings.Licensing.AzureObjects);
+        Assert.Equal(0, settings.Licensing.SaasObjects);
+        Assert.Equal(0, settings.Licensing.TotalObjects);
+        Assert.Empty(settings.Certificates.Endpoints);
+        Assert.False(settings.Certificates.Alerts.Enabled);
+        Assert.Empty(settings.Certificates.Alerts.Recipients);
+        Assert.Equal(CertificateAlertConfig.DefaultStatuses, settings.Certificates.Alerts.EffectiveStatuses);
+        Assert.Empty(settings.ScheduledTasks.Tasks);
+        Assert.False(settings.Notifications.Smtp.IsConfigured);
+        Assert.True(string.IsNullOrEmpty(settings.Notifications.Smtp.Host));
+        Assert.True(string.IsNullOrEmpty(settings.Notifications.Smtp.From));
+        Assert.True(string.IsNullOrEmpty(settings.Notifications.Smtp.Username));
+        Assert.True(string.IsNullOrEmpty(settings.Notifications.Smtp.ProtectedPassword));
+    }
+
+    [Fact]
+    public async Task Packaged_settings_start_the_setup_wizard()
+    {
+        using var app = new DashboardAppFactory(AppSettingsBuilder.Packaged().Build());
+        using var client = app.CreateNonRedirectingClient();
+
+        var response = await client.GetAsync("/Setup");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("id=\"setupForm\"", await response.Content.ReadAsStringAsync());
+    }
+}

@@ -9,9 +9,9 @@
 		 ASP.NET Core 9 Hosting Bundle).
 	  2. Stop the IIS app pool on the target to release locked DLLs.
 	  3. Robocopy the publish output to the target, EXCLUDING:
-		   - appsettings.json  (holds the target's service-account config +
-			 machine-encrypted ProtectedPassword)
-		   - App_Data\         (holds the Data Protection key ring; these keys
+		   - appsettings.json and appsettings.<Environment>.json (target config +
+			 machine-encrypted passwords)
+		   - App_Data\ (holds the Data Protection key ring; these keys
 			 decrypt ProtectedPassword and must NOT be overwritten)
 	  4. Restart the app pool.
 
@@ -103,12 +103,12 @@ if (-not (Test-Path $RemotePath)) {
 Write-Host "==> Copying to $RemotePath (preserving target config + keys)..." -ForegroundColor Cyan
 # /MIR mirrors the tree but we ALWAYS exclude machine-specific state from the mirror so
 # redeploys don't clobber the target's protected secret or Data Protection key ring:
-#   - App_Data\        (Data Protection key ring)
-#   - appsettings.json (target's service-account config + machine-encrypted password)
+#   - App_Data\          (Data Protection key ring)
+#   - appsettings*.json  (target configuration and machine-encrypted passwords)
 # When -IncludeAppSettings is set we copy appsettings.json explicitly AFTERWARDS, so the
 # mirror's /XF exclusion and the intentional seed can't conflict.
 $robocopyArgs = @($publishDir, $RemotePath, "/MIR", "/R:2", "/W:2", "/NFL", "/NDL", "/NP",
-                  "/XD", "App_Data", "/XF", "appsettings.json", "appsettings.Development.json")
+                  "/XD", "App_Data", "/XF", "appsettings.json", "appsettings.*.json")
 
 robocopy @robocopyArgs
 # Robocopy exit codes 0-7 are success (8+ are failures).

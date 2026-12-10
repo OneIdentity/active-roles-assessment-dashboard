@@ -109,6 +109,18 @@ public class CertificateDashboardTabTests : IDisposable
     }
 
     [Fact]
+    public async Task Packaged_settings_serve_dashboard_without_certificate_endpoints()
+    {
+        _app = new DashboardAppFactory(activeRoles: _server);
+        using var client = await SignedIn(_app);
+
+        var tabs = await TabKeys(client);
+
+        Assert.Contains("Overview", tabs);
+        Assert.DoesNotContain("Certificates", tabs);
+    }
+
+    [Fact]
     public async Task Tab_follows_overview_in_alphabetical_order()
     {
         using var client = await SignedIn(App(true, DashboardPermission.UseCertificateInspector));
