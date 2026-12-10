@@ -170,7 +170,17 @@ interface Props {
 
 /** Port of the `.ad-sections` body of the UX `_AdDashboardFrame.cshtml`. */
 export function DashboardContent({ view, onKpi, perfDashboards = [] }: Props) {
-  if (view.certificates) return <CertificatesDashboard view={view.certificates} />;
+  if (view.certificates) {
+    const certLabels: Record<string, string> = {
+      CertificatesMonitored: t.cert.monitored, CertificatesValid: t.cert.valid, CertificatesExpiring: t.cert.expiring,
+      CertificatesExpired: t.cert.expired, CertificatesNotYetValid: t.cert.notYetValid, CertificatesUnreachable: t.cert.unreachable,
+      CertificatesTrustIssues: t.cert.trustIssues, CertificatesNotChecked: t.cert.notChecked,
+    };
+    const certKpis = view.certificates.kpis.map((k) => ({ ...k, label: certLabels[k.key] ?? k.label }));
+    const certCategory: ViewCategory = { key: 'Certificates', title: t.cert.title, isOverview: false, isRisk: false, kpis: certKpis, charts: [] };
+    const scrollToEndpoints = () => document.getElementById('cert-endpoints-title')?.scrollIntoView({ behavior: 'smooth' });
+    return <CertificatesDashboard view={view.certificates} kpis={<div className="ad-category-content"><KpiTiles category={certCategory} onKpi={scrollToEndpoints} /></div>} />;
+  }
   const overview = view.categories.find((c) => c.isOverview);
   const risk = view.categories.filter((c) => c.isRisk);
   const additional = view.categories

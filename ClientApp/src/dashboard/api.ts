@@ -130,6 +130,7 @@ export interface CertificatesView {
   unreachable: number;
   notChecked: number;
   trustIssues: number;
+  kpis: ViewKpi[];
   endpoints: CertificateRow[];
 }
 

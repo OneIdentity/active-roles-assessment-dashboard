@@ -252,6 +252,8 @@ public class DashboardController : ControllerBase
         public int NotChecked { get; set; }
         /// <summary>Checked endpoints whose certificate does not match the host name, is self-signed or has chain errors.</summary>
         public int TrustIssues { get; set; }
+        /// <summary>Certificate KPIs rendered as standard KPI tiles (thresholds configurable via ActiveRoles:KpiThresholds).</summary>
+        public List<ViewKpi> Kpis { get; set; } = new();
         public List<CertificateRow> Endpoints { get; set; } = new();
     }
 
@@ -786,7 +788,38 @@ public class DashboardController : ControllerBase
         view.Unreachable = active.Count(r => r.Status == nameof(CertificateStatus.Error));
         view.NotChecked = active.Count(r => r.Status == "NotChecked");
         view.TrustIssues = active.Count(r => r.HostnameMatches == false || r.SelfSigned == true || r.ChainErrorCount > 0);
+        view.Kpis =
+        [
+            CertificateKpi("CertificatesMonitored", "Monitored endpoints", view.Total, false),
+            CertificateKpi("CertificatesValid", "Valid", view.Ok, false),
+            CertificateKpi("CertificatesExpiring", "Expiring", view.Expiring, true),
+            CertificateKpi("CertificatesExpired", "Expired", view.Expired, true),
+            CertificateKpi("CertificatesNotYetValid", "Not yet valid", view.NotYetValid, true),
+            CertificateKpi("CertificatesUnreachable", "Unreachable", view.Unreachable, true),
+            CertificateKpi("CertificatesTrustIssues", "Trust issues", view.TrustIssues, true),
+            CertificateKpi("CertificatesNotChecked", "Not checked", view.NotChecked, false),
+        ];
         return view;
+    }
+
+    private ViewKpi CertificateKpi(string key, string label, int count, bool isRisk)
+    {
+        ResolvedKpiThresholds? thresholds = KpiThresholdDefaults.BuiltIn.TryGetValue(key, out var builtIn)
+            ? _thresholds.Resolve(key, builtIn, null)
+            : _thresholds.GetConfigured(key) is { } configured
+                ? KpiThresholdService.Resolve(configured, key, new ResolvedKpiThresholds(1, 1), null)
+                : null;
+        return new ViewKpi
+        {
+            Key = key,
+            Label = ToolCatalog.Localize($"Kpi_{key}", label),
+            Count = count,
+            SectionId = "cert-endpoints-title",
+            IsRisk = isRisk,
+            Severity = thresholds is { } t ? KpiThresholdService.LevelFor(count, t).ToString().ToLowerInvariant() : null,
+            WarnThreshold = thresholds?.Medium,
+            FailThreshold = thresholds?.High
+        };
     }
 
     private static int StatusRank(string status) => status switch

@@ -69,6 +69,11 @@ public static class KpiThresholdDefaults
             result.TryAdd(mapping.KpiKey, new ResolvedKpiThresholds(mapping.MediumThreshold, mapping.HighThreshold));
         foreach (var rule in AssessmentRuleLibrary.All.Where(r => r.Comparison == AssessmentComparison.AtLeast))
             result.TryAdd(rule.KpiKey, new ResolvedKpiThresholds(rule.WarnThreshold, rule.FailThreshold));
+        result.TryAdd("CertificatesExpiring", new ResolvedKpiThresholds(1, 5));
+        result.TryAdd("CertificatesNotYetValid", new ResolvedKpiThresholds(1, 5));
+        result.TryAdd("CertificatesExpired", new ResolvedKpiThresholds(1, 1));
+        result.TryAdd("CertificatesUnreachable", new ResolvedKpiThresholds(1, 1));
+        result.TryAdd("CertificatesTrustIssues", new ResolvedKpiThresholds(1, 1));
         return result;
     }
 

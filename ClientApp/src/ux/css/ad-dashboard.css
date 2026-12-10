@@ -1080,6 +1080,9 @@
 .ad-category-content .kpi-tile.kpi-tile.is-risk.is-pass .kpi-tile-icon { background-color: var(--oi-content-color-success); mask-image: url('../images/figma-info-status.svg'); -webkit-mask-image: url('../images/figma-info-status.svg'); }
 .ad-category-content .kpi-tile.kpi-tile.is-risk.is-warn .kpi-tile-icon { background-color: var(--oi-content-color-warning); mask-image: url('../images/figma-info-status.svg'); -webkit-mask-image: url('../images/figma-info-status.svg'); }
 .ad-category-content .kpi-tile.kpi-tile.is-risk.is-fail .kpi-tile-icon { background-color: var(--oi-content-color-error); mask-image: url('../images/figma-risk.svg'); -webkit-mask-image: url('../images/figma-risk.svg'); }
+.ad-category-content .kpi-tile.is-pass .kpi-tile-icon { background-color: var(--oi-content-color-success); }
+.ad-category-content .kpi-tile.is-warn .kpi-tile-icon { background-color: var(--oi-content-color-warning); }
+.ad-category-content .kpi-tile.is-fail .kpi-tile-icon { background-color: var(--oi-content-color-error); }
 .ad-category-content .kpi-tile-value {
   display: block;
   width: 100%;
