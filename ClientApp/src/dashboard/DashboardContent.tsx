@@ -17,11 +17,6 @@ const SUMMARY_KEYS: Record<string, { icon: string; capacity: string }> = {
 /** Key of the main dashboard view; its single Risk & Governance category is expanded by default. */
 const OVERVIEW = 'Overview';
 
-const RISK_GROUPS = [
-  ['EmptyGroups', 'NoGroupOwner', 'NoManagerServiceAccount', 'NoManagerUser', 'SpnUserAccounts', 'UserAccountLockedOut'],
-  ['CircularGroupNesting', 'ExpiredUsers', 'NeverLoggedIn', 'ReversibleEncryption', 'StaleUsers', 'UnconstrainedComputers'],
-];
-
 const kpiValue = (kpi: ViewKpi) => kpi.error ?? formatNumber(kpi.count);
 /** A KPI needs attention on error, or when its threshold severity is above none (any count when no thresholds apply). */
 const hasRisk = (kpi: ViewKpi) => kpi.error != null || (kpi.severity ? kpi.severity !== 'none' : kpi.count > 0);
@@ -30,9 +25,8 @@ const severityLabel = (kpi: ViewKpi) => {
   if (kpi.error != null || !kpi.severity) return '';
   return { none: t.severityNone, low: t.severityLow, medium: t.severityMedium, high: t.severityHigh }[kpi.severity];
 };
-const severitySuffix = (kpi: ViewKpi) => (severityLabel(kpi) ? ` (${severityLabel(kpi)})` : '');
 const exclusionSuffix = (kpi: ViewKpi) => (kpi.exclusionsNotApplied ? `. ${t.exclusionsNotApplied}` : '');
-const kpiTitle = (kpi: ViewKpi) => [severityLabel(kpi), kpi.exclusionsNotApplied ? t.exclusionsNotApplied : ''].filter(Boolean).join(' \u2013 ') || undefined;
+const kpiTitle = (kpi: ViewKpi) => [severityLabel(kpi) && t.riskLevel.replace('{0}', severityLabel(kpi)), kpi.exclusionsNotApplied ? t.exclusionsNotApplied : ''].filter(Boolean).join(' \u2013 ') || undefined;
 const ExclusionMark = ({ kpi }: { kpi: ViewKpi }) =>
   kpi.exclusionsNotApplied ? <span className="kpi-exclusion-na" aria-hidden="true">*</span> : null;
 
@@ -89,12 +83,6 @@ function SourceDistribution({ category, view }: { category: ViewCategory; view: 
 }
 
 function Governance({ category, onKpi, defaultOpen }: { category: ViewCategory; onKpi: (kpi: ViewKpi) => void; defaultOpen: boolean }) {
-  const byKey = new Map(category.kpis.map((k) => [k.key, k]));
-  const known = new Set(RISK_GROUPS.flat());
-  // KPIs without a fixed UX slot are appended to the shorter column so nothing is dropped.
-  const extra = category.kpis.filter((k) => !known.has(k.key));
-  const groups = RISK_GROUPS.map((g) => g.map((key) => byKey.get(key)).filter((k): k is ViewKpi => !!k));
-  extra.forEach((k) => (groups[0].length <= groups[1].length ? groups[0] : groups[1]).push(k));
   const actionRequired = category.kpis.filter(hasRisk).length;
 
   return (
@@ -108,31 +96,8 @@ function Governance({ category, onKpi, defaultOpen }: { category: ViewCategory; 
           </span>
         </span>
       </summary>
-      <div className="iris-accordion-content ad-governance-content">
-        <div className="ad-governance-surface">
-          <div className="ad-risk-groups">
-            {groups.map((group, i) => (
-              <div className="ad-risk-group" key={i}>
-                {group.map((kpi) => {
-                  const risk = hasRisk(kpi);
-                  return (
-                    <button type="button" key={kpi.key} className={`kpi ad-risk-row ${risk ? 'has-risk' : 'is-clear'} ${severityClass(kpi)}`}
-                      data-section={kpi.sectionId} data-kpi-key={kpi.key} aria-label={`${kpi.label}: ${kpiValue(kpi)}${severitySuffix(kpi)}${exclusionSuffix(kpi)}. ${t.viewDetails}`}
-                      title={kpiTitle(kpi)}
-                      onClick={() => onKpi(kpi)}>
-                      <span className={`ad-risk-icon ${risk ? 'has-risk' : ''} ${severityClass(kpi)}`} aria-hidden="true" />
-                      <span className="ad-risk-copy">
-                        <span className="ad-risk-title">{kpi.label}</span>
-                        <span className="ad-risk-description">{t.risk[kpi.key] ?? ''}</span>
-                      </span>
-                      <span className="ad-risk-value">{kpiValue(kpi)}<ExclusionMark kpi={kpi} /></span>
-                    </button>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
-        </div>
+      <div className="iris-accordion-content ad-governance-content ad-category-content">
+        <KpiTiles category={category} onKpi={onKpi} sortAz describe />
       </div>
     </details>
   );
@@ -150,6 +115,37 @@ function CategoryCharts({ category }: { category: ViewCategory }) {
   );
 }
 
+/** Pass/warn/fail from the KPI's warn/fail thresholds; no (or non-applicable) thresholds stay neutral. */
+const thresholdStatus = (kpi: ViewKpi): { cls: string; caption: string } => {
+  const warn = kpi.warnThreshold, fail = kpi.failThreshold;
+  if (kpi.error != null || warn == null || fail == null) return { cls: '', caption: t.thresholdNotSet };
+  if (kpi.count >= fail) return { cls: 'is-fail', caption: t.failExceeded.replace('{0}', formatNumber(fail)) };
+  if (kpi.count >= warn) return { cls: 'is-warn', caption: t.warnExceeded.replace('{0}', formatNumber(warn)) };
+  return { cls: 'is-pass', caption: t.warnNotReached.replace('{0}', formatNumber(warn)) };
+};
+
+function KpiTiles({ category, onKpi, sortAz = false, describe = false }: { category: ViewCategory; onKpi: (kpi: ViewKpi) => void; sortAz?: boolean; describe?: boolean }) {
+  const kpis = sortAz
+    ? [...category.kpis].sort((a, b) => a.label.localeCompare(b.label, document.documentElement.lang || undefined, { sensitivity: 'base' }))
+    : category.kpis;
+  return (
+    <div className="kpi-tiles">
+      {kpis.map((kpi) => {
+        const status = thresholdStatus(kpi);
+        const description = describe ? t.risk[kpi.key] : undefined;
+        return (
+        <button type="button" key={kpi.key} data-section={kpi.sectionId} data-kpi-key={kpi.key} onClick={() => onKpi(kpi)}
+          title={[description, status.caption, kpiTitle(kpi)].filter(Boolean).join('\n')} aria-label={`${kpi.label}: ${kpiValue(kpi)}. ${status.caption}${exclusionSuffix(kpi)}`}
+          className={`kpi-tile ${kpi.isRisk ? 'is-risk' : ''} ${kpi.isRisk && hasRisk(kpi) ? 'has-risk' : ''} ${kpi.isRisk ? severityClass(kpi) : ''} ${status.cls}`}>
+          <span className="kpi-tile-label"><span className="kpi-tile-icon" title={describe ? '' : kpi.isRisk ? t.kpiRiskIcon : t.kpiNoRiskIcon} aria-hidden="true" /><span>{kpi.label}</span></span>
+          <span className="kpi-tile-value">{kpiValue(kpi)}<ExclusionMark kpi={kpi} /></span>
+        </button>
+        );
+      })}
+    </div>
+  );
+}
+
 /** One collapsible accordion per category; any category charts sit directly under the header. */
 function CategoryAccordion({ category, onKpi }: { category: ViewCategory; onKpi: (kpi: ViewKpi) => void }) {
   return (
@@ -160,16 +156,7 @@ function CategoryAccordion({ category, onKpi }: { category: ViewCategory; onKpi:
       </summary>
       <div className="iris-accordion-content ad-category-content">
         <CategoryCharts category={category} />
-        <div className="kpi-grid">
-          {category.kpis.map((kpi) => (
-            <button type="button" key={kpi.key} data-section={kpi.sectionId} data-kpi-key={kpi.key} onClick={() => onKpi(kpi)}
-              title={kpiTitle(kpi)} aria-label={`${kpi.label}: ${kpiValue(kpi)}${severitySuffix(kpi)}${exclusionSuffix(kpi)}`}
-              className={`kpi ${kpi.colorToken} iris-kpi-row ${kpi.isRisk ? 'is-risk' : ''} ${kpi.isRisk && hasRisk(kpi) ? 'has-risk' : ''} ${kpi.isRisk ? severityClass(kpi) : ''}`}>
-              <span className="lbl">{kpi.label}</span>
-              <span className="val">{kpiValue(kpi)}<ExclusionMark kpi={kpi} /></span>
-            </button>
-          ))}
-        </div>
+        <KpiTiles category={category} onKpi={onKpi} />
       </div>
     </details>
   );
@@ -183,7 +170,17 @@ interface Props {
 
 /** Port of the `.ad-sections` body of the UX `_AdDashboardFrame.cshtml`. */
 export function DashboardContent({ view, onKpi, perfDashboards = [] }: Props) {
-  if (view.certificates) return <CertificatesDashboard view={view.certificates} />;
+  if (view.certificates) {
+    const certLabels: Record<string, string> = {
+      CertificatesMonitored: t.cert.monitored, CertificatesValid: t.cert.valid, CertificatesExpiring: t.cert.expiring,
+      CertificatesExpired: t.cert.expired, CertificatesNotYetValid: t.cert.notYetValid, CertificatesUnreachable: t.cert.unreachable,
+      CertificatesTrustIssues: t.cert.trustIssues, CertificatesNotChecked: t.cert.notChecked,
+    };
+    const certKpis = view.certificates.kpis.map((k) => ({ ...k, label: certLabels[k.key] ?? k.label }));
+    const certCategory: ViewCategory = { key: 'Certificates', title: t.cert.title, isOverview: false, isRisk: false, kpis: certKpis, charts: [] };
+    const scrollToEndpoints = () => document.getElementById('cert-endpoints-title')?.scrollIntoView({ behavior: 'smooth' });
+    return <CertificatesDashboard view={view.certificates} kpis={<div className="ad-category-content"><KpiTiles category={certCategory} onKpi={scrollToEndpoints} /></div>} />;
+  }
   const overview = view.categories.find((c) => c.isOverview);
   const risk = view.categories.filter((c) => c.isRisk);
   const additional = view.categories

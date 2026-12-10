@@ -180,7 +180,11 @@ public class DashboardController : ControllerBase
         public bool IsRisk { get; set; }
         /// <summary>Threshold severity (none/low/medium/high), or null when the KPI has no thresholds.</summary>
         public string? Severity { get; set; }
-        /// <summary>Exclusions are configured for this KPI but could not be applied to its count.</summary>
+        /// <summary>Count at or above which the KPI warns, or null when the KPI has no thresholds.</summary>
+        public int? WarnThreshold { get; set; }
+        /// <summary>Count at or above which the KPI fails, or null when the KPI has no thresholds.</summary>
+        public int? FailThreshold { get; set; }
+        /// <summary>Exclusions are configured
         public bool ExclusionsNotApplied { get; set; }
     }
 
@@ -248,6 +252,8 @@ public class DashboardController : ControllerBase
         public int NotChecked { get; set; }
         /// <summary>Checked endpoints whose certificate does not match the host name, is self-signed or has chain errors.</summary>
         public int TrustIssues { get; set; }
+        /// <summary>Certificate KPIs rendered as standard KPI tiles (thresholds configurable via ActiveRoles:KpiThresholds).</summary>
+        public List<ViewKpi> Kpis { get; set; } = new();
         public List<CertificateRow> Endpoints { get; set; } = new();
     }
 
@@ -782,7 +788,38 @@ public class DashboardController : ControllerBase
         view.Unreachable = active.Count(r => r.Status == nameof(CertificateStatus.Error));
         view.NotChecked = active.Count(r => r.Status == "NotChecked");
         view.TrustIssues = active.Count(r => r.HostnameMatches == false || r.SelfSigned == true || r.ChainErrorCount > 0);
+        view.Kpis =
+        [
+            CertificateKpi("CertificatesMonitored", "Monitored endpoints", view.Total, false),
+            CertificateKpi("CertificatesValid", "Valid", view.Ok, false),
+            CertificateKpi("CertificatesExpiring", "Expiring", view.Expiring, true),
+            CertificateKpi("CertificatesExpired", "Expired", view.Expired, true),
+            CertificateKpi("CertificatesNotYetValid", "Not yet valid", view.NotYetValid, true),
+            CertificateKpi("CertificatesUnreachable", "Unreachable", view.Unreachable, true),
+            CertificateKpi("CertificatesTrustIssues", "Trust issues", view.TrustIssues, true),
+            CertificateKpi("CertificatesNotChecked", "Not checked", view.NotChecked, false),
+        ];
         return view;
+    }
+
+    private ViewKpi CertificateKpi(string key, string label, int count, bool isRisk)
+    {
+        ResolvedKpiThresholds? thresholds = KpiThresholdDefaults.BuiltIn.TryGetValue(key, out var builtIn)
+            ? _thresholds.Resolve(key, builtIn, null)
+            : _thresholds.GetConfigured(key) is { } configured
+                ? KpiThresholdService.Resolve(configured, key, new ResolvedKpiThresholds(1, 1), null)
+                : null;
+        return new ViewKpi
+        {
+            Key = key,
+            Label = ToolCatalog.Localize($"Kpi_{key}", label),
+            Count = count,
+            SectionId = "cert-endpoints-title",
+            IsRisk = isRisk,
+            Severity = thresholds is { } t ? KpiThresholdService.LevelFor(count, t).ToString().ToLowerInvariant() : null,
+            WarnThreshold = thresholds?.Medium,
+            FailThreshold = thresholds?.High
+        };
     }
 
     private static int StatusRank(string status) => status switch
@@ -798,6 +835,7 @@ public class DashboardController : ControllerBase
     private ViewKpi ToViewKpi(KpiInfo kpi, DashboardSummary summary)
     {
         var result = _exclusions.Evaluate(summary, kpi.Key);
+        var thresholds = result.Error == null ? ResolveThresholds(kpi.Key, summary) : null;
         return new ViewKpi
         {
             Key = kpi.Key,
@@ -808,12 +846,14 @@ public class DashboardController : ControllerBase
             Color = ResolveColor(kpi.CssColor),
             SectionId = kpi.SectionId,
             IsRisk = kpi.IsRiskKpi,
-            Severity = result.Error == null ? ResolveSeverity(kpi.Key, result.Count, summary) : null,
+            Severity = thresholds is { } t ? KpiThresholdService.LevelFor(result.Count, t).ToString().ToLowerInvariant() : null,
+            WarnThreshold = thresholds?.Medium,
+            FailThreshold = thresholds?.High,
             ExclusionsNotApplied = result.NotApplied
         };
     }
 
-    private string? ResolveSeverity(string kpiKey, int count, DashboardSummary summary)
+    private ResolvedKpiThresholds? ResolveThresholds(string kpiKey, DashboardSummary summary)
     {
         ResolvedKpiThresholds? thresholds = null;
         var lookup = _exclusions.LookupFor(summary);
@@ -821,8 +861,7 @@ public class DashboardController : ControllerBase
             thresholds = _thresholds.Resolve(kpiKey, builtIn, lookup);
         else if (_thresholds.GetConfigured(kpiKey) is { } configured)
             thresholds = KpiThresholdService.Resolve(configured, kpiKey, new ResolvedKpiThresholds(1, 1), lookup);
-        if (thresholds is null) return null;
-        return KpiThresholdService.LevelFor(count, thresholds.Value).ToString().ToLowerInvariant();
+        return thresholds;
     }
 
     /// <summary>

@@ -1,6 +1,7 @@
 // UI strings for the React dashboard. English is the default; additional cultures
 // (de, es, fr, hu, it) are added alongside and selected from <html lang>.
 const en = {
+  kpiRiskIcon: 'This KPI is considered potentially risky', kpiNoRiskIcon: 'This KPI is not considered risky',
   roles: { ActiveRolesAdmin: 'Active Roles Admin', DashboardAdministrator: 'Dashboard Admin', Auditor: 'Auditor', PowerUser: 'Power User', User: 'User' } as Record<string, string>,
   activeRoles: 'Active Roles',
   dashboard: 'Dashboard',
@@ -49,7 +50,8 @@ const en = {
     none: 'No endpoints are monitored.', manage: 'Manage in Certificate Inspector',
     statuses: { Ok: 'Valid', Expiring: 'Expiring', Expired: 'Expired', NotYetValid: 'Not yet valid', Error: 'Unreachable', NotChecked: 'Not checked' } as Record<string, string>,
   },
-  noActionRequired: 'No action required', severityNone: 'None', severityLow: 'Low', severityMedium: 'Medium', severityHigh: 'High', excluded: 'Excluded', excludedHint: 'Matches a configured exclusion and is not counted', exclusionsNotApplied: 'Exclusions are configured but cannot be applied to this count', exclusionsNotAppliedDetail: 'Exclusions are configured for this KPI, but its count cannot be adjusted because the detail list is incomplete or has no name/DN column. Matching objects are still counted.',
+  noActionRequired: 'No action required', thresholdNotSet: 'No threshold set', warnNotReached: 'Warn threshold {0} not reached', warnExceeded: 'Warn threshold {0} exceeded', failExceeded: 'Fail threshold {0} exceeded', severityNone: 'None', severityLow: 'Low', severityMedium: 'Medium', severityHigh: 'High', excluded: 'Excluded', excludedHint: 'Matches a configured exclusion and is not counted', exclusionsNotApplied: 'Exclusions are configured but cannot be applied to this count', exclusionsNotAppliedDetail: 'Exclusions are configured for this KPI, but its count cannot be adjusted because the detail list is incomplete or has no name/DN column. Matching objects are still counted.',
+  riskLevel: 'Risk: {0}',
   viewDetails: 'View details',
   footer: 'Active Roles Dashboard',
   close: 'Close',
@@ -120,6 +122,7 @@ const en = {
     SpnUserAccounts: 'Service accounts that have a service principal name.',
     UserAccountLockedOut: 'User accounts currently locked out.',
     CircularGroupNesting: 'Circular group nesting detected.',
+    DeepGroupNesting: 'Groups nested beyond the configured depth.',
     ExpiredUsers: 'User accounts past their expiration date.',
     NeverLoggedIn: 'Users with no sign-in activity.',
     ReversibleEncryption: 'Accounts configured for reversible encryption.',
@@ -153,6 +156,7 @@ const merge = (o: Overrides): Strings => ({
 } as Strings);
 
 const de = merge({
+  thresholdNotSet: 'Kein Schwellenwert festgelegt', warnNotReached: 'Warnschwellenwert {0} nicht erreicht', warnExceeded: 'Warnschwellenwert {0} überschritten', failExceeded: 'Fehlerschwellenwert {0} überschritten', kpiRiskIcon: 'Dieser KPI gilt als potenziell riskant', kpiNoRiskIcon: 'Dieser KPI gilt nicht als riskant',
   cert: {
     title: 'Zertifikate',
     monitored: 'Überwachte Endpunkte', valid: 'Gültig', expiring: 'Läuft ab', expired: 'Abgelaufen',
@@ -179,7 +183,7 @@ const de = merge({
   searchMoreResults: (n) => `${n} weitere - weitertippen, um die Ergebnisse einzugrenzen`,
   sourceDistributionHint: 'Alle Quelldiagramme in einem übersichtlichen Abschnitt.', dataSources: 'Datenquellen',
   arsManagedObjects: 'Von Active Roles lizenzierte Benutzer', arsLicensedUsersHint: 'Aus der Active Roles-Statistik verwalteter Objekte (Lizenzierung). Kein Hinweis darauf, dass sich jeder Benutzer im verwalteten Bereich von Active Roles befindet.', showAsBar: 'Als Balkendiagramm anzeigen', showAsDonut: 'Als Ringdiagramm anzeigen', total: 'Gesamt', actionRequired: 'Handlungsbedarf',
-  noActionRequired: 'Kein Handlungsbedarf', severityNone: 'Keine', severityLow: 'Niedrig', severityMedium: 'Mittel', severityHigh: 'Hoch', excluded: 'Ausgeschlossen', excludedHint: 'Entspricht einem konfigurierten Ausschluss und wird nicht gezählt', exclusionsNotApplied: 'Ausschlüsse konfiguriert, aber auf diese Anzahl nicht anwendbar', exclusionsNotAppliedDetail: 'Für diesen KPI sind Ausschlüsse konfiguriert, die Anzahl kann jedoch nicht angepasst werden, da die Detailliste unvollständig ist oder keine Namens-/DN-Spalte enthält. Passende Objekte werden weiterhin gezählt.', viewDetails: 'Details anzeigen',
+  severityHigh: 'Hoch', riskLevel: 'Risiko: {0}',
   detailTableRegion: (l) => `Detailtabelle: ${l}`, actions: 'Aktionen', openInWebInterface: 'In der Weboberfläche öffnen', configureWebInterface: 'Weboberflächen-URL in den Einstellungen konfigurieren',
   sortDescending: 'Von Z bis A sortieren', exportTitle: 'Exportieren', whatToExport: 'Was soll exportiert werden',
   entireDashboard: 'Gesamtes Dashboard', aDashboard: 'Ein Dashboard', aCategory: 'Eine Kategorie', aSingleKpi: 'Eine einzelne Kennzahl',
@@ -200,6 +204,7 @@ const de = merge({
 });
 
 const es = merge({
+  thresholdNotSet: 'No hay ningún umbral establecido', warnNotReached: 'Umbral de advertencia {0} no alcanzado', warnExceeded: 'Umbral de advertencia {0} superado', failExceeded: 'Umbral de error {0} superado', kpiRiskIcon: 'Este KPI se considera potencialmente arriesgado', kpiNoRiskIcon: 'Este KPI no se considera arriesgado',
   cert: {
     title: 'Certificados',
     monitored: 'Puntos de conexión supervisados', valid: 'Válidos', expiring: 'Próximos a expirar', expired: 'Expirados',
@@ -225,7 +230,7 @@ const es = merge({
   searchMoreResults: (n) => `${n} más - siga escribiendo para acotar los resultados`,
   sourceDistribution: 'Distribución por origen', sourceDistributionHint: 'Todos los gráficos de origen en una sola sección.',
   dataSources: 'Orígenes de datos', arsManagedObjects: 'Usuarios con licencia de Active Roles', arsLicensedUsersHint: 'Según las estadísticas de objetos administrados de Active Roles (licencias). No indica que todos los usuarios estén en el ámbito administrado de Active Roles.', showAsBar: 'Mostrar como gráfico de barras', showAsDonut: 'Mostrar como gráfico de anillo', total: 'Total',
-  actionRequired: 'Acción necesaria', noActionRequired: 'No se requiere ninguna acción', severityNone: 'Ninguno', severityLow: 'Bajo', severityMedium: 'Medio', severityHigh: 'Alto', excluded: 'Excluido', excludedHint: 'Coincide con una exclusión configurada y no se cuenta', exclusionsNotApplied: 'Hay exclusiones configuradas, pero no se pueden aplicar a este recuento', exclusionsNotAppliedDetail: 'Hay exclusiones configuradas para este KPI, pero su recuento no se puede ajustar porque la lista de detalles está incompleta o no tiene columna de nombre/DN. Los objetos coincidentes se siguen contando.',
+  severityHigh: 'Alto', riskLevel: 'Riesgo: {0}',
   detailTableRegion: (l) => `Tabla de detalles: ${l}`, actions: 'Acciones', openInWebInterface: 'Abrir en la interfaz web', configureWebInterface: 'Configure la URL de la interfaz web en Configuración',
   sortDescending: 'Ordenar de Z a A', exportTitle: 'Exportar', whatToExport: 'Qué exportar',
   entireDashboard: 'Panel completo', aDashboard: 'Un panel', aCategory: 'Una categoría', aSingleKpi: 'Un solo KPI',
@@ -246,6 +251,7 @@ const es = merge({
 });
 
 const fr = merge({
+  thresholdNotSet: 'Aucun seuil défini', warnNotReached: 'Seuil d’avertissement {0} non atteint', warnExceeded: 'Seuil d’avertissement {0} dépassé', failExceeded: 'Seuil d’échec {0} dépassé', kpiRiskIcon: 'Ce KPI est considéré comme potentiellement risqué', kpiNoRiskIcon: 'Ce KPI n’est pas considéré comme risqué',
   cert: {
     title: 'Certificats',
     monitored: 'Points de terminaison surveillés', valid: 'Valides', expiring: 'Expirent bientôt', expired: 'Expirés',
@@ -271,7 +277,7 @@ const fr = merge({
   searchKpis: 'Rechercher des KPI', searchKpisPlaceholder: 'Rechercher des KPI...', searchNoResults: 'Aucun KPI ne correspond à votre recherche',
   searchMoreResults: (n) => `${n} de plus - continuez à saisir pour affiner les résultats`,
   sourceDistributionHint: 'Tous les graphiques de source regroupés dans une seule section.', dataSources: 'Sources de données',
-  arsManagedObjects: 'Utilisateurs sous licence Active Roles', arsLicensedUsersHint: 'Issu des statistiques d’objets gérés d’Active Roles (licences). N’indique pas que chaque utilisateur se trouve dans l’étendue gérée par Active Roles.', showAsBar: 'Afficher en graphique à barres', showAsDonut: 'Afficher en graphique en anneau', total: 'Total', actionRequired: 'Action requise', noActionRequired: 'Aucune action requise', severityNone: 'Aucun', severityLow: 'Faible', severityMedium: 'Moyen', severityHigh: 'Élevé', excluded: 'Exclu', excludedHint: 'Correspond à une exclusion configurée et n’est pas comptabilisé', exclusionsNotApplied: 'Des exclusions sont configurées mais ne peuvent pas être appliquées à ce décompte', exclusionsNotAppliedDetail: 'Des exclusions sont configurées pour ce KPI, mais son décompte ne peut pas être ajusté car la liste détaillée est incomplète ou ne contient pas de colonne nom/DN. Les objets correspondants sont toujours comptabilisés.',
+  severityHigh: 'Élevé', riskLevel: 'Risque : {0}',
   detailTableRegion: (l) => `Tableau des détails : ${l}`, actions: 'Actions', openInWebInterface: "Ouvrir dans l'interface Web", configureWebInterface: "Configurez l'URL de l'interface Web dans les paramètres",
   rowsShown: (s, n) => `${s} lignes affichées sur ${n}`, rowsFiltered: (s, n) => `${s} lignes sur ${n} correspondent aux filtres actuels.`, clearFilters: 'Effacer les filtres', noFilterMatches: 'Aucune ligne ne correspond aux filtres actuels', filterColumn: (c) => `Filtrer ${c}`, filterSearch: 'Rechercher des valeurs', filterBlank: '(Vide)', sortAscending: 'Trier de A à Z', sortDescending: 'Trier de Z à A',
   exportTitle: 'Exporter', whatToExport: 'Élément à exporter', entireDashboard: 'Tableau de bord complet', aDashboard: 'Un tableau de bord',
@@ -291,6 +297,7 @@ const fr = merge({
 });
 
 const hu = merge({
+  thresholdNotSet: 'Nincs beállított küszöbérték', warnNotReached: 'A(z) {0} figyelmeztetési küszöbérték nincs elérve', warnExceeded: 'A(z) {0} figyelmeztetési küszöbérték túllépve', failExceeded: 'A(z) {0} hibaküszöbérték túllépve', kpiRiskIcon: 'Ez a KPI potenciálisan kockázatosnak minősül', kpiNoRiskIcon: 'Ez a KPI nem minősül kockázatosnak',
   cert: {
     title: 'Tanúsítványok',
     monitored: 'Figyelt végpontok', valid: 'Érvényes', expiring: 'Hamarosan lejár', expired: 'Lejárt',
@@ -335,6 +342,7 @@ const hu = merge({
 });
 
 const it = merge({
+  thresholdNotSet: 'Nessuna soglia impostata', warnNotReached: 'Soglia di avviso {0} non raggiunta', warnExceeded: 'Soglia di avviso {0} superata', failExceeded: 'Soglia di errore {0} superata', kpiRiskIcon: 'Questo KPI è considerato potenzialmente rischioso', kpiNoRiskIcon: 'Questo KPI non è considerato rischioso',
   cert: {
     title: 'Certificati',
     monitored: 'Endpoint monitorati', valid: 'Validi', expiring: 'In scadenza', expired: 'Scaduti',
@@ -359,7 +367,7 @@ const it = merge({
   searchKpis: 'Cerca KPI', searchKpisPlaceholder: 'Cerca KPI...', searchNoResults: 'Nessun KPI corrisponde alla ricerca',
   searchMoreResults: (n) => `Altri ${n} - continua a digitare per restringere i risultati`,
   sourceDistributionHint: 'Tutti i grafici di origine in un’unica sezione.', dataSources: 'Origini dati',
-  arsManagedObjects: 'Utenti con licenza Active Roles', arsLicensedUsersHint: 'Dalle statistiche degli oggetti gestiti di Active Roles (licenze). Non indica che ogni utente rientri nell’ambito gestito di Active Roles.', showAsBar: 'Mostra come grafico a barre', showAsDonut: 'Mostra come grafico ad anello', total: 'Totale', actionRequired: 'Azione richiesta', noActionRequired: 'Nessuna azione richiesta', severityNone: 'Nessuna', severityLow: 'Bassa', severityMedium: 'Media', severityHigh: 'Alta', excluded: 'Escluso', excludedHint: 'Corrisponde a un’esclusione configurata e non viene conteggiato', exclusionsNotApplied: 'Esclusioni configurate ma non applicabili a questo conteggio', exclusionsNotAppliedDetail: 'Per questo KPI sono configurate esclusioni, ma il conteggio non può essere modificato perché l’elenco dei dettagli è incompleto o non ha una colonna nome/DN. Gli oggetti corrispondenti vengono comunque conteggiati.',
+  severityHigh: 'Alta', riskLevel: 'Rischio: {0}',
   detailTableRegion: (l) => `Tabella dei dettagli: ${l}`, actions: 'Azioni', openInWebInterface: "Apri nell'interfaccia Web", configureWebInterface: "Configura l'URL dell'interfaccia Web nelle Impostazioni",
   rowsShown: (s, n) => `Visualizzate ${s} di ${n} righe`, rowsFiltered: (s, n) => `${s} di ${n} righe corrispondono ai filtri correnti.`, clearFilters: 'Cancella filtri', noFilterMatches: 'Nessuna riga corrisponde ai filtri correnti', filterColumn: (c) => `Filtra ${c}`, filterSearch: 'Cerca valori', filterBlank: '(Vuoto)', sortAscending: 'Ordina dalla A alla Z', sortDescending: 'Ordina dalla Z alla A',
   exportTitle: 'Esporta', whatToExport: 'Cosa esportare', entireDashboard: 'Intera dashboard', aDashboard: 'Una dashboard',

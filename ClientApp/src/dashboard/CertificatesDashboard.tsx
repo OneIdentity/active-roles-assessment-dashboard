@@ -1,5 +1,6 @@
+import type { ReactNode } from 'react';
 import { withBase, type CertificateRow, type CertificatesView } from './api';
-import { formatNumber, t } from './strings';
+import { t } from './strings';
 
 const formatDate = (value: string | null) =>
   value ? new Date(value).toLocaleString(document.documentElement.lang || undefined) : '';
@@ -15,29 +16,11 @@ const trustNotes = (row: CertificateRow) =>
   ].filter(Boolean);
 
 /** Read-only view of the latest monitored endpoint certificate results. */
-export function CertificatesDashboard({ view }: { view: CertificatesView }) {
-  const metrics: [string, number, boolean][] = [
-    [t.cert.monitored, view.total, false],
-    [t.cert.valid, view.ok, false],
-    [t.cert.expiring, view.expiring, view.expiring > 0],
-    [t.cert.expired, view.expired, view.expired > 0],
-    [t.cert.notYetValid, view.notYetValid, view.notYetValid > 0],
-    [t.cert.unreachable, view.unreachable, view.unreachable > 0],
-    [t.cert.trustIssues, view.trustIssues, view.trustIssues > 0],
-    [t.cert.notChecked, view.notChecked, false],
-  ];
-
+export function CertificatesDashboard({ view, kpis }: { view: CertificatesView; kpis: ReactNode }) {
   return (
     <div className="ad-sections">
       <section className="ad-overview" aria-label={t.cert.title}>
-        <div className="ad-summary-metrics">
-          {metrics.map(([label, value, risk]) => (
-            <div className={`ad-summary-metric ${risk ? 'has-risk' : ''}`} key={label}>
-              <div className="ad-summary-label"><span>{label}</span></div>
-              <div className="ad-summary-value">{formatNumber(value)}</div>
-            </div>
-          ))}
-        </div>
+        {kpis}
         <p className="cert-hint">{t.cert.warningHint(view.warningDays)}</p>
       </section>
 

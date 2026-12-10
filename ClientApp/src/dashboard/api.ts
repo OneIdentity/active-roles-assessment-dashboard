@@ -68,6 +68,8 @@ export interface ViewKpi {
   sectionId: string;
   isRisk: boolean;
   severity?: 'none' | 'low' | 'medium' | 'high' | null;
+  warnThreshold?: number | null;
+  failThreshold?: number | null;
   exclusionsNotApplied?: boolean;
 }
 
@@ -128,6 +130,7 @@ export interface CertificatesView {
   unreachable: number;
   notChecked: number;
   trustIssues: number;
+  kpis: ViewKpi[];
   endpoints: CertificateRow[];
 }
 

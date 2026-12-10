@@ -1,4 +1,4 @@
-﻿.ad-dashboard-design {
+.ad-dashboard-design {
     background: var(--oi-background-color-secondary);
 }
 
@@ -1063,3 +1063,41 @@
 .cert-status.severity-medium { background: rgba(217,119,6,.15); color: #b45309; }
 .cert-status.severity-high { background: rgba(220,38,38,.15); color: #b91c1c; }
 .cert-notes { color: #b45309; opacity: 1 !important; }
+
+/* TRIAL: Certificates-style KPI tiles inside category accordions (see TILE_CATEGORIES). */
+.ad-category-content .kpi-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 24px; margin-top: 8px; }
+.ad-category-content .kpi-tile { display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-width: 0; padding: 16px 0; border: 0; border-bottom: 1px solid var(--oi-border-color-default); border-radius: 0; background: transparent; box-shadow: none; text-align: left; cursor: pointer; font: inherit; }
+.ad-category-content .kpi-tile:hover { background: var(--oi-background-color-secondary); }
+.ad-category-content .kpi-tile:focus-visible { outline: 2px solid var(--oi-border-color-focus); outline-offset: 2px; }
+.ad-category-content .kpi-tile-label { display: flex; align-items: center; gap: 8px; color: var(--oi-content-color-primary); font-size: 14px; font-weight: 400; line-height: 20px; }
+.ad-category-content .kpi-tile-icon { display: block; flex: 0 0 20px; width: 20px; height: 20px; background-color: var(--oi-content-color-secondary); mask: url('../images/figma-info.svg') center / contain no-repeat; -webkit-mask: url('../images/figma-info.svg') center / contain no-repeat; }
+.ad-category-content .kpi-tile.is-risk .kpi-tile-icon { background-color: var(--oi-content-color-warning); mask-image: url('../images/figma-info-status.svg'); -webkit-mask-image: url('../images/figma-info-status.svg'); }
+.ad-category-content .kpi-tile.is-risk.has-risk .kpi-tile-icon { background-color: var(--oi-content-color-error); mask-image: url('../images/figma-risk.svg'); -webkit-mask-image: url('../images/figma-risk.svg'); }
+.ad-category-content .kpi-tile.is-risk.has-risk.severity-low .kpi-tile-icon { background-color: var(--oi-content-color-tertiary); mask-image: url('../images/figma-info-status.svg'); -webkit-mask-image: url('../images/figma-info-status.svg'); }
+.ad-category-content .kpi-tile.is-risk.has-risk.severity-medium .kpi-tile-icon { background-color: var(--oi-content-color-warning); }
+/* When thresholds apply they drive the value colour; keep the risk icon in step with it. */
+.ad-category-content .kpi-tile.kpi-tile.is-risk:not(.is-pass):not(.is-warn):not(.is-fail) .kpi-tile-icon { background-color: var(--oi-content-color-primary); }
+.ad-category-content .kpi-tile.kpi-tile.is-risk.is-pass .kpi-tile-icon { background-color: var(--oi-content-color-success); mask-image: url('../images/figma-info-status.svg'); -webkit-mask-image: url('../images/figma-info-status.svg'); }
+.ad-category-content .kpi-tile.kpi-tile.is-risk.is-warn .kpi-tile-icon { background-color: var(--oi-content-color-warning); mask-image: url('../images/figma-info-status.svg'); -webkit-mask-image: url('../images/figma-info-status.svg'); }
+.ad-category-content .kpi-tile.kpi-tile.is-risk.is-fail .kpi-tile-icon { background-color: var(--oi-content-color-error); mask-image: url('../images/figma-risk.svg'); -webkit-mask-image: url('../images/figma-risk.svg'); }
+.ad-category-content .kpi-tile.is-pass .kpi-tile-icon { background-color: var(--oi-content-color-success); }
+.ad-category-content .kpi-tile.is-warn .kpi-tile-icon { background-color: var(--oi-content-color-warning); }
+.ad-category-content .kpi-tile.is-fail .kpi-tile-icon { background-color: var(--oi-content-color-error); }
+.ad-category-content .kpi-tile-value {
+  display: block;
+  width: 100%;
+  padding: 12px 0;
+  color: var(--oi-content-color-primary);
+  font-family: var(--oi-font-family-code);
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 40px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.ad-category-content .kpi-tile.is-pass .kpi-tile-value { color: var(--oi-content-color-success); }
+.ad-category-content .kpi-tile.is-warn .kpi-tile-value { color: var(--oi-content-color-warning); }
+.ad-category-content .kpi-tile.is-fail .kpi-tile-value { color: var(--oi-content-color-error); }
+@media (max-width: 1400px) { .ad-category-content .kpi-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .ad-category-content .kpi-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .ad-category-content .kpi-tiles { grid-template-columns: 1fr; } }
