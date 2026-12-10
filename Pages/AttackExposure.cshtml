@@ -78,6 +78,67 @@
         <div class="membership-warning" id="expMembershipWarning" role="status">@Model.EntraMembershipPendingWarning</div>
     }
 
+    <section class="snap-card exp-history">
+        <div class="snap-card-head">
+            <h2>@Localizer["CompareAndTrend"]</h2>
+            <div class="iris-segmented" role="group" aria-label="@Localizer["CompareAndTrend"]">
+                <button type="button" id="expCompareOpenBtn" title="@Localizer["Compare"]" aria-label="@Localizer["Compare"]" disabled="@(!Model.CanCompareExposureReports || Model.Snapshots.Count == 0)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></button>
+                @if (Model.Trend.Labels.Count > 1)
+                {
+                    <span class="exp-action-divider" aria-hidden="true"></span>
+                    <button type="button" id="expTrendToggle" aria-pressed="true" aria-controls="expTrendCard" title="@Localizer["ExposureTrend"]" aria-label="@Localizer["ExposureTrend"]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m5 16 5-5 4 3 6-7"/><circle cx="20" cy="7" r="1"/></svg></button>
+                }
+            </div>
+        </div>
+        <p class="atk-note">@Localizer["CompareNote", $"{pathBase}/Snapshots"]</p>
+        @if (Model.Snapshots.Count == 0)
+        {
+            <div class="membership-warning" role="status">@Localizer["NoSnapshotsWarning"]</div>
+        }
+    </section>
+
+    @if (Model.Snapshots.Count > 0)
+    {
+        var baselineId = Model.Snapshots.Any(s => s.Id == Model.FromId) ? Model.FromId : Model.Snapshots[0].Id;
+        var toId = Model.Snapshots.Any(s => s.Id == Model.ToId) && Model.ToId != baselineId ? Model.ToId : "current";
+        <div class="iris-sidesheet-backdrop" id="expCompareBackdrop" data-exp-sheet-close hidden></div>
+        <aside class="iris-sidesheet" id="expCompareSheet" role="dialog" aria-modal="true" aria-labelledby="expCompareTitle" hidden>
+            <form method="get" id="expCompareForm">
+                <div class="iris-sidesheet-header">
+                    <h2 id="expCompareTitle">@Localizer["Compare"]</h2>
+                    <button type="button" class="iris-sidesheet-close" data-exp-sheet-close aria-label="@Localizer["Cancel"]">&times;</button>
+                </div>
+                <div class="iris-sidesheet-body">
+                    <label class="snap-field">
+                        <span>@Localizer["Baseline"]</span>
+                        <select name="FromId" id="expFromId" class="snap-input">
+                            @foreach (var s in Model.Snapshots)
+                            {
+                                var lbl = string.IsNullOrWhiteSpace(s.Label) ? s.CreatedUtc.ToString("yyyy-MM-dd HH:mm") : $"{s.Label} ({s.CreatedUtc:yyyy-MM-dd HH:mm})";
+                                <option value="@s.Id" selected="@(s.Id == baselineId)">@lbl</option>
+                            }
+                        </select>
+                    </label>
+                    <label class="snap-field">
+                        <span>@Localizer["CompareTo"]</span>
+                        <select name="ToId" id="expToId" class="snap-input">
+                            <option value="current" selected="@(toId == "current")">@Localizer["CurrentLive"]</option>
+                            @foreach (var s in Model.Snapshots)
+                            {
+                                var lbl = string.IsNullOrWhiteSpace(s.Label) ? s.CreatedUtc.ToString("yyyy-MM-dd HH:mm") : $"{s.Label} ({s.CreatedUtc:yyyy-MM-dd HH:mm})";
+                                <option value="@s.Id" selected="@(s.Id == toId)">@lbl</option>
+                            }
+                        </select>
+                    </label>
+                </div>
+                <div class="iris-sidesheet-footer">
+                    <button type="button" class="snap-btn" data-exp-sheet-close>@Localizer["Cancel"]</button>
+                    <button type="submit" id="expCompareBtn" class="snap-btn snap-btn-primary" disabled="@(!Model.CanCompareExposureReports)">@Localizer["Compare"]</button>
+                </div>
+            </form>
+        </aside>
+    }
+
     <div class="atk-summary">
         <div class="atk-stat exp-high">
             <div class="atk-stat-val">@Model.Exposure.HighCount</div>
@@ -102,53 +163,12 @@
         @Localizer["GeneratedAt", Model.Exposure.GeneratedAt.ToString("yyyy-MM-dd HH:mm:ss")]
     </p>
 
-    <section class="snap-card exp-history">
-        <h2>@Localizer["CompareAndTrend"]</h2>
-        <p class="atk-note">
-            @Localizer["CompareNote", $"{pathBase}/Snapshots"]
-        </p>
-
-        @if (!Model.Snapshots.Any())
-        {
-            <div class="membership-warning" role="status">
-                @Localizer["NoSnapshotsWarning"]
-            </div>
-        }
-        else
-        {
-            <form method="get" class="exp-compare-form" id="expCompareForm">
-                <label>
-                    @Localizer["Baseline"]
-                    <select name="FromId" id="expFromId" class="snap-input"@(Model.CanCompareExposureReports ? "" : " disabled")>
-                        <option value="">@Localizer["SelectPlaceholder"]</option>
-                        @foreach (var s in Model.Snapshots)
-                        {
-                            var lbl = string.IsNullOrWhiteSpace(s.Label)
-                                ? s.CreatedUtc.ToString("yyyy-MM-dd HH:mm")
-                                : $"{s.Label} ({s.CreatedUtc:yyyy-MM-dd HH:mm})";
-                            <option value="@s.Id" selected="@(s.Id == Model.FromId)">@lbl</option>
-                        }
-                    </select>
-                </label>
-                <label>
-                    @Localizer["CompareTo"]
-                    <select name="ToId" id="expToId" class="snap-input"@(Model.CanCompareExposureReports ? "" : " disabled")>
-                        <option value="current" selected="@(Model.ToId == "current" || string.IsNullOrEmpty(Model.ToId))">@Localizer["CurrentLive"]</option>
-                        @foreach (var s in Model.Snapshots)
-                        {
-                            var lbl = string.IsNullOrWhiteSpace(s.Label)
-                                ? s.CreatedUtc.ToString("yyyy-MM-dd HH:mm")
-                                : $"{s.Label} ({s.CreatedUtc:yyyy-MM-dd HH:mm})";
-                            <option value="@s.Id" selected="@(s.Id == Model.ToId)">@lbl</option>
-                        }
-                    </select>
-                </label>
-                <button type="submit" id="expCompareBtn"@(Model.CanCompareExposureReports ? "" : " disabled") class="snap-btn snap-btn-primary">@Localizer["Compare"]</button>
-            </form>
-
-            @if (Model.Comparison != null)
-            {
-                var cmp = Model.Comparison;
+    @if (Model.Comparison != null)
+    {
+        var cmp = Model.Comparison;
+        <section class="snap-card exp-history" id="expComparisonCard">
+            <a class="iris-sidesheet-close snap-card-close" href="@(pathBase)/AttackExposure" title="@Localizer["CloseComparison"]" aria-label="@Localizer["CloseComparison"]">&times;</a>
+            <h2>@Localizer["Compare"]</h2>
                 <div class="exp-cmp-summary">
                     <span class="delta-bad">▲ @Localizer["Pill_Increased", cmp.IncreasedCount]</span>
                     <span class="delta-good">▼ @Localizer["Pill_Decreased", cmp.DecreasedCount]</span>
@@ -157,7 +177,7 @@
                     <span class="delta-removed">－ @Localizer["Pill_Removed", cmp.RemovedCount]</span>
                 </div>
                 <p class="atk-note">
-                    @Html.Raw(Localizer["ComparingNote", cmp.FromLabel, cmp.ToLabel])
+                    @Localizer["ComparingNote", cmp.FromLabel, cmp.ToLabel]
                 </p>
 
                 <div class="exp-cmp-tactics">
@@ -196,16 +216,18 @@
                         </div>
                     }
                 </div>
-            }
+        </section>
+    }
 
-            @if (Model.Trend.Labels.Count > 1)
-            {
+    @if (Model.Trend.Labels.Count > 1)
+    {
                 var maxCount = Math.Max(1, Model.Trend.HighCounts
                     .Concat(Model.Trend.MediumCounts)
                     .Concat(Model.Trend.LowCounts)
                     .DefaultIfEmpty(0)
                     .Max());
-                <h3 class="exp-h3">@Localizer["ExposureTrend"]</h3>
+        <section class="snap-card exp-history" id="expTrendCard">
+                <h2>@Localizer["ExposureTrend"]</h2>
                 <p class="atk-note">@Localizer["TrendNote", Model.Trend.Labels.Count]</p>
                 <div class="exp-trend">
                     @for (var i = 0; i < Model.Trend.Labels.Count; i++)
@@ -223,9 +245,8 @@
                         </div>
                     }
                 </div>
-            }
-        }
-    </section>
+        </section>
+    }
 
     <div class="atk-matrix">
         @foreach (var tactic in Model.Exposure.Tactics)
@@ -286,20 +307,57 @@
 @await Html.PartialAsync("_ToastAndMembership")
 <script src="js/dashboard.js" asp-append-version="true"></script>
     <script>
-        // Keep the Compare button disabled until a Baseline snapshot is chosen (the baseline
-        // has a "select" placeholder with an empty value). The server also rejects an empty
-        // FromId, and users without CompareExposureReports are gated separately.
         (function () {
-            var canCompare = @(Model.CanCompareExposureReports ? "true" : "false");
+            var openBtn = document.getElementById('expCompareOpenBtn');
+            var sheet = document.getElementById('expCompareSheet');
+            var backdrop = document.getElementById('expCompareBackdrop');
             var fromSel = document.getElementById('expFromId');
+            var toSel = document.getElementById('expToId');
             var compareBtn = document.getElementById('expCompareBtn');
-            if (fromSel && compareBtn) {
-                var syncCompare = function () {
-                    compareBtn.disabled = !canCompare || !fromSel.value;
-                };
-                fromSel.addEventListener('change', syncCompare);
-                syncCompare();
+            var form = document.getElementById('expCompareForm');
+            var canCompare = @(Model.CanCompareExposureReports ? "true" : "false");
+            if (!sheet) return;
+
+            function syncCompare() {
+                compareBtn.disabled = !canCompare || !fromSel.value || fromSel.value === toSel.value;
             }
+            function closeSheet() {
+                sheet.hidden = true;
+                backdrop.hidden = true;
+                openBtn.focus();
+            }
+            openBtn.addEventListener('click', function () {
+                if (openBtn.disabled) return;
+                sheet.hidden = false;
+                backdrop.hidden = false;
+                fromSel.focus();
+            });
+            document.querySelectorAll('[data-exp-sheet-close]').forEach(function (element) {
+                element.addEventListener('click', closeSheet);
+            });
+            document.addEventListener('keydown', function (e) {
+                if (sheet.hidden) return;
+                if (e.key === 'Escape') { closeSheet(); return; }
+                if (e.key !== 'Tab') return;
+                var focusable = sheet.querySelectorAll('button:not(:disabled), select:not(:disabled)');
+                var first = focusable[0], last = focusable[focusable.length - 1];
+                if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+                else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+            });
+            fromSel.addEventListener('change', syncCompare);
+            toSel.addEventListener('change', syncCompare);
+            form.addEventListener('submit', function (e) { if (compareBtn.disabled) e.preventDefault(); });
+            syncCompare();
+        })();
+
+        (function () {
+            var toggle = document.getElementById('expTrendToggle');
+            var trend = document.getElementById('expTrendCard');
+            if (!toggle || !trend) return;
+            toggle.addEventListener('click', function () {
+                trend.hidden = !trend.hidden;
+                toggle.setAttribute('aria-pressed', String(!trend.hidden));
+            });
         })();
 
         // Entra membership finished loading in the background: exposure levels for
