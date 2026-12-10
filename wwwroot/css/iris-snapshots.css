@@ -55,6 +55,8 @@
 .iris-segmented svg { width: 18px; height: 18px; pointer-events: none; }
 .iris-segmented button:hover:not(:disabled), .iris-segmented a:hover { background: var(--oi-background-color-primary); box-shadow: var(--oi-shadow-low); }
 .iris-segmented button:not(:disabled):active, .iris-segmented a:active, .iris-segmented a[aria-current="true"] { background: var(--oi-background-color-secondary); color: var(--oi-content-color-primary); }
+.iris-segmented button.chart-visibility-toggle[aria-pressed="true"] { background: var(--oi-background-color-secondary); color: var(--oi-content-color-primary); }
+.snap-action-divider { width: 1px; align-self: stretch; background: var(--oi-border-color-muted); }
 .iris-segmented button:disabled, .iris-segmented [aria-disabled="true"] { opacity: .45; cursor: not-allowed; pointer-events: none; }
 .iris-segmented button:focus-visible, .iris-segmented a:focus-visible { outline: 2px solid var(--oi-border-color-focus); outline-offset: 1px; }
 .snap-inline-form { display: inline; }
@@ -114,6 +116,8 @@
 
 .snap-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .snap-card-head h2 { margin: 0; }
+.iris-snapshots .snap-card-head, .iris-snapshots .iris-segmented { flex-wrap: wrap; }
+.snap-card[hidden] { display: none; }
 .snap-field { display: flex; flex-direction: column; gap: 4px; font-weight: 500; margin-bottom: 16px; }
 .snap-swap-row { margin: -4px 0 12px; }
 .snap-swap-row .snap-btn { display: inline-flex; align-items: center; gap: 6px; }

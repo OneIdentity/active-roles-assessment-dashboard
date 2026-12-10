@@ -40,6 +40,9 @@ public class AssessmentsModel : DashboardPageModel
     [BindProperty(SupportsGet = true)]
     public string? Id { get; set; }
 
+    [BindProperty(SupportsGet = true)]
+    public bool HideAssessment { get; set; }
+
     /// <summary>Baseline run id for a comparison request.</summary>
     [BindProperty(SupportsGet = true)]
     public string? FromId { get; set; }
@@ -82,7 +85,7 @@ public class AssessmentsModel : DashboardPageModel
             await LoadFullSummaryAsync(token);
         }
 
-        if (!string.IsNullOrWhiteSpace(Id))
+        if (!HideAssessment && !string.IsNullOrWhiteSpace(Id))
         {
             Assessment = await _assessments.LoadAsync(Id);
             if (Assessment != null)
@@ -94,7 +97,7 @@ public class AssessmentsModel : DashboardPageModel
         await LoadHistoryAsync();
 
         // With no explicit selection, show the most recent saved run of this type.
-        if (Assessment == null && Comparison == null && string.IsNullOrWhiteSpace(Id) && History.Count > 0)
+        if (!HideAssessment && Assessment == null && Comparison == null && string.IsNullOrWhiteSpace(Id) && History.Count > 0)
         {
             var latest = History.OrderByDescending(h => h.GeneratedUtc).First();
             Assessment = await _assessments.LoadAsync(latest.Id);
@@ -209,7 +212,7 @@ public class AssessmentsModel : DashboardPageModel
         return RedirectToPage(new { Type, Id = Assessment.Id });
     }
 
-    public async Task<IActionResult> OnPostDeleteAsync(string id)
+    public async Task<IActionResult> OnPostDeleteAsync(string[]? ids, string? id)
     {
         var redirect = await InitializePageAsync();
         if (redirect != null) return redirect;
@@ -218,7 +221,13 @@ public class AssessmentsModel : DashboardPageModel
         if (!CanDeleteAssessments)
             return Redirect($"{Request.PathBase}/app/");
 
-        StatusMessage = _assessments.Delete(id) ? "Assessment deleted." : "Assessment not found.";
+        var requested = (ids ?? []).Concat(string.IsNullOrWhiteSpace(id) ? [] : [id])
+            .Where(value => !string.IsNullOrWhiteSpace(value))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var deleted = requested.Count(value => _assessments.Delete(value));
+        StatusMessage = deleted == requested.Count && deleted > 0
+            ? $"{deleted} assessment(s) deleted."
+            : $"{deleted} of {requested.Count} assessment(s) deleted; the rest were not found.";
         return RedirectToPage(new { Type });
     }
 

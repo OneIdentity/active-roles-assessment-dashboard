@@ -41,6 +41,12 @@
   <data name="CompareToCurrent" xml:space="preserve"><value>Összehasonlítás a jelenlegivel</value></data>
   <data name="DeleteAssessment" xml:space="preserve"><value>Értékelés törlése</value></data>
   <data name="ConfirmDelete" xml:space="preserve"><value>Törli ezt az értékelést?</value></data>
+  <data name="ConfirmDeleteSelected" xml:space="preserve"><value>Törli a kijelölt értékeléseket?</value></data>
+  <data name="NoAssessments" xml:space="preserve"><value>Ehhez a típushoz még nem mentettek értékelést.</value></data>
+  <data name="SelectAll" xml:space="preserve"><value>Összes értékelés kijelölése</value></data>
+  <data name="CompareAssessments" xml:space="preserve"><value>Értékelések összehasonlítása</value></data>
+  <data name="CloseAssessment" xml:space="preserve"><value>Értékelési eredmények bezárása</value></data>
+  <data name="CloseComparison" xml:space="preserve"><value>Összehasonlítás eredményeinek bezárása</value></data>
   <!-- Comparison -->
   <data name="Comparison" xml:space="preserve"><value>Összehasonlítás</value></data>
   <data name="ScorePill" xml:space="preserve"><value>Pontszám</value></data>

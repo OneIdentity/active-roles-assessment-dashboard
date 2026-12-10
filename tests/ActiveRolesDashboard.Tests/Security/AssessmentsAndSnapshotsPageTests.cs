@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using ActiveRolesDashboard.Models;
 using ActiveRolesDashboard.Services;
 using ActiveRolesDashboard.Tests.Infrastructure;
@@ -122,6 +123,182 @@ public class AssessmentsAndSnapshotsPageTests : IDisposable
         Assert.Null(await app.Services.GetRequiredService<AssessmentService>().LoadAsync(seeded.Id));
     }
 
+    [Fact]
+    public async Task Assessments_bulk_delete_removes_selected_and_reports_missing_ids()
+    {
+        var app = App(DashboardPermission.ViewAssessments, DashboardPermission.DeleteAssessments);
+        using var client = await SignedIn(app);
+        var first = await SeedAssessment("First");
+        var second = await SeedAssessment("Second");
+        var untouched = await SeedAssessment("Untouched");
+
+        var response = await client.PostAsync("/Assessments?handler=Delete", new FormUrlEncodedContent(new[]
+        {
+            new KeyValuePair<string, string>("Type", nameof(AssessmentType.ActiveDirectory)),
+            new KeyValuePair<string, string>("ids", first.Id),
+            new KeyValuePair<string, string>("ids", second.Id),
+            new KeyValuePair<string, string>("ids", first.Id),
+            new KeyValuePair<string, string>("ids", "..\\..\\appsettings")
+        }));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Contains("Type=ActiveDirectory", response.Headers.Location!.OriginalString);
+        var service = app.Services.GetRequiredService<AssessmentService>();
+        Assert.Null(await service.LoadAsync(first.Id));
+        Assert.Null(await service.LoadAsync(second.Id));
+        Assert.NotNull(await service.LoadAsync(untouched.Id));
+        var page = await client.GetStringAsync(response.Headers.Location);
+        Assert.Contains("2 of 3 assessment(s) deleted", page);
+    }
+
+    [Fact]
+    public async Task Assessments_bulk_delete_without_permission_keeps_all_results()
+    {
+        var app = App(DashboardPermission.ViewAssessments);
+        using var client = await SignedIn(app);
+        var first = await SeedAssessment("First");
+        var second = await SeedAssessment("Second");
+
+        var response = await client.PostAsync("/Assessments?handler=Delete", new FormUrlEncodedContent(new[]
+        {
+            new KeyValuePair<string, string>("ids", first.Id),
+            new KeyValuePair<string, string>("ids", second.Id)
+        }));
+
+        AssertRedirectedToApp(response);
+        var service = app.Services.GetRequiredService<AssessmentService>();
+        Assert.NotNull(await service.LoadAsync(first.Id));
+        Assert.NotNull(await service.LoadAsync(second.Id));
+    }
+
+    [Fact]
+    public async Task Assessments_history_renders_selection_and_sidesheets_for_one_saved_run()
+    {
+        var app = App(DashboardPermission.ViewAssessments, DashboardPermission.RunAndSaveAssessments,
+            DashboardPermission.CompareAssessments, DashboardPermission.DeleteAssessments);
+        using var client = await SignedIn(app);
+        var saved = await SeedAssessment();
+
+        var html = await client.GetStringAsync("/Assessments?Type=ActiveDirectory");
+
+        Assert.Contains("id=\"asmtRunSheet\"", html);
+        Assert.Contains("id=\"asmtCompareSheet\"", html);
+        Assert.Contains("id=\"asmtSelectAll\"", html);
+        Assert.Contains($"name=\"ids\" value=\"{saved.Id}\"", html);
+        Assert.Contains("value=\"current\"", html);
+        Assert.Contains("Delete the selected assessments?", html);
+        Assert.Contains("class=\"chart-visibility-toggle\" aria-pressed=\"true\" aria-controls=\"asmtTrendCard\"", html);
+        Assert.Contains("class=\"chart-visibility-toggle\" aria-pressed=\"true\" aria-controls=\"asmtCompositionCard\"", html);
+        Assert.Contains("<section class=\"asmt-card\" id=\"asmtTrendCard\">", html);
+        Assert.Contains("<section class=\"asmt-card\" id=\"asmtCompositionCard\">", html);
+    }
+
+    [Fact]
+    public async Task Assessments_empty_history_keeps_run_and_type_selection_available()
+    {
+        var app = App(DashboardPermission.ViewAssessments, DashboardPermission.RunAndSaveAssessments);
+        using var client = await SignedIn(app);
+
+        var html = await client.GetStringAsync("/Assessments?Type=ActiveDirectory");
+
+        Assert.Contains("id=\"asmtTypeSelect\"", html);
+        Assert.Contains("id=\"asmtRunOpenBtn\"", html);
+        Assert.Contains("No assessments have been saved for this type yet.", html);
+        Assert.DoesNotContain("id=\"asmtCompareSheet\"", html);
+        Assert.DoesNotContain("class=\"chart-visibility-toggle\"", html);
+        Assert.DoesNotContain("id=\"asmtTrendCard\"", html);
+        Assert.DoesNotContain("id=\"asmtCompositionCard\"", html);
+    }
+
+    [Fact]
+    public async Task Assessments_one_saved_run_can_be_compared_to_live()
+    {
+        var app = App(DashboardPermission.ViewAssessments, DashboardPermission.CompareAssessments);
+        using var client = await SignedIn(app);
+        var saved = await SeedAssessment("Live baseline");
+
+        var html = await client.GetStringAsync($"/Assessments?Type=ActiveDirectory&FromId={saved.Id}&ToId=current");
+
+        Assert.Contains("Live baseline", html);
+        Assert.Contains("Current (live)", html);
+        Assert.Contains("snap-cmp-caption", html);
+    }
+
+    private static string CloseHref(string html, string id)
+    {
+        var tag = Regex.Match(html, $"<a\\b[^>]*id=\"{Regex.Escape(id)}\"[^>]*>");
+        Assert.True(tag.Success, $"Close link {id} not found.");
+        var href = Regex.Match(tag.Value, "href=\"([^\"]+)\"");
+        Assert.True(href.Success, $"Close link {id} has no href.");
+        return WebUtility.HtmlDecode(href.Groups[1].Value);
+    }
+
+    [Fact]
+    public async Task Assessments_close_latest_hides_summary_and_categories_without_deleting_history()
+    {
+        var app = App(DashboardPermission.ViewAssessments);
+        using var client = await SignedIn(app);
+        var saved = await SeedAssessment();
+        var html = await client.GetStringAsync("/Assessments?Type=ActiveDirectory");
+        Assert.Contains("class=\"asmt-card asmt-scorecard\"", html);
+
+        var closed = await client.GetStringAsync(CloseHref(html, "asmtAssessmentClose"));
+
+        Assert.DoesNotContain("asmt-scorecard\"", closed);
+        Assert.DoesNotContain("asmt-cat-title", closed);
+        Assert.Contains($"name=\"ids\" value=\"{saved.Id}\"", closed);
+        Assert.Contains("value=\"ActiveDirectory\" selected=\"selected\"", closed);
+        Assert.NotNull(await app.Services.GetRequiredService<AssessmentService>().LoadAsync(saved.Id));
+    }
+
+    [Fact]
+    public async Task Assessments_close_comparison_does_not_reopen_latest_assessment()
+    {
+        var app = App(DashboardPermission.ViewAssessments, DashboardPermission.CompareAssessments);
+        using var client = await SignedIn(app);
+        var saved = await SeedAssessment();
+        var html = await client.GetStringAsync($"/Assessments?Type=ActiveDirectory&FromId={saved.Id}&ToId=current");
+        Assert.Contains("snap-cmp-caption", html);
+
+        var closed = await client.GetStringAsync(CloseHref(html, "asmtComparisonClose"));
+
+        Assert.DoesNotContain("snap-cmp-caption", closed);
+        Assert.DoesNotContain("asmt-scorecard\"", closed);
+        Assert.Contains($"name=\"ids\" value=\"{saved.Id}\"", closed);
+    }
+
+    [Fact]
+    public async Task Assessments_close_each_result_preserves_the_other_when_both_are_open()
+    {
+        var app = App(DashboardPermission.ViewAssessments, DashboardPermission.CompareAssessments);
+        using var client = await SignedIn(app);
+        var saved = await SeedAssessment();
+        var html = await client.GetStringAsync($"/Assessments?Type=ActiveDirectory&Id={saved.Id}&FromId={saved.Id}&ToId=current");
+
+        var assessmentClosed = await client.GetStringAsync(CloseHref(html, "asmtAssessmentClose"));
+        Assert.DoesNotContain("asmt-scorecard\"", assessmentClosed);
+        Assert.DoesNotContain("asmt-cat-title", assessmentClosed);
+        Assert.Contains("snap-cmp-caption", assessmentClosed);
+
+        var comparisonClosed = await client.GetStringAsync(CloseHref(html, "asmtComparisonClose"));
+        Assert.DoesNotContain("snap-cmp-caption", comparisonClosed);
+        Assert.Contains("class=\"asmt-card asmt-scorecard\"", comparisonClosed);
+        Assert.Contains("asmt-cat-title", comparisonClosed);
+    }
+
+    [Fact]
+    public async Task Assessments_compare_without_permission_does_not_render_comparison()
+    {
+        var app = App(DashboardPermission.ViewAssessments);
+        using var client = await SignedIn(app);
+        var saved = await SeedAssessment();
+
+        var html = await client.GetStringAsync($"/Assessments?Type=ActiveDirectory&FromId={saved.Id}&ToId=current");
+
+        Assert.DoesNotContain("snap-cmp-caption", html);
+        Assert.Contains("id=\"asmtCompareOpenBtn\" data-allowed=\"false\"", html);
+    }
+
     [Theory]
     [InlineData("does-not-exist")]
     [InlineData("..\\..\\appsettings")]
@@ -200,6 +377,27 @@ public class AssessmentsAndSnapshotsPageTests : IDisposable
     }
 
     // ---------------------------------------------------------------- Snapshots
+
+    [Fact]
+    public async Task Snapshots_trend_toggle_is_available_only_when_trend_is_shown()
+    {
+        var app = App(DashboardPermission.ViewSnapshots);
+        using var client = await SignedIn(app);
+
+        var empty = await client.GetStringAsync("/Snapshots");
+        Assert.DoesNotContain("aria-controls=\"snapTrendCard\"", empty);
+        await SeedSnapshot("First");
+        var single = await client.GetStringAsync("/Snapshots");
+        Assert.DoesNotContain("aria-controls=\"snapTrendCard\"", single);
+        await SeedSnapshot("Second");
+
+        var html = await client.GetStringAsync("/Snapshots");
+        Assert.Contains("class=\"chart-visibility-toggle\" aria-pressed=\"true\" aria-controls=\"snapTrendCard\"", html);
+        Assert.Contains("<section class=\"snap-card\" id=\"snapTrendCard\">", html);
+        Assert.Contains("id=\"snapshotTrendChart\"", html);
+        Assert.Contains("id=\"trendDashboard\"", html);
+        Assert.Contains("js/chart-visibility.js", html);
+    }
 
     [Fact]
     public async Task Snapshots_capture_saves_labelled_snapshot()

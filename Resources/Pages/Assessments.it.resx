@@ -36,6 +36,12 @@
   <data name="CompareToCurrent" xml:space="preserve"><value>Confronta con l'attuale</value></data>
   <data name="DeleteAssessment" xml:space="preserve"><value>Elimina valutazione</value></data>
   <data name="ConfirmDelete" xml:space="preserve"><value>Eliminare questa valutazione?</value></data>
+  <data name="ConfirmDeleteSelected" xml:space="preserve"><value>Eliminare le valutazioni selezionate?</value></data>
+  <data name="NoAssessments" xml:space="preserve"><value>Non sono ancora state salvate valutazioni di questo tipo.</value></data>
+  <data name="SelectAll" xml:space="preserve"><value>Seleziona tutte le valutazioni</value></data>
+  <data name="CompareAssessments" xml:space="preserve"><value>Confronta valutazioni</value></data>
+  <data name="CloseAssessment" xml:space="preserve"><value>Chiudi i risultati della valutazione</value></data>
+  <data name="CloseComparison" xml:space="preserve"><value>Chiudi i risultati del confronto</value></data>
   <data name="Comparison" xml:space="preserve"><value>Confronto</value></data>
   <data name="ScorePill" xml:space="preserve"><value>Punteggio</value></data>
   <data name="Grade" xml:space="preserve"><value>valutazione</value></data>
