@@ -41,6 +41,12 @@
   <data name="CompareToCurrent" xml:space="preserve"><value>Compare to current</value></data>
   <data name="DeleteAssessment" xml:space="preserve"><value>Delete assessment</value></data>
   <data name="ConfirmDelete" xml:space="preserve"><value>Delete this assessment?</value></data>
+  <data name="ConfirmDeleteSelected" xml:space="preserve"><value>Delete the selected assessments?</value></data>
+  <data name="NoAssessments" xml:space="preserve"><value>No assessments have been saved for this type yet.</value></data>
+  <data name="SelectAll" xml:space="preserve"><value>Select all assessments</value></data>
+  <data name="CompareAssessments" xml:space="preserve"><value>Compare assessments</value></data>
+  <data name="CloseAssessment" xml:space="preserve"><value>Close assessment results</value></data>
+  <data name="CloseComparison" xml:space="preserve"><value>Close comparison results</value></data>
   <!-- Comparison -->
   <data name="Comparison" xml:space="preserve"><value>Comparison</value></data>
   <data name="ScorePill" xml:space="preserve"><value>Score</value></data>

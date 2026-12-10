@@ -40,8 +40,11 @@ Each rule (`AssessmentRule`) has:
 
 ### Saved runs, history and compare
 
-- Each run is saved to history and can be re-viewed, exported (PDF/Word), or deleted.
-- Two saved runs **of the same type** can be compared side-by-side, or a saved baseline can be compared against a fresh **current (live)** evaluation. The comparison shows per-check status transitions (e.g. Fail → Pass), score/grade movement, and checks that were added or removed between runs.
+- Choose an assessment type in the Assessment card, then use its Run action to open the run panel. Each run is saved to that type's history and can be re-viewed, exported (PDF/Word), or deleted.
+- When history exists, use the two chart buttons to independently show or hide the score trend and check composition. Both charts are shown by default when the page loads.
+- Select one history row to view it or compare it against **current (live)**. Select two rows to compare saved runs; the older run is the default baseline. The comparison panel lets you change either selection. Select one or more rows and use Delete to remove them after confirmation.
+- Close the assessment summary to hide its result cards, or close the comparison to hide the comparison results. Closing results does not delete saved runs.
+- Comparisons are limited to runs **of the same type** and show per-check status transitions (e.g. Fail → Pass), score/grade movement, and checks that were added or removed between runs.
 - Comparing a membership-dependent type against *current* honors the same Entra-membership gate as running one, so a live comparison is never computed against provisional data.
 
 ### KPI thresholds and exclusions

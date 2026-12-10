@@ -102,6 +102,8 @@ This lets the UI colour a rising risk metric red and a falling one green, while 
 
 ## 5. Trend
 
+When at least two snapshots contain trend data, the Trend button in the Snapshots card shows or hides the chart and its filters. The trend is shown by default when the page loads.
+
 `BuildTrendAsync` builds a time-series across **all** saved snapshots:
 
 - Loads every snapshot, orders **oldest first**, and uses `CreatedUtc` (`yyyy-MM-dd HH:mm`) as the shared `Labels` axis.

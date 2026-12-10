@@ -6,13 +6,15 @@
 .asmt-card h2 { font-size: var(--oi-font-size-l); font-weight: 600; margin-bottom: 8px; }
 .asmt-card h4.snap-cmp-category { font-size: var(--oi-font-size-xs); font-weight: 600; margin: 12px 0 4px; color: var(--oi-content-color-secondary); text-transform: uppercase; letter-spacing: .03em; }
 
-.asmt-runbar { padding-top: 18px; padding-bottom: 18px; }
-.asmt-run-form { display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; }
-.asmt-run-field { display: flex; flex-direction: column; gap: 4px; font-size: var(--oi-font-size-xs); color: var(--oi-content-color-secondary); }
+.asmt-type-field { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-bottom: 16px; font-size: var(--oi-font-size-xs); color: var(--oi-content-color-secondary); }
+.asmt-history-table { overflow-x: auto; }
+.iris-assessments .snap-card-head, .iris-assessments .iris-segmented { flex-wrap: wrap; }
+.asmt-card[hidden] { display: none; }
 
 .asmt-scope-note { margin-top: var(--oi-spacing-l); padding: 8px 12px; border-radius: var(--oi-border-radius-default); background: var(--oi-background-color-info, var(--oi-background-color-secondary)); border: 1px solid var(--oi-border-color-muted); color: var(--oi-content-color-primary); }
 
-.asmt-scorecard { display: flex; align-items: center; gap: 24px; }
+.asmt-scorecard { position: relative; display: flex; align-items: center; gap: 24px; padding-right: 60px; }
+.asmt-scorecard-close { position: absolute; top: 16px; right: 16px; }
 .asmt-export { margin-left: auto; display: flex; gap: 8px; align-self: center; }
 .asmt-export .snap-icon-btn { width: auto; padding: 0 12px; gap: 6px; }
 .asmt-export-label { font-size: var(--oi-font-size-xs); font-weight: 600; }
