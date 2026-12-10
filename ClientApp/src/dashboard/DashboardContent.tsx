@@ -25,7 +25,6 @@ const severityLabel = (kpi: ViewKpi) => {
   if (kpi.error != null || !kpi.severity) return '';
   return { none: t.severityNone, low: t.severityLow, medium: t.severityMedium, high: t.severityHigh }[kpi.severity];
 };
-const severitySuffix = (kpi: ViewKpi) => (severityLabel(kpi) ? ` (${severityLabel(kpi)})` : '');
 const exclusionSuffix = (kpi: ViewKpi) => (kpi.exclusionsNotApplied ? `. ${t.exclusionsNotApplied}` : '');
 const kpiTitle = (kpi: ViewKpi) => [severityLabel(kpi) && t.riskLevel.replace('{0}', severityLabel(kpi)), kpi.exclusionsNotApplied ? t.exclusionsNotApplied : ''].filter(Boolean).join(' \u2013 ') || undefined;
 const ExclusionMark = ({ kpi }: { kpi: ViewKpi }) =>
@@ -116,9 +115,6 @@ function CategoryCharts({ category }: { category: ViewCategory }) {
   );
 }
 
-/** TRIAL: categories rendered as Certificates-style KPI tiles instead of rows. */
-const TILE_CATEGORIES = new Set(['ADGroupsCategory', 'NHIs', 'ComputersCategory']);
-
 /** Pass/warn/fail from the KPI's warn/fail thresholds; no (or non-applicable) thresholds stay neutral. */
 const thresholdStatus = (kpi: ViewKpi): { cls: string; caption: string } => {
   const warn = kpi.warnThreshold, fail = kpi.failThreshold;
@@ -152,20 +148,6 @@ function KpiTiles({ category, onKpi, sortAz = false, describe = false }: { categ
 
 /** One collapsible accordion per category; any category charts sit directly under the header. */
 function CategoryAccordion({ category, onKpi }: { category: ViewCategory; onKpi: (kpi: ViewKpi) => void }) {
-  if (TILE_CATEGORIES.has(category.key)) {
-    return (
-      <details className="iris-accordion ad-category-accordion">
-        <summary className="iris-accordion-header">
-          <span className="iris-accordion-caret" aria-hidden="true" />
-          <span>{category.title}</span>
-        </summary>
-        <div className="iris-accordion-content ad-category-content">
-          <CategoryCharts category={category} />
-          <KpiTiles category={category} onKpi={onKpi} />
-        </div>
-      </details>
-    );
-  }
   return (
     <details className="iris-accordion ad-category-accordion">
       <summary className="iris-accordion-header">
@@ -174,16 +156,7 @@ function CategoryAccordion({ category, onKpi }: { category: ViewCategory; onKpi:
       </summary>
       <div className="iris-accordion-content ad-category-content">
         <CategoryCharts category={category} />
-        <div className="kpi-grid">
-          {category.kpis.map((kpi) => (
-            <button type="button" key={kpi.key} data-section={kpi.sectionId} data-kpi-key={kpi.key} onClick={() => onKpi(kpi)}
-              title={kpiTitle(kpi)} aria-label={`${kpi.label}: ${kpiValue(kpi)}${severitySuffix(kpi)}${exclusionSuffix(kpi)}`}
-              className={`kpi ${kpi.colorToken} iris-kpi-row ${kpi.isRisk ? 'is-risk' : ''} ${kpi.isRisk && hasRisk(kpi) ? 'has-risk' : ''} ${kpi.isRisk ? severityClass(kpi) : ''}`}>
-              <span className="lbl">{kpi.label}</span>
-              <span className="val">{kpiValue(kpi)}<ExclusionMark kpi={kpi} /></span>
-            </button>
-          ))}
-        </div>
+        <KpiTiles category={category} onKpi={onKpi} />
       </div>
     </details>
   );
