@@ -1,6 +1,6 @@
 # Active Roles Dashboard
 
-The dashboard is an ASP.NET Core (.NET 9) Razor Pages web application that connects to a One Identity
+The dashboard is an ASP.NET Core (.NET 11) Razor Pages web application that connects to a One Identity
 Active Roles installation through its REST API, surfaces key environment health and
 governance metrics as an interactive dashboard, and lets you export any view to
 PDF, Microsoft Word, or Microsoft Excel.
@@ -56,7 +56,7 @@ These features are all computed from the same live dashboard KPIs.
 
 | Requirement | Notes |
 | --- | --- |
-| .NET 9 SDK / ASP.NET Core Runtime | Required to build and run the application. |
+| .NET 11 SDK / ASP.NET Core Runtime | Required to build and run the application. |
 | One Identity Active Roles | A reachable Active Roles installation exposing the REST API and RSTS token endpoint. |
 | Active Roles REST API + RSTS | The dashboard authenticates via RSTS (OAuth2) and calls the Active Roles Web API. |
 | Network access | Outbound HTTPS from the host running the app to the Active Roles RSTS and API endpoints. |
@@ -170,7 +170,7 @@ Feature reference documents live under [`docs/`](docs/):
 
 ## Technology
 
-- ASP.NET Core Razor Pages (.NET 9)
+- ASP.NET Core Razor Pages (.NET 11)
 - Cookie authentication with RSTS (OAuth2) token acquisition against Active Roles
 - QuestPDF (PDF), DocumentFormat.OpenXml (Word and Excel)
 - Bootstrap and Chart.js (bundled locally)
@@ -182,7 +182,7 @@ Software License. See `LICENSE.txt` for full terms.
 
 ## About
 
-A .NET 9 Razor Pages dashboard that connects to a One Identity Active Roles
+A .NET 11 Razor Pages dashboard that connects to a One Identity Active Roles
 installation, presents environment KPIs across Active Directory, Active Roles,
 Entra ID, and Licensing categories, and exports any view to PDF, Word, or Excel.
 It also provides snapshots (with trend and comparison), scored assessments, a

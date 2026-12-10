@@ -2,7 +2,7 @@
 
   <PropertyGroup>
 	<OutputType>WinExe</OutputType>
-	<TargetFramework>net9.0-windows</TargetFramework>
+	<TargetFramework>net11.0-windows</TargetFramework>
 	<UseWindowsForms>true</UseWindowsForms>
 	<Nullable>enable</Nullable>
 	<ImplicitUsings>enable</ImplicitUsings>
@@ -17,10 +17,10 @@
 
   <ItemGroup>
 	<PackageReference Include="Azure.Identity" Version="1.21.0" />
-	<PackageReference Include="System.DirectoryServices.Protocols" Version="9.0.0" />
-	<PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.3" />
-	<PackageReference Include="Microsoft.Extensions.Options" Version="10.0.3" />
-	<PackageReference Include="Microsoft.Extensions.Localization.Abstractions" Version="10.0.3" />
+	<PackageReference Include="System.DirectoryServices.Protocols" Version="11.0.1" />
+	<PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
+	<PackageReference Include="Microsoft.Extensions.Options" Version="11.0.1" />
+	<PackageReference Include="Microsoft.Extensions.Localization.Abstractions" Version="11.0.1" />
   </ItemGroup>
 
   <!-- Shared dashboard source compiled into the tool unchanged. -->
