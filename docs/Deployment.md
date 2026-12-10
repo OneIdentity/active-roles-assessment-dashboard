@@ -7,7 +7,7 @@ on each new target.
 
 ## Overview
 
-The dashboard is a framework-dependent ASP.NET Core (.NET 9) application hosted in
+The dashboard is a framework-dependent ASP.NET Core (.NET 11) application hosted in
 IIS out-of-process (see [`web.config`](../web.config)). Deployment is automated by
 [`deploy/Publish-ToServer.ps1`](../deploy/Publish-ToServer.ps1), which:
 
@@ -41,8 +41,8 @@ Back up both files before migrating; do not copy machine-encrypted secrets betwe
 
 | Requirement | Notes |
 | --- | --- |
-| .NET 9 SDK (on the build machine) | Required to run `dotnet publish`. |
-| ASP.NET Core 9 Hosting Bundle (on the target) | Required because the app is published framework-dependent. |
+| .NET 11 SDK (on the build machine) | Required to build and publish. |
+| ASP.NET Core 11 Hosting Bundle (on the target) | Required because the app is published framework-dependent. |
 | IIS site + application pool (on the target) | The app pool name is passed to the script. |
 | Remote PowerShell / WinRM to the target | Used to stop/start the app pool remotely. |
 | Administrative share access (`\\<Target>\C$`) | Used by `robocopy` to copy files. |
@@ -151,7 +151,7 @@ Because membership loads after the dashboard is already visible:
 
 ## First-time deploy checklist
 
-1. Ensure the ASP.NET Core 9 Hosting Bundle is installed on the target.
+1. Ensure the ASP.NET Core 11 Hosting Bundle is installed on the target.
 2. Create the IIS site and application pool on the target.
 3. Deploy with config seeding:
 

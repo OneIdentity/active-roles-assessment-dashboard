@@ -6,7 +6,7 @@
 .DESCRIPTION
 	Repeatable deploy for multi-user testing. Steps:
 	  1. MSBuild publish (Release, framework-dependent â€” target needs the
-		 ASP.NET Core 9 Hosting Bundle).
+		 ASP.NET Core 11 Hosting Bundle).
 	  2. Stop the IIS app pool on the target to release locked DLLs.
 	  3. Robocopy the publish output to the target, EXCLUDING:
 		   - appsettings.json and appsettings.<Environment>.json (target config +

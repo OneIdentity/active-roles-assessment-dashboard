@@ -234,7 +234,7 @@ public class AssessmentsAndSnapshotsPageTests : IDisposable
         using var client = await SignedIn(app);
         var seeded = await SeedSnapshot();
 
-        var response = await Post(client, "/Snapshots?handler=Delete", new() { ["id"] = seeded.Header.Id });
+        var response = await Post(client, "/Snapshots?handler=Delete", new() { ["ids"] = seeded.Header.Id });
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Null(await app.Services.GetRequiredService<SnapshotService>().LoadAsync(seeded.Header.Id));
@@ -249,7 +249,7 @@ public class AssessmentsAndSnapshotsPageTests : IDisposable
         using var client = await SignedIn(app);
         var seeded = await SeedSnapshot();
 
-        var response = await Post(client, "/Snapshots?handler=Delete", new() { ["id"] = id });
+        var response = await Post(client, "/Snapshots?handler=Delete", new() { ["ids"] = id });
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.NotNull(await app.Services.GetRequiredService<SnapshotService>().LoadAsync(seeded.Header.Id));
@@ -262,7 +262,7 @@ public class AssessmentsAndSnapshotsPageTests : IDisposable
         using var client = await SignedIn(app);
         var seeded = await SeedSnapshot();
 
-        var response = await Post(client, "/Snapshots?handler=Delete", new() { ["id"] = seeded.Header.Id });
+        var response = await Post(client, "/Snapshots?handler=Delete", new() { ["ids"] = seeded.Header.Id });
 
         AssertRedirectedToApp(response);
         Assert.NotNull(await app.Services.GetRequiredService<SnapshotService>().LoadAsync(seeded.Header.Id));

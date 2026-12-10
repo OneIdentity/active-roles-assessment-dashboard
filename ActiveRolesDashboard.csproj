@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
-    <TargetFramework>net9.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <SpaRoot>ClientApp\</SpaRoot>
@@ -74,13 +74,11 @@
 
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.Authentication.Cookies" Version="2.3.10" />
-    <PackageReference Include="Microsoft.AspNetCore.DataProtection" Version="10.0.8" />
     <PackageReference Include="DocumentFormat.OpenXml" Version="3.5.1" />
     <PackageReference Include="QuestPDF" Version="2026.7.2" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="7.0.3" />
-    <PackageReference Include="System.DirectoryServices" Version="10.0.12" />
-    <PackageReference Include="System.DirectoryServices.Protocols" Version="10.0.12" />
+    <PackageReference Include="System.DirectoryServices" Version="11.0.1" />
+    <PackageReference Include="System.DirectoryServices.Protocols" Version="11.0.1" />
   </ItemGroup>
 
   <ItemGroup>
