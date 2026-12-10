@@ -16,6 +16,7 @@ currently supported set is:
 | `it` | Italiano | `img/flags/it.svg`   |
 | `es` | Español  | `img/flags/es.svg`   |
 | `de` | Deutsch  | `img/flags/de.svg`   |
+| `hu` | Magyar   | `img/flags/hu.svg`   |
 
 English (`en`) is the default culture (`SupportedLanguage.DefaultCode`). Only languages listed in
 `SupportedLanguage.All` are honoured by the request culture pipeline.

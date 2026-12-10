@@ -223,6 +223,36 @@ public class AccessControlTests : IDisposable
     }
 
     [Fact]
+    public async Task Settings_user_language_selector_renders_and_saves_native_language()
+    {
+        var app = App(DashboardPermission.ManageUserSettings);
+        using var client = await SignedIn(app);
+        app.Services.GetRequiredService<UserSettingsService>().Save(FakeActiveRolesServer.ValidUser,
+            new UserSettings { Language = "fr" });
+
+        var html = WebUtility.HtmlDecode(await client.GetStringAsync("/Settings"));
+        Assert.Contains("class=\"lang-select-wrap user-language-select\"", html);
+        Assert.Contains("id=\"langFlag\" class=\"lang-flag\" src=\"/img/flags/fr.svg\" alt=\"\"", html);
+        Assert.Contains("aria-describedby=\"languageHint\"", html);
+        Assert.Contains("Fran\u00e7ais</option>", html);
+        Assert.Contains("Espa\u00f1ol</option>", html);
+        Assert.DoesNotContain("\ufffd", html);
+        var token = System.Text.RegularExpressions.Regex.Match(html, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"");
+        Assert.True(token.Success);
+
+        var response = await client.PostAsync("/Settings", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = token.Groups[1].Value,
+            ["Language"] = "es"
+        }));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("es", app.Services.GetRequiredService<UserSettingsService>().Load(FakeActiveRolesServer.ValidUser).Language);
+        var updated = WebUtility.HtmlDecode(await client.GetStringAsync("/Settings"));
+        Assert.Contains("id=\"langFlag\" class=\"lang-flag\" src=\"/img/flags/es.svg\"", updated);
+        Assert.Matches("<option value=\"es\"[^>]*selected=\"selected\"", updated);
+    }
+
+    [Fact]
     public async Task Settings_page_shows_system_settings_with_view_permission()
     {
         using var client = await SignedIn(App(DashboardPermission.ViewSystemSettings));

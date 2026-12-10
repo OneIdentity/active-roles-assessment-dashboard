@@ -70,16 +70,16 @@
             <div class="section-body collapsed">
                 <div class="form-group">
                     <label for="Language">@Localizer["Label_DisplayLanguage"]</label>
-                    <div class="lang-select-wrap">
-                        <img id="langFlag" class="lang-flag" src="@(HttpContext.Request.PathBase)/@(Model.SelectedLanguage.FlagImage)" alt="@Model.SelectedLanguage.DisplayName flag" />
-                        <select id="Language" name="Language" class="lang-select" onchange="updateLangFlag(this)">
+                    <div class="lang-select-wrap user-language-select">
+                        <img id="langFlag" class="lang-flag" src="@(HttpContext.Request.PathBase)/@(Model.SelectedLanguage.FlagImage)" alt="" aria-hidden="true" />
+                        <select id="Language" name="Language" class="lang-select" aria-describedby="languageHint" onchange="updateLangFlag(this)">
                             @foreach (var lang in Model.Languages)
                             {
                                 <option value="@lang.Code" data-flag="@(HttpContext.Request.PathBase)/@(lang.FlagImage)" selected="@(lang.Code == Model.Language)">@lang.DisplayName</option>
                             }
                         </select>
                     </div>
-                    <p class="hint">@Localizer["Hint_Language"]</p>
+                    <p class="hint" id="languageHint">@Localizer["Hint_Language"]</p>
                 </div>
             </div>
         </div>
