@@ -15,12 +15,25 @@ IIS out-of-process (see [`web.config`](../web.config)). Deployment is automated 
 2. Stops the target IIS application pool to release locked DLLs.
 3. Mirrors the publish output to the target with `robocopy /MIR`, **excluding**
    machine-specific state so redeploys never clobber it:
-   - `appsettings.json` &mdash; the target's service-account config and its
-	 machine-encrypted `ProtectedPassword`.
+   - `appsettings.json` and `appsettings.<Environment>.json` &mdash; the target's
+	 configuration and machine-encrypted passwords.
    - `App_Data\` &mdash; the Data Protection key ring that decrypts
 	 `ProtectedPassword`.
 4. Optionally seeds `appsettings.json` on a fresh machine (`-IncludeAppSettings`).
 5. Restarts the application pool.
+
+The repository's `appsettings.json` is the unconfigured starting point. Setup and
+administration features write to `appsettings.<Environment>.json` when that file exists;
+otherwise they write to `appsettings.json`. Create a local `appsettings.Development.json`
+when running in the Development environment to keep local settings out of the tracked
+base file. Do not copy a configured installation's file into the repository. The
+packaged-configuration tests check that common installation-specific settings remain empty.
+
+ASP.NET Core merges configuration arrays by index. If an existing installation adds an
+environment-specific file, first migrate installation-specific lists (such as certificate
+endpoints and scheduled tasks) from the base file into it and remove those lists from the
+base file. Otherwise entries from the base file can reappear or merge with edited entries.
+Back up both files before migrating; do not copy machine-encrypted secrets between machines.
 
 > Note: The IIS Application and Application Pool must already exist on the target. The deploy script does not create them. See pre-requisites below.
 

@@ -176,10 +176,8 @@ public class SetupModel : PageModel
             return Page();
         }
 
-        // Write to whichever appsettings file is actually in use: prefer the environment-specific
-        // file (appsettings.<Environment>.json) if it already exists, otherwise appsettings.json.
-        // Do NOT create a new environment file if it is absent.
-        var appSettingsPath = ResolveAppSettingsPath();
+        // Prefer the existing environment-specific settings file; otherwise use the base file.
+        var appSettingsPath = AppSettingsPath.Resolve(_env);
         var json = System.IO.File.ReadAllText(appSettingsPath);
         var jsonNode = JsonNode.Parse(json, documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip });
         if (jsonNode is JsonObject root)
@@ -287,20 +285,5 @@ public class SetupModel : PageModel
         _supersetLoader.TriggerManualRefresh();
 
         return RedirectToPage("/Login");
-    }
-
-    /// <summary>
-    /// Resolves the appsettings file that should receive the wizard's changes. Prefers the
-    /// environment-specific file (appsettings.&lt;Environment&gt;.json) when it already exists so
-    /// local/dev overrides are written where they are actually consumed; otherwise falls back to
-    /// the base appsettings.json. Never creates a new environment file if it is absent.
-    /// </summary>
-    private string ResolveAppSettingsPath()
-    {
-        var envFile = Path.Combine(_env.ContentRootPath, $"appsettings.{_env.EnvironmentName}.json");
-        if (System.IO.File.Exists(envFile))
-            return envFile;
-
-        return Path.Combine(_env.ContentRootPath, "appsettings.json");
     }
 }

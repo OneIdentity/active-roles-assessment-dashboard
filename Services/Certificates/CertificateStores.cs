@@ -6,7 +6,7 @@ using ActiveRolesDashboard.Models;
 namespace ActiveRolesDashboard.Services.Certificates;
 
 /// <summary>
-/// Adds, updates and removes monitored certificate endpoints in appsettings.json
+/// Adds, updates and removes monitored certificate endpoints in the active appsettings file
 /// (ActiveRoles:Certificates) and reloads configuration. Callers are responsible for permission checks.
 /// </summary>
 public sealed class CertificateEndpointStore
@@ -27,7 +27,7 @@ public sealed class CertificateEndpointStore
     private readonly object _gate = new();
 
     public CertificateEndpointStore(IWebHostEnvironment env, IConfiguration configuration)
-        : this(Path.Combine(env.ContentRootPath, "appsettings.json"), configuration) { }
+        : this(AppSettingsPath.Resolve(env), configuration) { }
 
     public CertificateEndpointStore(string appSettingsPath, IConfiguration? configuration = null)
     {

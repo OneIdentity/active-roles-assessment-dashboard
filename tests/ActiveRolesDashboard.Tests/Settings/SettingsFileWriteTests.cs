@@ -1,0 +1,80 @@
+using System.Net;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using ActiveRolesDashboard.Models;
+using ActiveRolesDashboard.Services;
+using ActiveRolesDashboard.Tests.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+
+namespace ActiveRolesDashboard.Tests.Settings;
+
+public class SettingsFileWriteTests
+{
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task System_settings_write_only_to_selected_file(bool hasEnvironmentFile)
+    {
+        using var server = new FakeActiveRolesServer().WithHealthyDefaults();
+        var permissions = JsonSerializer.Serialize(new Dictionary<string, List<string>>
+        {
+            [nameof(DashboardRole.User)] = [nameof(DashboardPermission.ManageSystemSettings)]
+        });
+        using var app = new DashboardAppFactory(activeRoles: server)
+        {
+            ConfigureServices = services => services.AddSingleton<IPostConfigureOptions<ActiveRolesConfig>>(sp =>
+                new PostConfigureOptions<ActiveRolesConfig>(Options.DefaultName,
+                    config => config.Roles.ProtectedMatrix = sp.GetRequiredService<RolePermissionProtector>().Protect(permissions)))
+        };
+        var envPath = Path.Combine(app.ContentRoot.Path, "appsettings.Testing.json");
+        if (hasEnvironmentFile)
+            File.WriteAllText(envPath, "{\"Unrelated\":\"preserved\"}");
+        var before = File.ReadAllText(app.ContentRoot.AppSettingsPath);
+        using var client = app.CreateNonRedirectingClient();
+        using var login = new HttpRequestMessage(HttpMethod.Post, "/Login")
+        {
+            Content = new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Username"] = FakeActiveRolesServer.ValidUser,
+                ["Password"] = FakeActiveRolesServer.ValidPassword
+            })
+        };
+        login.Headers.Accept.ParseAdd("application/json");
+        Assert.Contains("/app/", await (await client.SendAsync(login)).Content.ReadAsStringAsync());
+        var html = await client.GetStringAsync("/Settings");
+        var token = Regex.Match(html, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"");
+        Assert.True(token.Success);
+
+        var response = await client.PostAsync("/Settings", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = token.Groups[1].Value,
+            ["ApiBaseUrl"] = server.ApiBaseUrl,
+            ["RstsUrl"] = server.RstsUrl,
+            ["SmtpHost"] = "mail.example.test",
+            ["SmtpFrom"] = "dashboard@example.test",
+            ["SmtpPort"] = "25",
+            ["CertAlertsEnabled"] = "true",
+            ["CertAlertRecipients"] = "ops@example.test"
+        }));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var selected = hasEnvironmentFile ? envPath : app.ContentRoot.AppSettingsPath;
+        var json = JsonNode.Parse(File.ReadAllText(selected))!;
+        Assert.Equal("mail.example.test", (string?)json["ActiveRoles"]!["Notifications"]!["Smtp"]!["Host"]);
+        Assert.Equal("ops@example.test", (string?)json["ActiveRoles"]!["Certificates"]!["Alerts"]!["Recipients"]![0]);
+        var live = app.Services.GetRequiredService<IOptionsMonitor<ActiveRolesConfig>>().CurrentValue;
+        Assert.Equal("mail.example.test", live.Notifications.Smtp.Host);
+        Assert.Equal("ops@example.test", Assert.Single(live.Certificates.Alerts.Recipients));
+        if (hasEnvironmentFile)
+        {
+            Assert.Equal(before, File.ReadAllText(app.ContentRoot.AppSettingsPath));
+            Assert.Equal("preserved", (string?)json["Unrelated"]);
+        }
+        else
+        {
+            Assert.False(File.Exists(envPath));
+        }
+    }
+}

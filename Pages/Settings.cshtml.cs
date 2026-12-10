@@ -17,6 +17,7 @@ public class SettingsModel : PageModel
     private readonly IOptionsMonitor<ActiveRolesConfig> _arConfig;
     private readonly UserSettingsService _userSettingsService;
     private readonly IWebHostEnvironment _env;
+    private readonly IConfiguration _configuration;
     private readonly IStringLocalizer<SettingsModel> _localizer;
     private readonly PerUserSummaryCache _summaryCache;
     private readonly ServiceAccountSecretProtector _secretProtector;
@@ -28,8 +29,10 @@ public class SettingsModel : PageModel
         ActiveRolesDashboard.Services.Definitions.DefinitionAdminService definitionAdmin,
         AssessmentUpdateStore assessmentUpdates,
         ActiveRolesDashboard.Services.Notifications.SmtpSecretProtector smtpProtector,
-        ActiveRolesDashboard.Services.Notifications.SmtpEmailSender emailSender)
+        ActiveRolesDashboard.Services.Notifications.SmtpEmailSender emailSender,
+        IConfiguration configuration)
     {
+        _configuration = configuration;
         _smtpProtector = smtpProtector;
         _emailSender = emailSender;
         _assessmentUpdates = assessmentUpdates;
@@ -314,12 +317,6 @@ public class SettingsModel : PageModel
         return section;
     }
 
-    /// <summary>
-    /// Writes KpiThresholds into appsettings.&lt;Environment&gt;.json when that file already defines
-    /// the section (it would otherwise override the base file).
-    /// </summary>
-    private void SaveEnvironmentKpiThresholds(JsonObject section) => SaveEnvironmentSection("KpiThresholds", section);
-
     /// <summary>Global exclusion patterns, one per line (ActiveRoles:KpiExclusions:Global).</summary>
     [BindProperty]
     public string GlobalKpiExclusions { get; set; } = string.Empty;
@@ -399,25 +396,6 @@ public class SettingsModel : PageModel
             ["Global"] = new JsonArray(global.Select(p => (JsonNode)JsonValue.Create(p)!).ToArray()),
             ["PerKpi"] = perKpi
         };
-    }
-
-    /// <summary>
-    /// Writes an ActiveRoles sub-section into appsettings.&lt;Environment&gt;.json when that file already
-    /// defines it (it would otherwise override the base file).
-    /// </summary>
-    private void SaveEnvironmentSection(string sectionName, JsonObject section)
-    {
-        var envPath = Path.Combine(_env.ContentRootPath, $"appsettings.{_env.EnvironmentName}.json");
-        if (!System.IO.File.Exists(envPath)) return;
-        var node = JsonNode.Parse(System.IO.File.ReadAllText(envPath), documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip });
-        var activeRoles = (node as JsonObject)?["ActiveRoles"] as JsonObject;
-        if (activeRoles == null || !activeRoles.ContainsKey(sectionName)) return;
-        activeRoles[sectionName] = section.DeepClone();
-        System.IO.File.WriteAllText(envPath, node!.ToJsonString(new JsonSerializerOptions
-        {
-            WriteIndented = true,
-            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
-        }));
     }
 
     [BindProperty]
@@ -1016,31 +994,35 @@ public class SettingsModel : PageModel
 
     private void PersistNotificationSettings()
     {
-        var appSettingsPath = Path.Combine(_env.ContentRootPath, "appsettings.json");
+        var appSettingsPath = AppSettingsPath.Resolve(_env);
         var jsonNode = JsonNode.Parse(System.IO.File.ReadAllText(appSettingsPath), documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip });
-        if (jsonNode is not JsonObject root) return;
-        if (root["ActiveRoles"] is not JsonObject activeRoles)
-        {
-            activeRoles = new JsonObject();
-            root["ActiveRoles"] = activeRoles;
-        }
+        var root = jsonNode as JsonObject ?? throw new InvalidDataException($"Settings file '{appSettingsPath}' must contain a JSON object.");
+        if (root["ActiveRoles"] is null)
+            root["ActiveRoles"] = new JsonObject();
+        var activeRoles = root["ActiveRoles"] as JsonObject ?? throw new InvalidDataException($"ActiveRoles in '{appSettingsPath}' must be a JSON object.");
         SaveNotificationSettings(activeRoles);
         System.IO.File.WriteAllText(appSettingsPath, jsonNode.ToJsonString(new JsonSerializerOptions
         {
             WriteIndented = true,
             Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
         }));
+        (_configuration as IConfigurationRoot)?.Reload();
     }
 
     private void SaveAppSettings(bool persistRoleMatrix)
     {
-        var appSettingsPath = Path.Combine(_env.ContentRootPath, "appsettings.json");
+        var appSettingsPath = AppSettingsPath.Resolve(_env);
         var json = System.IO.File.ReadAllText(appSettingsPath);
         var jsonNode = JsonNode.Parse(json, documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip });
+        if (jsonNode is not JsonObject)
+            throw new InvalidDataException($"Settings file '{appSettingsPath}' must contain a JSON object.");
         if (jsonNode is JsonObject root)
         {
-            var activeRoles = root["ActiveRoles"]?.AsObject();
-            if (activeRoles != null)
+            if (root["ActiveRoles"] is null)
+                root["ActiveRoles"] = new JsonObject();
+            if (root["ActiveRoles"] is not JsonObject)
+                throw new InvalidDataException($"ActiveRoles in '{appSettingsPath}' must be a JSON object.");
+            if (root["ActiveRoles"] is JsonObject activeRoles)
             {
                 activeRoles["WebInterfaceUrl"] = WebInterfaceUrl?.Trim() ?? "";
 
@@ -1069,12 +1051,10 @@ public class SettingsModel : PageModel
                 // Per-KPI Medium/High thresholds (only values differing from built-in defaults).
                 var kpiThresholds = BuildKpiThresholdsJson(_arConfig.CurrentValue);
                 activeRoles["KpiThresholds"] = kpiThresholds;
-                SaveEnvironmentKpiThresholds(kpiThresholds);
 
                 // KPI exclusion patterns (global + per-KPI, no per-KPI duplicates of global).
                 var kpiExclusions = BuildKpiExclusionsJson(_arConfig.CurrentValue);
                 activeRoles["KpiExclusions"] = kpiExclusions;
-                SaveEnvironmentSection("KpiExclusions", kpiExclusions);
 
                 // REST API Configuration (takes effect after a restart)
                 activeRoles["ApiBaseUrl"] = ApiBaseUrl?.Trim() ?? "";
@@ -1254,6 +1234,7 @@ public class SettingsModel : PageModel
                 Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
             };
             System.IO.File.WriteAllText(appSettingsPath, jsonNode.ToJsonString(options));
+            (_configuration as IConfigurationRoot)?.Reload();
         }
     }
 }

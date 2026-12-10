@@ -203,6 +203,25 @@ public class SetupPageTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
     }
 
+    [Fact]
+    public async Task Setup_writes_existing_environment_file_without_modifying_base_file()
+    {
+        using var app = Unconfigured();
+        var environmentPath = Path.Combine(app.ContentRoot.Path, "appsettings.Testing.json");
+        File.WriteAllText(environmentPath, "{\"Unrelated\":\"preserved\"}");
+        var before = File.ReadAllText(app.ContentRoot.AppSettingsPath);
+        using var client = app.CreateNonRedirectingClient();
+
+        var response = await client.PostAsync("/Setup", new FormUrlEncodedContent(ValidForm()));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal(before, File.ReadAllText(app.ContentRoot.AppSettingsPath));
+        var environment = JsonNode.Parse(File.ReadAllText(environmentPath))!;
+        Assert.Equal(_server.ApiBaseUrl, (string?)environment["ActiveRoles"]!["ApiBaseUrl"]);
+        Assert.Equal("preserved", (string?)environment["Unrelated"]);
+        Assert.Contains("/Login", (await client.GetAsync("/Setup")).Headers.Location!.OriginalString);
+    }
+
     // ------------------------------------------------------------------ logout
 
     [Fact]
