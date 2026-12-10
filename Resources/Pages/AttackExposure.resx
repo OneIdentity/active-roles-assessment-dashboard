@@ -23,6 +23,8 @@
   <data name="CompareTo" xml:space="preserve"><value>Compare to</value></data>
   <data name="CurrentLive" xml:space="preserve"><value>Current (live)</value></data>
   <data name="Compare" xml:space="preserve"><value>Compare</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="CloseComparison" xml:space="preserve"><value>Close comparison results</value></data>
   <data name="Pill_Increased" xml:space="preserve"><value>{0} increased</value></data>
   <data name="Pill_Decreased" xml:space="preserve"><value>{0} decreased</value></data>
   <data name="Pill_Unchanged" xml:space="preserve"><value>{0} unchanged</value></data>

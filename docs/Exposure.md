@@ -279,7 +279,11 @@ keeps history immune to threshold drift (levels are always recomputed with the *
 ### On the page
 
 `AttackExposureModel` injects `SnapshotService`, lists saved snapshots as baselines, and
-binds `FromId` / `ToId` (query, `SupportsGet`). A reserved `ToId=current` compares a
-baseline snapshot against the **live** exposure view. The view renders a baseline/compare
-selector, a per-tactic comparison table with directional arrows, and a High/Medium/Low
-trend chart.
+binds `FromId` / `ToId` (query, `SupportsGet`). Use Compare to open the comparison panel;
+its default baseline is the most recent snapshot and **Current (live)** is the default target.
+Choose a different snapshot if needed. The comparison results appear in a closable card with
+per-tactic directional arrows. Comparing requires the `CompareExposureReports` permission.
+
+When at least two snapshots exist, the Trend toggle independently shows or hides the
+High/Medium/Low trend card, which is visible by default. With no snapshots, the page links
+to Snapshots; the live exposure report remains available.
