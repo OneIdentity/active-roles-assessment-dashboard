@@ -231,7 +231,7 @@ public class AccessControlTests : IDisposable
             new UserSettings { Language = "fr" });
 
         var html = WebUtility.HtmlDecode(await client.GetStringAsync("/Settings"));
-        Assert.Contains("class=\"lang-select-wrap user-language-select\"", html);
+        Assert.Contains("class=\"lang-select-wrap settings-language-select\"", html);
         Assert.Contains("id=\"langFlag\" class=\"lang-flag\" src=\"/img/flags/fr.svg\" alt=\"\"", html);
         Assert.Contains("aria-describedby=\"languageHint\"", html);
         Assert.Contains("Fran\u00e7ais</option>", html);
@@ -250,6 +250,32 @@ public class AccessControlTests : IDisposable
         var updated = WebUtility.HtmlDecode(await client.GetStringAsync("/Settings"));
         Assert.Contains("id=\"langFlag\" class=\"lang-flag\" src=\"/img/flags/es.svg\"", updated);
         Assert.Matches("<option value=\"es\"[^>]*selected=\"selected\"", updated);
+    }
+
+    [Fact]
+    public async Task Settings_system_language_selector_renders_and_saves_default_language()
+    {
+        var app = App(DashboardPermission.ManageSystemSettings);
+        using var client = await SignedIn(app);
+        var html = WebUtility.HtmlDecode(await client.GetStringAsync("/Settings"));
+        Assert.Contains("class=\"lang-select-wrap settings-language-select\">\n                        <img id=\"defaultLangFlag\"", html.Replace("\r\n", "\n"));
+        Assert.Contains("id=\"DefaultLanguage\" name=\"DefaultLanguage\" class=\"lang-select\" onchange=\"updateLangFlag(this, 'defaultLangFlag')\"", html);
+        var token = System.Text.RegularExpressions.Regex.Match(html, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"");
+        Assert.True(token.Success);
+
+        var response = await client.PostAsync("/Settings", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = token.Groups[1].Value,
+            ["ApiBaseUrl"] = _server.ApiBaseUrl,
+            ["RstsUrl"] = _server.RstsUrl,
+            ["DefaultLanguage"] = "es"
+        }));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("es", (string?)app.ContentRoot.ReadAppSettings()["ActiveRoles"]!["DefaultLanguage"]);
+        var updated = WebUtility.HtmlDecode(await client.GetStringAsync("/Settings"));
+        Assert.Contains("id=\"defaultLangFlag\" class=\"lang-flag\" src=\"/img/flags/es.svg\"", updated);
+        Assert.Matches("<option value=\"es\"[^>]*selected", updated);
     }
 
     [Fact]

@@ -71,7 +71,7 @@
             <div class="section-body collapsed">
                 <div class="form-group">
                     <label for="Language">@Localizer["Label_DisplayLanguage"]</label>
-                    <div class="lang-select-wrap user-language-select">
+                    <div class="lang-select-wrap settings-language-select">
                         <img id="langFlag" class="lang-flag" src="@(HttpContext.Request.PathBase)/@(Model.SelectedLanguage.FlagImage)" alt="" aria-hidden="true" />
                         <select id="Language" name="Language" class="lang-select" aria-describedby="languageHint" onchange="updateLangFlag(this)">
                             @foreach (var lang in Model.Languages)
@@ -1187,7 +1187,7 @@
             <div class="section-body collapsed">
                 <div class="form-group">
                     <label for="DefaultLanguage">@Localizer["Label_DefaultLanguage"]</label>
-                    <div class="lang-select-wrap">
+                    <div class="lang-select-wrap settings-language-select">
                         <img id="defaultLangFlag" class="lang-flag" src="@(HttpContext.Request.PathBase)/@(Model.SelectedDefaultLanguage.FlagImage)" alt="@Model.SelectedDefaultLanguage.DisplayName flag" />
                         <select id="DefaultLanguage" name="DefaultLanguage" class="lang-select" onchange="updateLangFlag(this, 'defaultLangFlag')">
                             @foreach (var lang in Model.Languages)
