@@ -6,7 +6,7 @@ This document describes the security/compliance assessments
 
 The assessment engine is **metadata-driven**. Every rule targets a single **KPI key**, reads that KPI's count from the collected dashboard telemetry, and compares it against **warn** and **fail** thresholds. An assessment "type" (framework) simply selects the subset of rules that apply to it.
 
-> Source of truth: [`Models/AssessmentModels.cs`](../Models/AssessmentModels.cs) (rule library and types) and [`Models/DashboardModels.cs`](../Models/DashboardModels.cs) (KPI definitions and `GetKpiResult` mapping). Data collection lives in [`Services/ActiveRolesService.cs`](../Services/ActiveRolesService.cs).
+> Source of truth: [`Models/AssessmentModels.cs`](../Models/AssessmentModels.cs) (rule library and types), [`Definitions`](../Definitions) (built-in KPI definitions), and [`Models/DashboardModels.cs`](../Models/DashboardModels.cs) (`GetKpiResult`). Data collection lives in [`Services/ActiveRolesService.cs`](../Services/ActiveRolesService.cs).
 
 ---
 
@@ -49,9 +49,13 @@ Each rule (`AssessmentRule`) has:
 
 ### KPI thresholds and exclusions
 
-- Rule counts are read **after** configured KPI exclusions (`ActiveRoles:KpiExclusions`) are applied, so excluded objects never cause a warning or failure. See [Configuration Settings](ConfigSettings.md#kpi-thresholds-and-exclusions).
+- Configured KPI exclusions (`ActiveRoles:KpiExclusions`) are applied where the complete KPI detail table supports them; otherwise the raw count is used. See [Configuration Settings](ConfigSettings.md#kpi-thresholds-and-exclusions).
 - Percentage-based KPI thresholds (`ActiveRoles:KpiThresholds`) are resolved against the related total at evaluation time.
 - Saved runs keep the counts that were evaluated at the time; changing exclusions or thresholds affects new runs and *current* comparisons only.
+
+### Assessment updates
+
+Authorized users can import, enable or disable assessment update packs under Settings > Updates. Valid active packs extend or modify the built-in rules; invalid or disabled packs are not applied. The effective rule set has a fingerprint, and saved runs record the fingerprint and active packs so that changes between runs can be identified. Update packs are stored under `App_Data/AssessmentUpdates`; preserve this folder across deployments.
 
 ---
 
@@ -239,6 +243,16 @@ Mailbox delegation grants one identity access to another's mailbox. It is legiti
 |---------|-------|---------|----------|-----------|-----------|-----------|
 | `AR-DisabledWorkflows` | Disabled Active Roles workflows | `DisabledWorkflows` | Medium | 1 / 3 | AtLeast | ActiveRolesGdpr |
 | `AR-BroadDelegationLinks` | Access Template Links delegated to broad principals | `BroadDelegationLinks` | High | 1 / 1 | AtLeast | ActiveRolesGdpr |
+| `AR-UserDelegationLinks` | Access Template Links delegated directly to user accounts | `UserDelegationLinks` | Medium | 1 / 10 | AtLeast | ActiveRolesGdpr |
+| `AR-RootDelegationLinks` | Access Template Links scoped at the domain root | `RootDelegationLinks` | High | 1 / 5 | AtLeast | ActiveRolesGdpr |
+| `AR-DenyAccessTemplates` | Access Templates with Deny permissions | `DenyAccessTemplates` | High | 1 / 1 | AtLeast | ActiveRolesGdpr |
+| `AR-OrphanAccessTemplateLinks` | Orphaned Access Template Links | `OrphanAccessTemplateLinks` | Medium | 1 / 5 | AtLeast | ActiveRolesGdpr |
+| `AR-OrphanPolicyObjectLinks` | Orphaned Policy Object Links | `OrphanPolicyObjectLinks` | Medium | 1 / 5 | AtLeast | ActiveRolesGdpr |
+| `AR-EmptyAccessTemplates` | Empty Access Templates | `EmptyAccessTemplates` | Low | 1 / 10 | AtLeast | ActiveRolesGdpr |
+| `AR-PolicyObjectsNoRules` | Policy Objects with no rules | `PolicyObjectsNoRules` | Low | 1 / 10 | AtLeast | ActiveRolesGdpr |
+| `AR-UnlinkedAccessTemplates` | Unlinked user-created Access Templates | `UnlinkedAccessTemplates` | Low | 1 / 20 | AtLeast | ActiveRolesGdpr |
+| `AR-DynamicGroupsBrokenRules` | Dynamic Groups with broken rules | `DynamicGroupsBrokenRules` | Medium | 1 / 3 | AtLeast | ActiveRolesGdpr |
+| `AR-ManagedUnitsBrokenRules` | Managed Units with broken rules | `ManagedUnitsBrokenRules` | Medium | 1 / 3 | AtLeast | ActiveRolesGdpr |
 | `AR-ConfigDatabaseResilience` ↓ | Configuration database is a single point of failure | `ConfigDatabases` | High | 1 / 1 | AtMost | ActiveRolesDora |
 | `AR-HistoryDatabaseResilience` ↓ | Management History database is a single point of failure | `HistoryDatabases` | Medium | 1 / 1 | AtMost | ActiveRolesDora |
 
