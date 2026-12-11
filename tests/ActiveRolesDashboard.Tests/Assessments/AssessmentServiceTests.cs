@@ -1,5 +1,9 @@
-﻿using ActiveRolesDashboard.Models;
+﻿using System.Text.Json;
+using ActiveRolesDashboard.Models;
+using ActiveRolesDashboard.Models.Definitions;
+using ActiveRolesDashboard.Models.Definitions.Evaluation;
 using ActiveRolesDashboard.Services;
+using ActiveRolesDashboard.Services.Definitions;
 using ActiveRolesDashboard.Services.Reporting;
 using ActiveRolesDashboard.Tests.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
@@ -76,6 +80,28 @@ public class AssessmentServiceTests : IDisposable
     }
 
     // --- Evaluation -------------------------------------------------------------
+
+    [Theory]
+    [InlineData(0, AssessmentStatus.Pass)]
+    [InlineData(1, AssessmentStatus.Warning)]
+    [InlineData(3, AssessmentStatus.Fail)]
+    public void Disabled_workflow_definition_drives_assessment_status(int disabledCount, AssessmentStatus expected)
+    {
+        var store = new DefinitionStore(DefinitionStore.LoadEmbedded(typeof(DefinitionStore).Assembly), null);
+        var summary = new DashboardSummary();
+        var items = Enumerable.Range(0, disabledCount)
+            .Select(_ => JsonSerializer.SerializeToElement(new { edsaWorkflowIsDisabled = "true" }))
+            .Append(JsonSerializer.SerializeToElement(new { edsaWorkflowIsDisabled = "false" }))
+            .ToList();
+        summary.CollectedDatasets["Workflows"] = new DatasetResult(items, null);
+        new DefinitionKpiCalculator(store.Registry, new KpiEvaluator(new KpiFunctionRegistry()))
+            .Populate(summary, new KpiSettings(), new EvaluationContext());
+
+        var check = Check(_service.Evaluate(summary, AssessmentType.ActiveRoles), "AR-DisabledWorkflows");
+        Assert.Equal(disabledCount, check.Count);
+        Assert.Equal(expected, check.Status);
+        Assert.Null(check.Error);
+    }
 
     [Theory]
     [MemberData(nameof(AllTypes))]
