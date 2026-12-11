@@ -35,6 +35,9 @@ public class DefinitionEditModel(
     [BindProperty(SupportsGet = true)]
     public bool Clone { get; set; }
 
+    [BindProperty(SupportsGet = true)]
+    public bool Embedded { get; set; }
+
     /// <summary>KPI kind for a new KPI (Search, Objects, Derived, Composite).</summary>
     [BindProperty(SupportsGet = true)]
     public string KpiKind { get; set; } = "Search";
@@ -105,6 +108,8 @@ public class DefinitionEditModel(
         }
 
         TempData["DefinitionMessage"] = localizer["Msg_Saved", Fields.Id].Value;
+        if (Embedded)
+            return Content("<!doctype html><html><body><script>window.parent.postMessage({ type: 'definition-editor-saved' }, window.location.origin);</script></body></html>", "text/html");
         return RedirectToPage("/Settings", null, "definitions");
     }
 

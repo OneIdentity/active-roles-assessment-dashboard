@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using ActiveRolesDashboard.Models;
@@ -138,9 +137,6 @@ public class SettingsModel : PageModel
 
     public string? DefinitionMessage { get; private set; }
 
-    /// <summary>Items that reference each editable custom definition, keyed by "Kind:Id"; removal is blocked while any exist.</summary>
-    public IReadOnlyDictionary<string, IReadOnlyList<string>> DefinitionDependents { get; private set; } = new Dictionary<string, IReadOnlyList<string>>();
-
     public IReadOnlyList<string> DefinitionErrors { get; private set; } = [];
 
     public async Task<IActionResult> OnPostRemoveDefinitionAsync(ActiveRolesDashboard.Services.Definitions.DefinitionKind kind, string id)
@@ -152,6 +148,26 @@ public class SettingsModel : PageModel
         DefinitionErrors = _definitionAdmin.Remove(kind, id);
         if (DefinitionErrors.Count == 0)
             DefinitionMessage = _localizer["Definitions_Removed", id];
+        await OnGet();
+        return Page();
+    }
+
+    /// <summary>Removes editable <c>Kind:Id:File</c> selections as one validated change.</summary>
+    public async Task<IActionResult> OnPostRemoveDefinitionsAsync(string[]? selectedDefinitions)
+    {
+        await ResolvePermissionsAsync();
+        if (!IsActiveRolesAdmin)
+            return Forbid();
+
+        var selectionBindingFailed = ModelState.Any(entry =>
+            (string.Equals(entry.Key, nameof(selectedDefinitions), StringComparison.OrdinalIgnoreCase) ||
+             entry.Key.StartsWith(nameof(selectedDefinitions) + "[", StringComparison.OrdinalIgnoreCase)) &&
+            entry.Value?.Errors.Count > 0);
+        DefinitionErrors = selectionBindingFailed
+            ? ["Invalid definition selection."]
+            : _definitionAdmin.RemoveMany(selectedDefinitions);
+        if (DefinitionErrors.Count == 0)
+            DefinitionMessage = _localizer["Definitions_RemovedSelected"];
         await OnGet();
         return Page();
     }
@@ -180,9 +196,6 @@ public class SettingsModel : PageModel
             _definitionStore.CurrentOverrideFiles,
             pending ? _definitionStore.ValidateCurrentOverrides() : []);
         DefinitionEntries = _definitionAdmin.List();
-        DefinitionDependents = DefinitionEntries.Where(e => e.Editable)
-            .GroupBy(e => $"{e.Kind}:{e.Id}", StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => _definitionAdmin.Dependents(g.First().Kind, g.First().Id), StringComparer.OrdinalIgnoreCase);
         if (TempData["DefinitionMessage"] is string saved)
             DefinitionMessage ??= saved;
     }
@@ -494,8 +507,6 @@ public class SettingsModel : PageModel
 
     // Data Refresh (restart required)
     [BindProperty]
-    public string DailyRefreshTime { get; set; } = string.Empty;
-    [BindProperty]
     public bool LoadOnStartup { get; set; }
 
     // Performance Tests (automatic performance-trending sampler)
@@ -692,7 +703,6 @@ public class SettingsModel : PageModel
         ServiceAccountPassword = string.Empty;
 
         LoadNotificationSettings(config);
-        DailyRefreshTime = ActiveRolesDashboard.Services.Scheduling.ScheduledTaskConfiguration.ResolveDataRefreshTime(config);
         LoadOnStartup = config.DataRefresh.LoadOnStartup;
 
         // Performance Tests (automatic performance-trending sampler)
@@ -758,16 +768,6 @@ public class SettingsModel : PageModel
         GroupNestingEntraMaxDepth = Math.Max(1, GroupNestingEntraMaxDepth);
         GroupNestingMultiPathEdgeLimit = Math.Max(0, GroupNestingMultiPathEdgeLimit);
         GroupNestingMultiPathWorkLimit = Math.Max(1, GroupNestingMultiPathWorkLimit);
-
-        // Normalize the daily refresh time
-        if (!ActiveRolesDashboard.Services.Scheduling.ScheduleCalculator.TryParseTimeOfDay(DailyRefreshTime, out var refreshTime))
-        {
-            DailyRefreshTime = ActiveRolesDashboard.Services.Scheduling.ScheduledTaskConfiguration.ResolveDataRefreshTime(_arConfig.CurrentValue);
-        }
-        else
-        {
-            DailyRefreshTime = refreshTime.ToString(@"hh\:mm", CultureInfo.InvariantCulture);
-        }
 
         // Detect changes to connection settings that only take effect after a restart.
         var config = _arConfig.CurrentValue;
@@ -1164,30 +1164,14 @@ public class SettingsModel : PageModel
                 licensing["SaasObjects"] = Math.Max(0, LicensedSaasObjects);
                 licensing["TotalObjects"] = Math.Max(0, LicensedTotalObjects);
 
-                // Data Refresh startup behaviour stays in DataRefresh; the daily time now belongs to
-                // the system scheduled task. The legacy DailyRefreshTime key is removed on save.
+                // Data Refresh startup behaviour is independent of the scheduled task time.
                 var dataRefresh = activeRoles["DataRefresh"]?.AsObject();
                 if (dataRefresh is null)
                 {
                     dataRefresh = new JsonObject();
                     activeRoles["DataRefresh"] = dataRefresh;
                 }
-                dataRefresh.Remove("DailyRefreshTime");
                 dataRefresh["LoadOnStartup"] = LoadOnStartup;
-
-                var scheduledTasks = activeRoles["ScheduledTasks"]?.AsObject();
-                if (scheduledTasks is null)
-                {
-                    scheduledTasks = new JsonObject();
-                    activeRoles["ScheduledTasks"] = scheduledTasks;
-                }
-                var systemRefresh = scheduledTasks["DataRefresh"]?.AsObject();
-                if (systemRefresh is null)
-                {
-                    systemRefresh = new JsonObject();
-                    scheduledTasks["DataRefresh"] = systemRefresh;
-                }
-                systemRefresh["TimeOfDay"] = DailyRefreshTime?.Trim() ?? "";
 
                 // Performance Tests (automatic performance-trending sampler) in its own section.
                 var perfTrending = activeRoles["PerformanceTrending"]?.AsObject();

@@ -25,7 +25,7 @@
     <link rel="stylesheet" href="@Url.Content("~/css/iris-shell.css")" asp-append-version="true" />
     <link rel="stylesheet" href="@Url.Content("~/css/iris-settings.css")" asp-append-version="true" />
 </head>
-<body class="iris-shell iris-settings def-edit">
+<body class="iris-shell iris-settings def-edit @(Model.Embedded ? "def-edit-embedded" : "")">
 <div class="page iris-shell-page">
     @{
         ViewData["IrisActive"] = "settings";
@@ -42,6 +42,7 @@
         <div class="settings-card">
             <form method="get">
                 <input type="hidden" name="kind" value="Kpi" />
+                @if (Model.Embedded) { <input type="hidden" name="embedded" value="true" /> }
                 <div class="form-group">
                     <label for="KpiKind">@Localizer["Label_KpiKind"]</label>
                     <select id="KpiKind" name="KpiKind" onchange="this.form.submit()">
@@ -60,6 +61,7 @@
         <input type="hidden" asp-for="Kind" />
         <input type="hidden" asp-for="Id" />
         <input type="hidden" asp-for="Clone" />
+        <input type="hidden" asp-for="Embedded" />
         <input type="hidden" asp-for="KpiKind" />
         <input type="hidden" asp-for="Fields.KpiKind" />
 
@@ -289,11 +291,26 @@
 
         <div class="settings-card def-actions">
             <button type="submit" class="btn-save">@Localizer["Button_Save"]</button>
-            <a class="btn-secondary" href="@Url.Page("/Settings")#definitions">@Localizer["Button_Cancel"]</a>
+            @if (Model.Embedded)
+            {
+                <button type="button" class="btn-secondary" onclick="window.parent.postMessage({ type: 'definition-editor-cancel' }, window.location.origin)">@Localizer["Button_Cancel"]</button>
+            }
+            else
+            {
+                <a class="btn-secondary" href="@Url.Page("/Settings")#definitions">@Localizer["Button_Cancel"]</a>
+            }
         </div>
     </form>
     </main>
 </div>
 @await Html.PartialAsync("_AppBaseScript")
+@if (Model.Embedded)
+{
+<script>
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') window.parent.postMessage({ type: 'definition-editor-cancel' }, window.location.origin);
+    });
+</script>
+}
 </body>
 </html>

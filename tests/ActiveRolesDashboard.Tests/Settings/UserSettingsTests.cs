@@ -29,6 +29,21 @@ public class UserSettingsTests : IDisposable
         return new UserSettingsService(env);
     }
 
+    [Theory]
+    [InlineData("en", "English")]
+    [InlineData("fr", "Fran\u00e7ais")]
+    [InlineData("it", "Italiano")]
+    [InlineData("es", "Espa\u00f1ol")]
+    [InlineData("de", "Deutsch")]
+    [InlineData("hu", "Magyar")]
+    public void Supported_languages_have_correct_native_names_and_flag_assets(string code, string name)
+    {
+        var language = Assert.Single(SupportedLanguage.All, item => item.Code == code);
+        Assert.Equal(name, language.DisplayName);
+        Assert.True(File.Exists(Path.Combine(ActiveRolesDashboard.Tests.Infrastructure.RepositoryPaths.ProjectDirectory,
+            "wwwroot", "img", "flags", code + ".svg")));
+    }
+
     // ---------------------------------------------------------------- persistence
 
     [Fact]

@@ -22,6 +22,14 @@ KPI, category, chart, dataset and drilldown definitions are loaded in layers at 
 - `App_Data` is preserved across upgrades (see [Deployment](Deployment.md)); keep override files
   minimal so new built-in definitions from later releases still take effect.
 
+In **Settings > Dashboard Definitions**, Active Roles administrators can add custom KPIs,
+categories and datasets using the toolbar above the custom definitions table. Select one editable
+entry to edit it, or select one or more to remove after confirmation. Select one built-in definition
+in the system definitions table to clone it in the same editor. Filtering clears the selection when
+its row is hidden. The editor retains the typed fields and advanced JSON; saved changes remain
+pending until the application is restarted. Entries from files that cannot be edited in the dashboard
+remain visible but cannot be selected in the custom table.
+
 ## Example
 
 `App_Data/Definitions/local.definitions.json`:

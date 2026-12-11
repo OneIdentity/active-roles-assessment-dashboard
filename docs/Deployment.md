@@ -98,9 +98,7 @@ value into the target's `appsettings.json`:
 ```json
 "ServiceAccount": {
   "Username": "PROD\\svc_ars",
-  "ProtectedPassword": "<value printed by --protect-secret>",
-  "DailyRefreshTime": "02:00",
-  "LoadOnStartup": true
+  "ProtectedPassword": "<value printed by --protect-secret>"
 }
 ```
 
@@ -115,13 +113,21 @@ value into the target's `appsettings.json`:
 | --- | --- |
 | `Username` | Service account in `DOMAIN\user` form, e.g. `PROD\svc_ars`. |
 | `ProtectedPassword` | Data Protection-encrypted password, generated on the target. |
-| `DailyRefreshTime` | 24-hour `HH:mm` time for the daily superset cache refresh. |
-| `LoadOnStartup` | When `true`, the shared cache is built at application startup. |
+
+### Data refresh settings
+
+`ActiveRoles:DataRefresh:LoadOnStartup` controls whether the shared cache is built at
+application startup and defaults to `true`. Change it under Settings > System > Data Refresh.
+
+The daily refresh time is configured on the built-in Data Refresh scheduled task under
+Scheduled Tasks. It is stored as `ActiveRoles:ScheduledTasks:DataRefresh:TimeOfDay` in
+24-hour `HH:mm` format. If it is unset, the legacy
+`ActiveRoles:DataRefresh:DailyRefreshTime` value remains the fallback.
 
 ## Startup cache warm-up and Entra group membership
 
-The shared superset is collected once by a background service using the service
-account, then refreshed daily at `DailyRefreshTime` (and on-demand when an Active
+The shared superset is collected by a background service using the service account,
+then refreshed daily at the scheduled task's configured time (and on-demand when an Active
 Roles admin triggers a manual refresh). It is served to every user and projected
 per-user according to their Active Roles delegation, so the expensive collection
 runs once rather than on every login.

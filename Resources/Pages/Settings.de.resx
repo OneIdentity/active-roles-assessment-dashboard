@@ -393,6 +393,10 @@
   <data name="Definitions_ConfirmRemove" xml:space="preserve">
     <value>Benutzerdefinierte Definition „{0}“ entfernen?</value>
   </data>
+  <data name="Definitions_SelectAll" xml:space="preserve"><value>Alle bearbeitbaren benutzerdefinierten Definitionen auswählen</value></data>
+  <data name="Definitions_Select" xml:space="preserve"><value>{0} auswählen</value></data>
+  <data name="Definitions_ConfirmRemoveSelected" xml:space="preserve"><value>Ausgewählte benutzerdefinierte Definitionen entfernen?</value></data>
+  <data name="Definitions_RemovedSelected" xml:space="preserve"><value>Ausgewählte benutzerdefinierte Definitionen entfernt. Übernehmen und neu starten, um die Änderungen zu verwenden.</value></data>
   <data name="Definitions_Filter" xml:space="preserve">
     <value>Definitionen filtern</value>
   </data>
