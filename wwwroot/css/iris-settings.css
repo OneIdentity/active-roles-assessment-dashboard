@@ -51,6 +51,7 @@
 .iris-settings .form-group input[type="text"],
 .iris-settings .form-group input[type="password"],
 .iris-settings .form-group input[type="email"],
+.iris-settings .form-group select.settings-select,
 .iris-settings .form-group textarea {
     width: 100%; font: inherit; color: inherit;
     background: var(--oi-background-color-primary);
@@ -60,10 +61,11 @@
 .iris-settings .form-group input[type="number"],
 .iris-settings .form-group input[type="text"],
 .iris-settings .form-group input[type="password"],
-.iris-settings .form-group input[type="email"] { height: 36px; padding: 0 12px; }
+.iris-settings .form-group input[type="email"],
+.iris-settings .form-group select.settings-select { height: 36px; padding: 0 12px; }
 .iris-settings .form-group textarea { padding: 8px 12px; resize: vertical; }
 .iris-settings .form-group input:hover, .iris-settings .form-group textarea:hover, .iris-settings .form-group select:hover { border-color: var(--oi-border-color-strong); }
-.iris-settings .form-group input:focus, .iris-settings .form-group textarea:focus { outline: none; border-color: var(--oi-border-color-focus); box-shadow: 0 0 0 1px var(--oi-border-color-focus); }
+.iris-settings .form-group input:focus, .iris-settings .form-group textarea:focus, .iris-settings .form-group select.settings-select:focus { outline: none; border-color: var(--oi-border-color-focus); box-shadow: 0 0 0 1px var(--oi-border-color-focus); }
 .iris-settings .form-group input:disabled, .iris-settings .form-group textarea:disabled, .iris-settings .form-group select:disabled,
 .iris-settings fieldset:disabled input, .iris-settings fieldset:disabled textarea, .iris-settings fieldset:disabled select { background: var(--oi-background-color-secondary); color: var(--oi-content-color-secondary); cursor: not-allowed; }
 .iris-settings .settings-language-select { position: relative; width: min(100%, 320px); }

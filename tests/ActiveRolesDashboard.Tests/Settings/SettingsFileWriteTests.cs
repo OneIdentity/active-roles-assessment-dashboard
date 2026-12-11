@@ -44,6 +44,7 @@ public class SettingsFileWriteTests
         login.Headers.Accept.ParseAdd("application/json");
         Assert.Contains("/app/", await (await client.SendAsync(login)).Content.ReadAsStringAsync());
         var html = await client.GetStringAsync("/Settings");
+        Assert.Matches("<select id=\"RoleGroupsDirectoryType\"[^>]*class=\"settings-select\"", html);
         var token = Regex.Match(html, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"");
         Assert.True(token.Success);
 
@@ -52,6 +53,7 @@ public class SettingsFileWriteTests
             ["__RequestVerificationToken"] = token.Groups[1].Value,
             ["ApiBaseUrl"] = server.ApiBaseUrl,
             ["RstsUrl"] = server.RstsUrl,
+            ["RoleGroupsDirectoryType"] = "1",
             ["SmtpHost"] = "mail.example.test",
             ["SmtpFrom"] = "dashboard@example.test",
             ["SmtpPort"] = "25",
@@ -62,6 +64,7 @@ public class SettingsFileWriteTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var selected = hasEnvironmentFile ? envPath : app.ContentRoot.AppSettingsPath;
         var json = JsonNode.Parse(File.ReadAllText(selected))!;
+        Assert.Equal("Entra", (string?)json["ActiveRoles"]!["RoleGroups"]!["DirectoryType"]);
         Assert.Equal("mail.example.test", (string?)json["ActiveRoles"]!["Notifications"]!["Smtp"]!["Host"]);
         Assert.Equal("ops@example.test", (string?)json["ActiveRoles"]!["Certificates"]!["Alerts"]!["Recipients"]![0]);
         var live = app.Services.GetRequiredService<IOptionsMonitor<ActiveRolesConfig>>().CurrentValue;
