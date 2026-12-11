@@ -13,6 +13,7 @@
 			 machine-encrypted passwords)
 		   - App_Data\ (holds the Data Protection key ring; these keys
 			 decrypt ProtectedPassword and must NOT be overwritten)
+		   - usersettings\, logs\, tools\ and publish\ (runtime state and artifacts)
 	  4. Restart the app pool.
 
 	On the FIRST deploy to a new machine, appsettings.json will not yet exist on
@@ -103,12 +104,13 @@ if (-not (Test-Path $RemotePath)) {
 Write-Host "==> Copying to $RemotePath (preserving target config + keys)..." -ForegroundColor Cyan
 # /MIR mirrors the tree but we ALWAYS exclude machine-specific state from the mirror so
 # redeploys don't clobber the target's protected secret or Data Protection key ring:
-#   - App_Data\          (Data Protection key ring)
+#   - App_Data\          (Data Protection key ring and application data)
+#   - usersettings\, logs\, tools\ and publish\ (runtime state and artifacts)
 #   - appsettings*.json  (target configuration and machine-encrypted passwords)
 # When -IncludeAppSettings is set we copy appsettings.json explicitly AFTERWARDS, so the
 # mirror's /XF exclusion and the intentional seed can't conflict.
 $robocopyArgs = @($publishDir, $RemotePath, "/MIR", "/R:2", "/W:2", "/NFL", "/NDL", "/NP",
-                  "/XD", "App_Data", "/XF", "appsettings.json", "appsettings.*.json")
+                  "/XD", "App_Data", "usersettings", "logs", "tools", "publish", "/XF", "appsettings.json", "appsettings.*.json")
 
 robocopy @robocopyArgs
 # Robocopy exit codes 0-7 are success (8+ are failures).

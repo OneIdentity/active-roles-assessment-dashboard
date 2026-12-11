@@ -17,8 +17,9 @@ IIS out-of-process (see [`web.config`](../web.config)). Deployment is automated 
    machine-specific state so redeploys never clobber it:
    - `appsettings.json` and `appsettings.<Environment>.json` &mdash; the target's
 	 configuration and machine-encrypted passwords.
-   - `App_Data\` &mdash; the Data Protection key ring that decrypts
+   - `App_Data\` &mdash; application data and the Data Protection key ring that decrypts
 	 `ProtectedPassword`.
+   - `usersettings\`, `logs\`, `tools\` and `publish\` &mdash; runtime state and artifacts.
 4. Optionally seeds `appsettings.json` on a fresh machine (`-IncludeAppSettings`).
 5. Restarts the application pool.
 
