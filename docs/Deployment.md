@@ -11,7 +11,7 @@ The dashboard is a framework-dependent ASP.NET Core (.NET 11) application hosted
 IIS out-of-process (see [`web.config`](../web.config)). Deployment is automated by
 [`deploy/Publish-ToServer.ps1`](../deploy/Publish-ToServer.ps1), which:
 
-1. Runs `dotnet publish` (Release, framework-dependent).
+1. Uses Visual Studio MSBuild to restore and publish (Release, framework-dependent).
 2. Stops the target IIS application pool to release locked DLLs.
 3. Mirrors the publish output to the target with `robocopy /MIR`, **excluding**
    machine-specific state so redeploys never clobber it:
@@ -42,7 +42,7 @@ Back up both files before migrating; do not copy machine-encrypted secrets betwe
 
 | Requirement | Notes |
 | --- | --- |
-| .NET 11 SDK (on the build machine) | Required to build and publish. |
+| .NET 11 SDK and Visual Studio MSBuild (on the build machine) | Required to build and publish the project, including its COM references. |
 | ASP.NET Core 11 Hosting Bundle (on the target) | Required because the app is published framework-dependent. |
 | IIS site + application pool (on the target) | The app pool name is passed to the script. |
 | Remote PowerShell / WinRM to the target | Used to stop/start the app pool remotely. |
@@ -140,7 +140,7 @@ Collection happens in two phases:
    is the minimum time a user waits on first sign-in after a restart.
 2. **Entra group membership enrichment** (one Active Roles search per group; this
    is the dominant cost). It runs in the background *after* the base superset is
-   published, loading in batches of `ActiveRoles:EntraMembershipBatchSize` groups.
+   published, loading in batches of `ActiveRoles:Entra:MembershipBatchSize` groups.
 
 Because membership loads after the dashboard is already visible:
 
@@ -166,9 +166,8 @@ Because membership loads after the dashboard is already visible:
    .\deploy\Publish-ToServer.ps1 -Target <server> -AppPool <pool> -IncludeAppSettings
    ```
 
-4. Open a browser window and navigate to the site. The setup wizard will be triggered.The first sign-in will trigger the initial cache collection, which may take several minutes. The dashboard will display a "Building cache…" overlay until the base superset is ready.
-5. Complete the setup wizard. This will trigger the initial cache collection, which may take several minutes. 
-6. Sign in to the application. The dashboard will display a "Building cache…" overlay until the base superset is ready.
+4. Open the site and complete the setup wizard. Saving setup triggers the initial cache collection, which may take several minutes.
+5. Sign in. The dashboard displays a "Building cache…" overlay until the base superset is ready.
 
 ## Subsequent deploys
 
@@ -186,6 +185,6 @@ Protection keys are preserved:
 | Files on the target are not updated | `-RemotePath` points to the wrong folder | Confirm the site path (e.g. `inetpub\wwwroot\ActiveRolesDashboard`) and pass `-RemotePath` if needed. |
 | `--protect-secret` starts the web host instead of prompting | Running an older binary that predates the fix | Redeploy the current build; the switch is handled before the host starts. |
 | Cache never becomes ready / auth fails | `ProtectedPassword` was generated on a different machine | Regenerate it **on the target** with `--protect-secret` and update `appsettings.json`. |
-| Entra group KPIs empty / progress badge stays up for a while after a restart | Membership is still loading in the background into the shared cache | Expected on first collection; the badge counts down and the page refreshes when done. Increase `ActiveRoles:EntraMembershipBatchSize` to load in larger batches. |
+| Entra group KPIs empty / progress badge stays up for a while after a restart | Membership is still loading in the background into the shared cache | Expected on first collection; the badge counts down and the page refreshes when done. Increase `ActiveRoles:Entra:MembershipBatchSize` to load in larger batches. |
 | App pool cannot be stopped/started remotely | WinRM not enabled or insufficient rights | Enable remote PowerShell on the target or stop/start the pool manually. |
 | Robocopy fails (exit code 8+) | Locked files or share/permission issues | Ensure the app pool is stopped and you have admin access to `\\<Target>\C$`. |

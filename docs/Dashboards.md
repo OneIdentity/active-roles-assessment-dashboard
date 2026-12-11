@@ -2,42 +2,32 @@
 
 [← Back to README](../README.md)
 
-This document lists the dashboards, their categories, and the KPIs each category
-presents. The dashboard is split into a **main dashboard** plus four category
-dashboards. The main dashboard shows a summary of key data across all categories,
-while each category dashboard presents KPI cards, native charts, and
-searchable/sortable drill-down tables.
+The dashboard has a **main dashboard** plus five product dashboards: Active Roles,
+Active Directory, Entra ID, Exchange and Licensing. The main dashboard summarizes
+key data; product dashboards present KPI cards, charts and available drilldowns.
+The examples below are not an exhaustive KPI inventory: the current built-in
+catalogue is in [`Definitions`](../Definitions), and administrators can add custom
+definitions as described in [Definitions](Definitions.md).
 
-Each KPI supports a drill-down panel backed by configurable LDAP filters and
-attributes, and every category and KPI can be individually enabled or disabled per
-user (see [ConfigSettings.md](ConfigSettings.md#visibility)).
+Categories and KPIs can be enabled or disabled per user (see
+[ConfigSettings.md](ConfigSettings.md#visibility)). Drilldown availability depends on
+the KPI definition.
 
 ## Contents
 
 - [Active Roles](#active-roles)
 - [Active Directory](#active-directory)
 - [Entra ID](#entra-id)
+- [Exchange](#exchange)
 - [Licensing](#licensing)
 
 ## Active Roles
 
-Metrics on key Active Roles configuration objects.
-
-- **Active Roles Configuration** — Information on Active Roles configuration objects (Active Roles admins only)
-	- Active Roles administrators
-	- Active Roles servers
-	- Managed Domains
-	- Access Template Links
-	- Access Templates
-	- Dynamic Groups
-	- Group Families
-	- Managed Units
-	- Policy Object Links
-	- Policy Objects
-	- Virtual Attributes
-	- Workflows
-
-> Note: The Active Roles Configuration dashboard is only visible to users with the Active Roles administrator role.
+Metrics on Active Roles configuration, delegation, managed directories,
+infrastructure, automation, and governance and risk. Examples include access
+templates and links, managed units, dynamic groups, workflows, and policy objects.
+Viewing this dashboard requires the corresponding dashboard permission; see
+[Roles and Permissions](RolesAndPermissions.md).
 
 ## Active Directory
 
@@ -122,8 +112,14 @@ Metrics on key Entra ID objects managed by Active Roles.
 - **Entra Groups** — Microsoft Entra (Azure AD) groups managed by Active Roles
 - **Entra Identity Governance** — governance KPIs derived from Entra group membership
   (empty groups, groups with no owner, single-owner groups, guest-containing groups,
-  and large groups). Membership/owner data is loaded lazily in batches; KPIs that
-  depend on it are marked as pending until loading completes.
+  and large groups). Membership/owner data is loaded in the background in batches;
+  KPIs that depend on it are marked as pending until loading completes.
+
+## Exchange
+
+On-premises Exchange metrics, including infrastructure, mailboxes, distribution
+groups, permissions, and governance and risk. Availability depends on Exchange
+being detected and the user's dashboard access.
 
 ## Licensing
 

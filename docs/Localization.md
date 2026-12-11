@@ -78,8 +78,10 @@ Shared partials under `Pages/Shared/` follow the same convention under `Resource
 ### Shared KPI / category / chart metadata (`KpiResources`)
 
 Static dashboard metadata (category names, KPI labels, chart titles) is localized at read-time through
-`KpiLocalizer`, backed by the shared `Resources/KpiResources.resx` set. Relevant models expose
-localized properties rather than plain strings:
+`KpiLocalizer`, backed by the shared `Resources/KpiResources.resx` set. Static localization
+bridges bind a `ResourceManager` to the explicit compiled resource base name and resolve using
+`CultureInfo.CurrentUICulture`; do not derive these names through `IStringLocalizerFactory`.
+Relevant models expose localized properties rather than plain strings:
 
 - `CategoryInfo.DisplayName` → `Cat_{Key}`
 - `KpiInfo.DisplayName` / `TileLabel`

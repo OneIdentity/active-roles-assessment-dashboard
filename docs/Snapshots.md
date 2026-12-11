@@ -127,7 +127,7 @@ history.
 |---------|---------|
 | `OnGetAsync` | Loads the snapshot list, builds a comparison if requested, and builds the trend. |
 | `OnPostCaptureAsync(label)` | Captures and saves a new snapshot from a fresh query. |
-| `OnPostDeleteAsync(id)` | Deletes a snapshot by id. |
+| `OnPostDeleteAsync(ids)` | Deletes the selected snapshots by id. |
 
 Bindable query properties: `FromId`, `ToId` (both `SupportsGet`). A `StatusMessage` (`TempData`) reports capture/delete results.
 

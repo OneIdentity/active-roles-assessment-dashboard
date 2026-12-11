@@ -6,7 +6,7 @@ This document describes the **MITRE ATT&CK Exposure** view
 
 The exposure view is **metadata-driven** and works like the assessment engine, but it is a **visibility model, not a scored compliance grade**. A curated, static catalogue of ATT&CK techniques is mapped to dashboard **KPI keys**; at runtime each mapping is evaluated against the live KPI count to derive a per-technique exposure level.
 
-> Source of truth: [`Models/MitreModels.cs`](../Models/MitreModels.cs) (tactics, technique catalogue, KPI mappings and view models) and [`Services/MitreExposureService.cs`](../Services/MitreExposureService.cs) (exposure computation). KPI definitions and the `GetKpiResult` mapping live in [`Models/DashboardModels.cs`](../Models/DashboardModels.cs). The view is rendered by [`Pages/AttackExposure.cshtml`](../Pages/AttackExposure.cshtml).
+> Source of truth: [`Models/MitreModels.cs`](../Models/MitreModels.cs) (tactics, technique catalogue, KPI mappings and view models) and [`Services/MitreExposureService.cs`](../Services/MitreExposureService.cs) (exposure computation). Built-in KPI definitions live in [`Definitions`](../Definitions); `GetKpiResult` is in [`Models/DashboardModels.cs`](../Models/DashboardModels.cs). The view is rendered by [`Pages/AttackExposure.cshtml`](../Pages/AttackExposure.cshtml).
 >
 > See also the companion [`Assessments.md`](Assessments.md) — both features read the same `DashboardSummary` KPIs.
 
@@ -75,6 +75,7 @@ Tactics are displayed in the ATT&CK Enterprise kill-chain order below. Only tact
 | `CredentialAccess` | TA0006 | Credential Access |
 | `Discovery` | TA0007 | Discovery |
 | `LateralMovement` | TA0008 | Lateral Movement |
+| `Collection` | TA0009 | Collection |
 | `Impact` | TA0040 | Impact |
 
 > `Execution` and `Impact` are defined for ordering/completeness but currently have **no mapped techniques**, so they do not appear in the rendered view.
@@ -231,7 +232,7 @@ The exposure model reads each mapped KPI count via `DashboardSummary.GetKpiResul
 
 ### KPIs referenced by exposure techniques
 
-`EntraGuestUsers`, `EntraGuestContainingGroups`, `EntraNoGroupOwner`, `SpnUserAccounts`, `NoKerberosPreauth`, `ReversibleEncryption`, `UseDesEncryption`, `PasswordNotRequired`, `PasswordNeverExpires`, `DomainAdmins`, `EnterpriseAdmins`, `AdminCount`, `AccountOperators`, `ServerOperators`, `BackupOperators`, `ExpiredUsers`, `UserAccountLockedOut`, `NoGroupOwner`, `EmptyGroups`, `UnconstrainedComputers`, `TrustedForDelegation`, `NeverLoggedIn`, `StaleUsers`, `NoManagerServiceAccount`, `DeprovisionedUsers`, `ExchangeFullAccessDelegatesKpi`, `ExchangeSendAsKpi`, `ExchangeSendOnBehalfKpi`.
+The complete per-technique mappings and default thresholds are listed in [Techniques and KPI mappings](#3-techniques-and-kpi-mappings) above. A KPI can contribute to more than one technique.
 
 ### Notes
 
@@ -245,7 +246,7 @@ The exposure model reads each mapped KPI count via `DashboardSummary.GetKpiResul
 | | Assessments | Exposure |
 |--|-------------|----------|
 | Purpose | Scored security/compliance posture | ATT&CK visibility / attack-surface view |
-| Catalogue | Static rule library (`AssessmentRuleLibrary`) | Static technique library (`MitreTechniqueLibrary`) |
+| Catalogue | Built-in rules plus active assessment update packs | Static technique library (`MitreTechniqueLibrary`) |
 | Unit | Rule → KPI, warn/fail thresholds | Technique → KPI(s), medium/high thresholds |
 | Output | Pass / Warn / Fail, weighted **Score & Grade** | Per-technique **exposure level** (None/Low/Medium/High) |
 | Persistence | Saved runs, history, **compare** | Computed live; history **derived from snapshots** (never saved separately) |
@@ -257,16 +258,16 @@ The exposure model reads each mapped KPI count via `DashboardSummary.GetKpiResul
 
 Exposure is a deterministic projection of KPI counts, so it is never persisted on its
 own. Instead, the Exposure page reuses the [Snapshots](Snapshots.md) store to provide
-historical comparison and trend analysis — this avoids a second persistence layer and
-keeps history immune to threshold drift (levels are always recomputed with the *current*
-`MitreTechniqueLibrary`).
+historical comparison and trend analysis without a second persistence layer. Historical
+levels are recomputed using the current technique mappings and configured thresholds, so
+changing either can change the historical view; snapshot counts themselves remain unchanged.
 
 ### How it is built
 
 - `MitreExposureService.Build(Func<string,(int Count,string? Error)>)` is the KPI-lookup
   core; `Build(DashboardSummary)` (live) and `BuildFromSnapshot(Snapshot)` (historical)
-  both delegate to it, so a saved snapshot yields the same exposure view it would have
-  produced live at capture time.
+  both delegate to it. Missing snapshot KPIs are marked as errors; current thresholds and
+  mappings may differ from those in effect at capture time.
 - `Compare(from, to, fromLabel, toLabel, toIsCurrent)` diffs two exposure views by
   **technique id**, classifying each row as `Increased`, `Decreased`, `Unchanged`,
   `Added`, or `Removed`. A **rising** exposure level is `Bad` (worse posture) and a

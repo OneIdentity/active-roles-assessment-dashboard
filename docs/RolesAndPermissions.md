@@ -68,8 +68,13 @@ Permissions are a **closed enum set**. Each one gates a specific view or action 
 | **Export assessments** | Export a saved assessment as a document. | Export control + `OnPostExport`. |
 | **Rebuild cache** | Trigger a manual rebuild of the shared service-account cache. | Rebuild button + `OnPostRefresh`. Active Roles admins always may. |
 | **Export Dashboard Data** | Export dashboard/category/KPI data. Export options are further filtered to the dashboards the user may view. | Export button + `/Export` controller (403 on violation). |
-Tools menu + Group Analyzer page guard. Active Roles admins always may. |
-| **Use Permission Tracker** | Run the on-demand Permission Tracker (Active Directory ACLs and Active Roles delegation) and export its results. See [PermissionTracker.md](PermissionTracker.md). | Tools menu + Permission Tracker page and export guard. Active Roles admins always may. |
+| **Run performance tests** | Run diagnostics for the corresponding Active Roles, Active Directory, Entra ID or Exchange dashboard; each has its own permission. | Diagnostics controls and endpoints. |
+| **Manage assessment updates** | Import and manage assessment update packs. | Settings > Updates. |
+| **Use Group Analyzer** | Explore visible group nesting and membership paths. | Tools menu and Group Analyzer page. |
+| **Use Permission Tracker** | Run the on-demand Permission Tracker and export its results. See [PermissionTracker.md](PermissionTracker.md). | Tools menu and Permission Tracker handlers. |
+| **Use Certificate Inspector** | Inspect endpoint certificates and view monitored results. Managing endpoints also requires Manage System settings or Active Roles administrator access. | Tools menu and Certificate Inspector handlers. |
+| **Manage scheduled tasks** | Manage user-defined tasks and the built-in refresh time. | Scheduled Tasks handlers. |
+| **Manage scheduled assessment tasks** | Manage scheduled Assessment tasks only. | Scheduled Tasks handlers. |
 
 > **Refreshing a dashboard** (the header Refresh button) is a plain page reload and requires **no** dedicated permission — anyone who can view a dashboard may refresh it. This is distinct from **Rebuild cache**, which re-queries the whole environment.
 
@@ -105,8 +110,13 @@ Legend: ● = granted by default, — = not granted.
 | Export assessments | ● | ● | — | — |
 | Rebuild cache | ● | ● | — | — |
 | Export Dashboard Data | ● | ● | ● | — |
+| Run performance tests (each dashboard) | ● | — | — | — |
+| Manage assessment updates | ● | ● | — | — |
 | Use Group Analyzer | ● | ● | — | — |
 | Use Permission Tracker | ● | ● | — | — |
+| Use Certificate Inspector | ● | ● | — | — |
+| Manage scheduled tasks | ● | — | — | — |
+| Manage scheduled assessment tasks | ● | ● | — | — |
 
 Notes:
 
