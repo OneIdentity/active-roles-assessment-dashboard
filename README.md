@@ -11,10 +11,11 @@ PDF, Microsoft Word, or Microsoft Excel.
 
 ## What the dashboard contains
 
-The dashboard is split into five dashboards: A main dashboard and four category dashboards
+The dashboard contains a main dashboard and five product dashboards:
 - **Active Roles** - Metrics on key Active Roles configuration objects
 - **Active Directory** - Metrics on key Active Directory objects managed by Active Roles
 - **Entra ID** - Metrics on key Entra ID objects managed by Active Roles
+- **Exchange** - On-premises Exchange metrics
 - **Licensing** - License usage data
 
 The main dashboard shows a summary of key data across all categories, while each category dashboard
@@ -37,9 +38,12 @@ Beyond the live dashboards, it adds governance tooling.
 | **Assessments** | Run scored security/compliance assessments against KPI thresholds, producing a score and grade; save runs and compare them. | [docs/Assessments.md](docs/Assessments.md) |
 | **MITRE ATT&CK Exposure** | A visibility view mapping curated ATT&CK techniques to KPIs to highlight attack-surface exposure. | [docs/Exposure.md](docs/Exposure.md) |
 | **Group Tree** | Explore nested (direct and indirect) group membership as an expandable tree. | — |
-| **Permission Tracker** | Scan who has which rights: native Active Directory ACLs and Active Roles delegation, with tree/table views, risk filters and Excel/PDF/Word export. | [docs/PermissionTracker.md](docs/PermissionTracker.md) |
+| **Group Analyzer** | Explore group nesting, cycles and membership paths. | [docs/Tools.md](docs/Tools.md#group-analyzer) |
+| **Permission Tracker** | Scan native Active Directory ACLs and Active Roles delegation. | [docs/PermissionTracker.md](docs/PermissionTracker.md) |
+| **Certificate Inspector** | Inspect endpoint certificates and manage monitored endpoints. | [docs/Tools.md](docs/Tools.md#certificate-inspector) |
+| **Scheduled Tasks** | Schedule cache refresh, snapshots, assessments, cleanup and certificate checks. | [docs/ScheduledTasks.md](docs/ScheduledTasks.md) |
 
-These features are all computed from the same live dashboard KPIs.
+Snapshots, assessments and exposure use dashboard KPI data; the Tools pages provide additional on-demand analysis.
 
 > **Note.** Some tools are not available when Entra ID group membership is being retrieved. This is to avoid incorrect results.
 > See [Data loading and refresh](#data-loading-and-refresh) for more information.
@@ -161,9 +165,11 @@ Feature reference documents live under [`docs/`](docs/):
 - [Dashboards.md](docs/Dashboards.md) — full breakdown of dashboards, categories, and KPIs.
 - [Snapshots.md](docs/Snapshots.md) — snapshot capture, storage, comparison, and trends.
 - [Assessments.md](docs/Assessments.md) — assessment types, rules, scoring, and compare.
-- [Exposure.md](docs/Exposure.md) — MITRE ATT&CK technique-to-KPI mappings and exposure scoring.
+- [Exposure.md](docs/Exposure.md) — MITRE ATT&CK technique-to-KPI mappings and exposure levels.
+- [Tools.md](docs/Tools.md) — Group Analyzer, Permission Tracker and Certificate Inspector.
+- [ScheduledTasks.md](docs/ScheduledTasks.md) — task types, scheduling and permissions.
 - [RolesAndPermissions.md](docs/RolesAndPermissions.md) — roles, permissions, the default role → permission matrix, role resolution, and enforcement.
-- [ConfigSettings.md](docs/ConfigSettings.md) — full reference for every `appsettings.json` configuration setting.
+- [ConfigSettings.md](docs/ConfigSettings.md) — common configuration settings.
 - [Deployment.md](docs/Deployment.md) — deploying to a target IIS server, the deploy script, and protecting the service-account secret.
 - [Localization.md](docs/Localization.md) — localization architecture, resource conventions, and how to add languages or translations.
 - [KnownIssues.md](docs/KnownIssues.md) — known issues, limitations, and their workarounds.

@@ -2,8 +2,11 @@
 
 [← Back to README](../README.md)
 
-Connection and default query settings live under the `ActiveRoles` section of
-`appsettings.json`. This document lists every configurable setting and its default.
+Connection and default query settings live under the `ActiveRoles` configuration
+section. This reference highlights common settings; the configuration models and
+packaged `appsettings.json` are the source of truth for the complete schema.
+Settings writers use the existing `appsettings.<Environment>.json` when present,
+otherwise `appsettings.json`; see [Deployment](Deployment.md).
 
 ## Connection
 
@@ -46,14 +49,14 @@ Connection and default query settings live under the `ActiveRoles` section of
 | --- | --- |
 | `ActiveRoles:MaxGroupTreeDepth` | Maximum depth when expanding nested group membership in the Group Tree (default `10`). |
 | `ActiveRoles:StaleAccountThresholdDays` | Days without an interactive logon after which an enabled account is considered stale (default `90`). |
-| `ActiveRoles:EntraLargeGroupMemberThreshold` | Member count at or above which an Entra group is flagged as "large" (default `100`). |
-| `ActiveRoles:EntraMembershipFetchConcurrency` | Maximum concurrent per-group Entra membership fetches during lazy loading (default `8`). |
-| `ActiveRoles:EntraMembershipBatchSize` | Number of Entra groups requested per membership-loading batch (default `40`). |
-| `ActiveRoles:EntraMembershipToastDelayMs` | Delay before the "loading group membership" toast appears, so fast loads don't flash it (default `500`). |
+| `ActiveRoles:Entra:LargeGroupMemberThreshold` | Member count at or above which an Entra group is flagged as "large" (default `100`). |
+| `ActiveRoles:Entra:MembershipFetchConcurrency` | Maximum concurrent per-group Entra membership fetches (default `8`). |
+| `ActiveRoles:Entra:MembershipBatchSize` | Number of Entra groups requested per membership-loading batch (default `40`). |
+| `ActiveRoles:Entra:MembershipToastDelayMs` | Delay before the membership-loading toast appears (default `500`). |
 
 ## KPI thresholds and exclusions
 
-Both sections can be edited on the **Settings** page (cards *KPI Thresholds* and *KPI Exclusions*), which persists them to `appsettings.json`.
+Both sections can be edited on the **Settings** page (cards *KPI Thresholds* and *KPI Exclusions*) and are saved to the settings file in use.
 
 ### `ActiveRoles:KpiThresholds`
 

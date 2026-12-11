@@ -30,15 +30,10 @@ its row is hidden. The editor retains the typed fields and advanced JSON; saved 
 pending until the application is restarted. Entries from files that cannot be edited in the dashboard
 remain visible but cannot be selected in the custom table.
 
-## Example
+## Creating an override
 
-`App_Data/Definitions/local.definitions.json`:
-
-```json
-{
-  "schemaVersion": 1,
-  "kpis": [
-	{ "kind": "Composite", "id": "SomeKpiId", "categoryId": "SomeCategory", "dataSource": "ActiveRoles", "enabled": false, "sources": [ "SomeKpiId" ] }
-  ]
-}
-```
+To change or disable a built-in definition, copy its complete entry from the corresponding
+built-in definitions file into an override file with `"schemaVersion": 1`, or clone it in
+Settings. Keep its original `id` to replace it, and set `"enabled": false` to disable it.
+Retain valid references to categories, datasets and source KPIs; composite KPIs should not
+reference themselves. Validate the pending definitions before restarting.
