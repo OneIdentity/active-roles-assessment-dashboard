@@ -51,9 +51,37 @@ public sealed class AssessmentDefinitionTests
     {
         var hidden = Store.Registry.Set.Kpis.Where(k => k.CategoryId == "Assessment").Select(k => k.Id).ToList();
 
-        Assert.Equal(8, hidden.Count);
+        Assert.Equal(9, hidden.Count);
         Assert.DoesNotContain(CategoryInfo.All, c => c.Key == "Assessment");
         Assert.DoesNotContain(KpiInfo.All, k => hidden.Contains(k.Key));
+    }
+
+    [Fact]
+    public void All_built_in_assessment_rules_reference_defined_kpis()
+    {
+        Assert.All(AssessmentRuleLibrary.All, rule =>
+            Assert.True(Store.Registry.Kpis.ContainsKey(rule.KpiKey), $"{rule.Id} references missing KPI {rule.KpiKey}"));
+    }
+
+    [Fact]
+    public void Disabled_workflows_count_matches_the_workflow_enabled_flag()
+    {
+        var summary = Evaluate(s => s.CollectedDatasets["Workflows"] = Dataset(
+            new Dictionary<string, object> { ["edsaWorkflowIsDisabled"] = "false" },
+            new Dictionary<string, object> { ["edsaWorkflowIsDisabled"] = "true" },
+            new Dictionary<string, object>()));
+
+        Assert.Equal((2, null), summary.GetKpiResult("DisabledWorkflows"));
+    }
+
+    [Fact]
+    public void Disabled_workflows_reports_dataset_errors()
+    {
+        var missing = Evaluate(_ => { });
+        var failed = Evaluate(s => s.CollectedDatasets["Workflows"] = new DatasetResult([], "Workflow search failed"));
+
+        Assert.Equal("Dataset 'Workflows' was not collected", missing.GetKpiResult("DisabledWorkflows").Error);
+        Assert.Equal("Workflow search failed", failed.GetKpiResult("DisabledWorkflows").Error);
     }
 
     [Fact]

@@ -853,6 +853,17 @@
     },
     {
       "kind": "Search",
+      "id": "DisabledWorkflows",
+      "categoryId": "Assessment",
+      "dataSource": "ActiveRoles",
+      "datasetId": "Workflows",
+      "evaluation": {
+        "filter": "edsaWorkflowIsDisabled != 'false'"
+      },
+      "fallbackText": "Disabled Active Roles Workflows"
+    },
+    {
+      "kind": "Search",
       "id": "ConfigDatabases",
       "categoryId": "ARInfrastructure",
       "dataSource": "ActiveRoles",
