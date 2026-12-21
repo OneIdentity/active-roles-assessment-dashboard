@@ -3539,6 +3539,7 @@ public class ManagedObjectSummary
 public class ManagedObjectDataPoint
 {
     public DateTime RunTime { get; set; }
+    public bool HasInvalidRunTime { get; set; }
     public string ServiceName { get; set; } = string.Empty;
     public List<ManagedObjectItem> Items { get; set; } = new();
 }

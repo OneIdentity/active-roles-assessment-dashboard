@@ -53,6 +53,8 @@ public static class LicensingSourceExclusions
         }
         if (statistics.InvalidRunCount > 0)
             issues.Add($"{statistics.InvalidRunCount} managed object statistics run(s) could not be parsed; the latest run cannot be determined reliably.");
+        if (statistics.DataPoints.Any(p => p.HasInvalidRunTime))
+            issues.Add("A managed object statistics run has a missing or invalid timestamp; the latest run cannot be determined reliably.");
         var latest = statistics.DataPoints.OrderBy(p => p.RunTime).LastOrDefault();
         if (latest is null)
         {

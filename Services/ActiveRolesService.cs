@@ -3077,6 +3077,8 @@ public class ActiveRolesService
             var runTimeAttr = root.Attribute("runTime");
             if (runTimeAttr != null && long.TryParse(runTimeAttr.Value, out var fileTime))
                 dataPoint.RunTime = DateTime.FromFileTimeUtc(fileTime);
+            else
+                dataPoint.HasInvalidRunTime = true;
 
             dataPoint.ServiceName = root.Attribute("serviceName")?.Value ?? "";
 

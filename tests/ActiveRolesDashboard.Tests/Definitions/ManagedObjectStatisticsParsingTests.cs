@@ -76,6 +76,47 @@ public class ManagedObjectStatisticsParsingTests
         Assert.Null(result.Totals(false));
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData(" runTime='invalid'")]
+    public void Missing_or_invalid_run_timestamp_blocks_source_projection(string timestampAttribute)
+    {
+        const string domain = "<Domain><DisplayName>Domain</DisplayName><Guid>11111111-1111-1111-1111-111111111111</Guid><IsFailure>false</IsFailure><Count>2</Count></Domain>";
+        var fileTime = new DateTime(2026, 12, 21, 12, 0, 0, DateTimeKind.Utc).ToFileTimeUtc();
+        var valid = JsonSerializer.SerializeToElement(new { edsaStatisticsCountXML = $"<Statistics runTime='{fileTime}'>{domain}</Statistics>" });
+        var invalid = JsonSerializer.SerializeToElement(new { edsaStatisticsCountXML = $"<Statistics{timestampAttribute}>{domain}</Statistics>" });
+        var summary = new DashboardSummary { CollectedDatasets = new() { ["ManagedObjects"] = new DatasetResult([valid, invalid], null) } };
+        var stats = summary.ManagedObjectStatistics;
+        Assert.Single(stats.DataPoints, run => run.HasInvalidRunTime);
+        var result = ActiveRolesDashboard.Services.LicensingSourceExclusions.Project(stats, new Dictionary<string, string>());
+        Assert.Empty(result.Sources);
+        Assert.Contains(result.Issues, issue => issue.Contains("timestamp"));
+        Assert.Null(result.Totals(false));
+    }
+
+    [Fact]
+    public void Valid_filetime_is_preserved_and_projected()
+    {
+        var fileTime = new DateTime(2026, 12, 21, 12, 0, 0, DateTimeKind.Utc).ToFileTimeUtc();
+        var stats = SummaryWithXml($"<Statistics runTime='{fileTime}'><Domain><DisplayName>Domain</DisplayName><Guid>11111111-1111-1111-1111-111111111111</Guid><IsFailure>false</IsFailure><Count>2</Count></Domain></Statistics>").ManagedObjectStatistics;
+        var run = Assert.Single(stats.DataPoints);
+        Assert.False(run.HasInvalidRunTime);
+        Assert.Equal(new DateTime(2026, 12, 21, 12, 0, 0, DateTimeKind.Utc), run.RunTime);
+        var result = ActiveRolesDashboard.Services.LicensingSourceExclusions.Project(stats, new Dictionary<string, string>());
+        Assert.Empty(result.Issues);
+        Assert.Equal(2, Assert.Single(result.Sources).Total);
+    }
+
+    [Fact]
+    public void Out_of_range_filetime_is_reported_as_an_unparseable_run()
+    {
+        var stats = SummaryWithXml("<Statistics runTime='9223372036854775807' />").ManagedObjectStatistics;
+        Assert.Equal(1, stats.InvalidRunCount);
+        var result = ActiveRolesDashboard.Services.LicensingSourceExclusions.Project(stats, new Dictionary<string, string>());
+        Assert.Contains(result.Issues, issue => issue.Contains("could not be parsed"));
+        Assert.Null(result.Totals(false));
+    }
+
     private static DashboardSummary SummaryWithXml(string xml)
     {
         var item = JsonSerializer.SerializeToElement(new { edsaStatisticsCountXML = xml });
