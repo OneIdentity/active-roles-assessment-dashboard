@@ -3546,6 +3546,9 @@ public class ManagedObjectItem
     public string DisplayName { get; set; } = string.Empty;
     public string Category { get; set; } = string.Empty;
     public int Count { get; set; }
+    public string SourceGuid { get; set; } = string.Empty;
+    public string DistinguishedName { get; set; } = string.Empty;
+    public string CollectionFailure { get; set; } = string.Empty;
 
     /// <summary>For Azure/Entra tenants: cloud-only object count (the only Entra objects that are licensed).</summary>
     public int CloudOnlyCount { get; set; }

@@ -3091,7 +3091,10 @@ public class ActiveRolesService
                 {
                     DisplayName = domain.Element(ns + "DisplayName")?.Value ?? "",
                     Category = "Domain",
-                    Count = int.TryParse(domain.Element(ns + "Count")?.Value, out var c) ? c : 0
+                    Count = int.TryParse(domain.Element(ns + "Count")?.Value, out var c) ? c : 0,
+                    SourceGuid = domain.Element(ns + "Guid")?.Value ?? "",
+                    DistinguishedName = domain.Element(ns + "DN")?.Value ?? "",
+                    CollectionFailure = domain.Element(ns + "IsFailure")?.Value ?? ""
                 });
             }
 
@@ -3101,7 +3104,10 @@ public class ActiveRolesService
                 {
                     DisplayName = partition.Element(ns + "DisplayName")?.Value ?? "",
                     Category = "Partition",
-                    Count = int.TryParse(partition.Element(ns + "Count")?.Value, out var c) ? c : 0
+                    Count = int.TryParse(partition.Element(ns + "Count")?.Value, out var c) ? c : 0,
+                    SourceGuid = partition.Element(ns + "Guid")?.Value ?? "",
+                    DistinguishedName = partition.Element(ns + "DN")?.Value ?? "",
+                    CollectionFailure = partition.Element(ns + "IsFailure")?.Value ?? ""
                 });
             }
 
@@ -3117,7 +3123,10 @@ public class ActiveRolesService
                     Count = cloudOnly + hybrid + guest,
                     CloudOnlyCount = cloudOnly,
                     HybridCount = hybrid,
-                    GuestCount = guest
+                    GuestCount = guest,
+                    SourceGuid = azure.Element(ns + "Guid")?.Value ?? "",
+                    DistinguishedName = azure.Element(ns + "DN")?.Value ?? "",
+                    CollectionFailure = azure.Element(ns + "IsFailure")?.Value ?? ""
                 });
             }
 
