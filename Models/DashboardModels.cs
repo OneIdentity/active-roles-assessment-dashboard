@@ -1584,6 +1584,7 @@ public class LicensingConfig
     public int AzureObjects { get; set; }
     public int SaasObjects { get; set; }
     public int TotalObjects { get; set; }
+    public Dictionary<string, string> ExcludedSources { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 }
 
 public class KpiInfo
