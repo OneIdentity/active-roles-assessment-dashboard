@@ -589,8 +589,8 @@
   <data name="LicensingSourcePreviewHint" xml:space="preserve"><value>Based on the latest cached statistics and saved selections; save changes to update this preview. These are raw source counts, not licence counts. Hybrid users may overlap with Active Directory users and are not deduplicated.</value></data>
   <data name="LicensingSourcePreviewUnavailable" xml:space="preserve"><value>Source statistics preview is unavailable until these issues are resolved:</value></data>
   <data name="LicensingSourceStatistic" xml:space="preserve"><value>Source statistic</value></data>
-  <data name="LicensingSourceIncluded" xml:space="preserve"><value>Included sources</value></data>
-  <data name="LicensingSourceExcluded" xml:space="preserve"><value>Test sources</value></data>
+  <data name="LicensingSourceIncluded" xml:space="preserve"><value>Production Sources</value></data>
+  <data name="LicensingSourceExcluded" xml:space="preserve"><value>Test Sources</value></data>
   <data name="LicensingSourceDomain" xml:space="preserve"><value>AD domain objects</value></data>
   <data name="LicensingSourcePartition" xml:space="preserve"><value>AD LDS partition objects</value></data>
   <data name="LicensingSourceCloudOnly" xml:space="preserve"><value>Entra cloud-only</value></data>

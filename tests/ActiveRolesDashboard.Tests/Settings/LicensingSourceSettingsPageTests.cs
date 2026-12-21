@@ -53,14 +53,16 @@ public class LicensingSourceSettingsPageTests
         Assert.Contains("Example domain", html);
         Assert.Contains("Preview only", html);
         Assert.Contains("not licence counts", html);
+        Assert.Contains("<th scope=\"col\">Production Sources</th>", html);
+        Assert.Contains("<th scope=\"col\">Test Sources</th>", html);
         AssertPreviewRow(html, "domain", 10, 0);
         AssertPreviewRow(html, "partition", 7, 0);
         AssertPreviewRow(html, "cloud-only", 3, 0);
         AssertPreviewRow(html, "hybrid", 4, 0);
         AssertPreviewRow(html, "guest", 2, 0);
-        AssertSourceRow(html, $"Domain.{Id}", "Example domain", "Included sources", "10", "—", "—", "—");
-        AssertSourceRow(html, $"Partition.{Id}", "LDS", "Included sources", "7", "—", "—", "—");
-        AssertSourceRow(html, $"Azure.{Id}", "Tenant", "Included sources", "—", "3", "4", "2");
+        AssertSourceRow(html, $"Domain.{Id}", "Example domain", "Production Sources", "10", "—", "—", "—");
+        AssertSourceRow(html, $"Partition.{Id}", "LDS", "Production Sources", "7", "—", "—", "—");
+        AssertSourceRow(html, $"Azure.{Id}", "Tenant", "Production Sources", "—", "3", "4", "2");
         Assert.Matches($"<input type=\"checkbox\" name=\"ExcludedLicensingSources\" value=\"Domain.{Id}\"\\s*/>", html);
         var token = Regex.Match(html, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"");
         Assert.True(token.Success);
@@ -90,15 +92,15 @@ public class LicensingSourceSettingsPageTests
         Assert.Matches($"<input type=\"checkbox\" name=\"ExcludedLicensingSources\" value=\"Domain.{Id}\" checked=\"checked\"\\s*/>", reloaded);
         AssertPreviewRow(reloaded, "domain", 0, 10);
         AssertPreviewRow(reloaded, "hybrid", 4, 0);
-        AssertSourceRow(reloaded, $"Domain.{Id}", "Example domain", "Test sources", "10", "—", "—", "—");
-        AssertSourceRow(reloaded, $"Azure.{Id}", "Tenant", "Included sources", "—", "3", "4", "2");
+        AssertSourceRow(reloaded, $"Domain.{Id}", "Example domain", "Test Sources", "10", "—", "—", "—");
+        AssertSourceRow(reloaded, $"Azure.{Id}", "Tenant", "Production Sources", "—", "3", "4", "2");
         form.Remove("ExcludedLicensingSources");
         var cleared = await client.PostAsync("/Settings", new FormUrlEncodedContent(form));
         Assert.Equal(HttpStatusCode.OK, cleared.StatusCode);
         var after = await client.GetStringAsync("/Settings");
         Assert.Matches($"<input type=\"checkbox\" name=\"ExcludedLicensingSources\" value=\"Domain.{Id}\"\\s*/>", after);
         AssertPreviewRow(after, "domain", 10, 0);
-        AssertSourceRow(after, $"Domain.{Id}", "Example domain", "Included sources", "10", "—", "—", "—");
+        AssertSourceRow(after, $"Domain.{Id}", "Example domain", "Production Sources", "10", "—", "—", "—");
 
         form["ExcludedLicensingSources"] = $"Partition.{Id}";
         var partitionSave = await client.PostAsync("/Settings", new FormUrlEncodedContent(form));
@@ -106,7 +108,7 @@ public class LicensingSourceSettingsPageTests
         var partitionPreview = await client.GetStringAsync("/Settings");
         AssertPreviewRow(partitionPreview, "partition", 0, 7);
         AssertPreviewRow(partitionPreview, "domain", 10, 0);
-        AssertSourceRow(partitionPreview, $"Partition.{Id}", "LDS", "Test sources", "7", "—", "—", "—");
+        AssertSourceRow(partitionPreview, $"Partition.{Id}", "LDS", "Test Sources", "7", "—", "—", "—");
 
         form["ExcludedLicensingSources"] = $"Azure.{Id}";
         var tenantSave = await client.PostAsync("/Settings", new FormUrlEncodedContent(form));
@@ -117,7 +119,7 @@ public class LicensingSourceSettingsPageTests
         AssertPreviewRow(tenantPreview, "cloud-only", 0, 3);
         AssertPreviewRow(tenantPreview, "hybrid", 0, 4);
         AssertPreviewRow(tenantPreview, "guest", 0, 2);
-        AssertSourceRow(tenantPreview, $"Azure.{Id}", "Tenant", "Test sources", "—", "3", "4", "2");
+        AssertSourceRow(tenantPreview, $"Azure.{Id}", "Tenant", "Test Sources", "—", "3", "4", "2");
         form.Remove("ExcludedLicensingSources");
         Assert.Equal(HttpStatusCode.OK, (await client.PostAsync("/Settings", new FormUrlEncodedContent(form))).StatusCode);
 

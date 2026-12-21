@@ -192,12 +192,12 @@ export function DashboardContent({ view, onKpi, perfDashboards = [] }: Props) {
       {overview && <SummaryMetrics category={overview} />}
       {overview && <SourceDistribution category={overview} view={view} />}
       {risk.map((c) => <Governance key={`${view.key}:${c.key}`} category={c} onKpi={onKpi} defaultOpen={view.key === OVERVIEW} />)}
-      {view.licensing && <LicensingSourceBreakdown view={view.licensing} />}
       {view.licensing && <LicensingDonuts view={view.licensing} />}
       {view.licensing && <LicensingThresholds view={view.licensing} />}
       {additional.map((c) => <CategoryAccordion key={c.key} category={c} onKpi={onKpi} />)}
       {view.licensing && <LicensingTrend view={view.licensing} />}
       {perfDashboards.includes(view.key) && <PerformanceTests dashboard={view.key} />}
+      {view.licensing && <LicensingSourceBreakdown view={view.licensing} />}
     </div>
   );
 }

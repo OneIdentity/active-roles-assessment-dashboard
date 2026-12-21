@@ -131,11 +131,12 @@ License usage data.
 
 In System Settings, test domains, Entra tenants, and AD LDS partitions can be
 selected from the latest cached managed-object statistics. The saved-selection
-preview shows raw counts by source and combined for included and test sources,
-with Entra cloud-only, hybrid, and guest counts shown independently. Save changes
-to update the preview. Users with full visibility of the Licensing dashboard also
-see a separate source-classification preview there; this preview is not filtered by
-the dashboard domain and tenant selectors.
+preview shows raw counts by source and combined for production and test sources,
+with Entra cloud-only, hybrid, and guest counts shown independently. Sources not
+selected as test sources are classified as production. Save changes to update the
+preview. Users with full visibility of the Licensing dashboard also see the
+**Licensing Statistics with classification** card at the bottom of the page; this
+preview is not filtered by the dashboard domain and tenant selectors.
 
 **These selections are preview only:** they do not yet change licensing
 calculations, existing charts, KPIs, thresholds, snapshots, or exports. Test-source
