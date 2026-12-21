@@ -48,6 +48,45 @@ public class LicensingSourceExclusionsTests
         Assert.Equal("Missing", Assert.Single(inventory.MissingExclusions).Value);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Equal_latest_timestamps_block_projection_and_selection_regardless_of_order(bool reverse)
+    {
+        var timestamp = new DateTime(2026, 12, 21, 12, 0, 0, DateTimeKind.Utc);
+        var first = new ManagedObjectDataPoint { RunTime = timestamp, Items = [Source("Domain", Id, "First")] };
+        var second = new ManagedObjectDataPoint { RunTime = timestamp, Items = [Source("Domain", OtherId, "Second")] };
+        var statistics = new ManagedObjectSummary { DataPoints = reverse ? [second, first] : [first, second] };
+        var excluded = new Dictionary<string, string> { [$"Domain.{Id}"] = "Saved" };
+
+        var inventory = LicensingSourceExclusions.Inventory(statistics, excluded);
+        Assert.Empty(inventory.Sources);
+        Assert.Contains(inventory.Issues, issue => issue.Contains("latest timestamp"));
+        Assert.Equal("Saved", inventory.MissingExclusions[$"Domain.{Id}"]);
+        var selection = LicensingSourceExclusions.Select(inventory, []);
+        Assert.NotEmpty(selection.Issues);
+        Assert.Empty(selection.ExcludedSources);
+        var projection = LicensingSourceExclusions.Project(statistics, excluded);
+        Assert.Null(projection.Totals(false));
+        Assert.Empty(projection.Sources);
+    }
+
+    [Fact]
+    public void Equal_older_timestamps_do_not_block_a_unique_latest_run()
+    {
+        var old = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var stats = new ManagedObjectSummary { DataPoints =
+        [
+            new() { RunTime = old, Items = [Source("Domain", OtherId, "Old")] },
+            new() { RunTime = old.AddDays(1), Items = [Source("Domain", Id, "Current")] },
+            new() { RunTime = old, Items = [Source("Domain", OtherId, "Other old")] }
+        ] };
+
+        var projection = LicensingSourceExclusions.Project(stats, new Dictionary<string, string>());
+        Assert.Empty(projection.Issues);
+        Assert.Equal("Current", Assert.Single(projection.Sources).DisplayName);
+    }
+
     [Fact]
     public void Inventory_reports_failed_missing_and_duplicate_source_identifiers()
     {

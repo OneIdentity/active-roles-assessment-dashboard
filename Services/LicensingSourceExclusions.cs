@@ -61,6 +61,11 @@ public static class LicensingSourceExclusions
             issues.Add("No managed object statistics run is available.");
             return new([], saved, issues);
         }
+        if (statistics.DataPoints.Count(p => p.RunTime == latest.RunTime) > 1)
+        {
+            issues.Add("Multiple managed object statistics runs have the latest timestamp; the current source inventory is ambiguous.");
+            return new([], saved, issues);
+        }
         if (latest.Items.Count == 0)
             issues.Add("The latest managed object statistics run contains no sources.");
 

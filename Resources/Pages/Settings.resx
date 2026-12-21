@@ -596,4 +596,8 @@
   <data name="LicensingSourceCloudOnly" xml:space="preserve"><value>Entra cloud-only</value></data>
   <data name="LicensingSourceHybrid" xml:space="preserve"><value>Entra hybrid</value></data>
   <data name="LicensingSourceGuest" xml:space="preserve"><value>Entra guest</value></data>
+  <data name="LicensingSourceDetailsTitle" xml:space="preserve"><value>Statistics by source</value></data>
+  <data name="LicensingSourceName" xml:space="preserve"><value>Source</value></data>
+  <data name="LicensingSourceClassification" xml:space="preserve"><value>Saved classification</value></data>
+  <data name="LicensingSourceObjects" xml:space="preserve"><value>AD or AD LDS objects</value></data>
 </root>

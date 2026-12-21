@@ -1408,6 +1408,27 @@
                                         <tr data-source-statistic="guest"><th scope="row">@Localizer["LicensingSourceGuest"]</th><td>@included.Guest</td><td>@excluded.Guest</td></tr>
                                     </tbody>
                                 </table>
+                                <h4>@Localizer["LicensingSourceDetailsTitle"]</h4>
+                                <table class="role-matrix-table kpi-threshold-table" style="border-collapse:collapse;width:100%;">
+                                    <thead><tr><th scope="col">@Localizer["LicensingSourceName"]</th><th scope="col">@Localizer["LicensingSourceClassification"]</th><th scope="col">@Localizer["LicensingSourceObjects"]</th><th scope="col">@Localizer["LicensingSourceCloudOnly"]</th><th scope="col">@Localizer["LicensingSourceHybrid"]</th><th scope="col">@Localizer["LicensingSourceGuest"]</th></tr></thead>
+                                    <tbody>
+                                        @foreach (var source in preview.Sources.OrderBy(s => s.Category).ThenBy(s => s.DisplayName))
+                                        {
+                                            <tr data-source-key="@source.Key">
+                                                <th scope="row">@source.DisplayName (@source.Category) <code>@source.Key</code></th>
+                                                <td>@Localizer[source.Excluded ? "LicensingSourceExcluded" : "LicensingSourceIncluded"]</td>
+                                                @if (string.Equals(source.Category, "Azure", StringComparison.OrdinalIgnoreCase))
+                                                {
+                                                    <td>—</td><td>@source.CloudOnly</td><td>@source.Hybrid</td><td>@source.Guest</td>
+                                                }
+                                                else
+                                                {
+                                                    <td>@source.Total</td><td>—</td><td>—</td><td>—</td>
+                                                }
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
                             }
                             else
                             {

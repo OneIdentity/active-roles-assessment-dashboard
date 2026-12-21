@@ -58,6 +58,9 @@ public class LicensingSourceSettingsPageTests
         AssertPreviewRow(html, "cloud-only", 3, 0);
         AssertPreviewRow(html, "hybrid", 4, 0);
         AssertPreviewRow(html, "guest", 2, 0);
+        AssertSourceRow(html, $"Domain.{Id}", "Example domain", "Included sources", "10", "—", "—", "—");
+        AssertSourceRow(html, $"Partition.{Id}", "LDS", "Included sources", "7", "—", "—", "—");
+        AssertSourceRow(html, $"Azure.{Id}", "Tenant", "Included sources", "—", "3", "4", "2");
         Assert.Matches($"<input type=\"checkbox\" name=\"ExcludedLicensingSources\" value=\"Domain.{Id}\"\\s*/>", html);
         var token = Regex.Match(html, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"");
         Assert.True(token.Success);
@@ -87,12 +90,27 @@ public class LicensingSourceSettingsPageTests
         Assert.Matches($"<input type=\"checkbox\" name=\"ExcludedLicensingSources\" value=\"Domain.{Id}\" checked=\"checked\"\\s*/>", reloaded);
         AssertPreviewRow(reloaded, "domain", 0, 10);
         AssertPreviewRow(reloaded, "hybrid", 4, 0);
+        AssertSourceRow(reloaded, $"Domain.{Id}", "Example domain", "Test sources", "10", "—", "—", "—");
+        AssertSourceRow(reloaded, $"Azure.{Id}", "Tenant", "Included sources", "—", "3", "4", "2");
         form.Remove("ExcludedLicensingSources");
         var cleared = await client.PostAsync("/Settings", new FormUrlEncodedContent(form));
         Assert.Equal(HttpStatusCode.OK, cleared.StatusCode);
         var after = await client.GetStringAsync("/Settings");
         Assert.Matches($"<input type=\"checkbox\" name=\"ExcludedLicensingSources\" value=\"Domain.{Id}\"\\s*/>", after);
         AssertPreviewRow(after, "domain", 10, 0);
+        AssertSourceRow(after, $"Domain.{Id}", "Example domain", "Included sources", "10", "—", "—", "—");
+
+        var duplicate = new ManagedObjectDataPoint { RunTime = summary.ManagedObjects.DataPoints[0].RunTime };
+        summary.ManagedObjects.DataPoints.Add(duplicate);
+        var ambiguous = await client.GetStringAsync("/Settings");
+        Assert.Contains("latest timestamp", ambiguous);
+        Assert.DoesNotContain("data-source-key=", ambiguous);
+        form["ExcludedLicensingSources"] = $"Domain.{Id}";
+        var beforeAmbiguousSave = app.ContentRoot.ReadAppSettings().ToJsonString();
+        var rejected = await client.PostAsync("/Settings", new FormUrlEncodedContent(form));
+        Assert.Contains("latest timestamp", await rejected.Content.ReadAsStringAsync());
+        Assert.Equal(beforeAmbiguousSave, app.ContentRoot.ReadAppSettings().ToJsonString());
+        summary.ManagedObjects.DataPoints.Remove(duplicate);
 
         app.Services.GetRequiredService<IOptionsMonitor<ActiveRolesConfig>>().CurrentValue.Licensing.ExcludedSources[$"Domain.22222222-2222-2222-2222-222222222222"] = "Missing domain";
         var missing = await client.GetStringAsync("/Settings");
@@ -109,5 +127,15 @@ public class LicensingSourceSettingsPageTests
     private static void AssertPreviewRow(string html, string name, int included, int excluded)
     {
         Assert.Matches($"<tr data-source-statistic=\"{name}\">\\s*<th[^>]*>[^<]*</th>\\s*<td>{included}</td>\\s*<td>{excluded}</td>", html);
+    }
+
+    private static void AssertSourceRow(string html, string key, string name, params string[] expectedCells)
+    {
+        var row = Regex.Match(html, $"<tr data-source-key=\"{Regex.Escape(key)}\">(.*?)</tr>", RegexOptions.Singleline);
+        Assert.True(row.Success, $"Source row not found: {key}");
+        Assert.Contains(name, row.Groups[1].Value);
+        var cells = Regex.Matches(row.Groups[1].Value, "<td>(.*?)</td>", RegexOptions.Singleline)
+            .Select(match => WebUtility.HtmlDecode(match.Groups[1].Value.Trim()));
+        Assert.Equal(expectedCells, cells);
     }
 }
