@@ -40,13 +40,24 @@ public class LicensingSourceSettingsPageTests
         Assert.Contains("/app/", await (await client.SendAsync(login)).Content.ReadAsStringAsync());
         var summary = new DashboardSummary { ManagedObjects = new ManagedObjectSummary { DataPoints = [new()
         {
-            Items = [new() { Category = "Domain", SourceGuid = Id, DisplayName = "Example domain", CollectionFailure = "false", CountsValid = true }]
+            Items =
+            [
+                new() { Category = "Domain", SourceGuid = Id, DisplayName = "Example domain", CollectionFailure = "false", CountsValid = true, Count = 10 },
+                new() { Category = "Partition", SourceGuid = Id, DisplayName = "LDS", CollectionFailure = "false", CountsValid = true, Count = 7 },
+                new() { Category = "Azure", SourceGuid = Id, DisplayName = "Tenant", CollectionFailure = "false", CountsValid = true, Count = 9, CloudOnlyCount = 3, HybridCount = 4, GuestCount = 2 }
+            ]
         }] } };
         app.Services.GetRequiredService<DashboardCacheHolder>().Publish(new DashboardSupersetSnapshot(summary, DateTimeOffset.UtcNow));
 
         var html = await client.GetStringAsync("/Settings");
         Assert.Contains("Example domain", html);
         Assert.Contains("Preview only", html);
+        Assert.Contains("not licence counts", html);
+        AssertPreviewRow(html, "domain", 10, 0);
+        AssertPreviewRow(html, "partition", 7, 0);
+        AssertPreviewRow(html, "cloud-only", 3, 0);
+        AssertPreviewRow(html, "hybrid", 4, 0);
+        AssertPreviewRow(html, "guest", 2, 0);
         Assert.Matches($"<input type=\"checkbox\" name=\"ExcludedLicensingSources\" value=\"Domain.{Id}\"\\s*/>", html);
         var token = Regex.Match(html, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"");
         Assert.True(token.Success);
@@ -74,10 +85,29 @@ public class LicensingSourceSettingsPageTests
 
         var reloaded = await client.GetStringAsync("/Settings");
         Assert.Matches($"<input type=\"checkbox\" name=\"ExcludedLicensingSources\" value=\"Domain.{Id}\" checked=\"checked\"\\s*/>", reloaded);
+        AssertPreviewRow(reloaded, "domain", 0, 10);
+        AssertPreviewRow(reloaded, "hybrid", 4, 0);
         form.Remove("ExcludedLicensingSources");
         var cleared = await client.PostAsync("/Settings", new FormUrlEncodedContent(form));
         Assert.Equal(HttpStatusCode.OK, cleared.StatusCode);
         var after = await client.GetStringAsync("/Settings");
         Assert.Matches($"<input type=\"checkbox\" name=\"ExcludedLicensingSources\" value=\"Domain.{Id}\"\\s*/>", after);
+        AssertPreviewRow(after, "domain", 10, 0);
+
+        app.Services.GetRequiredService<IOptionsMonitor<ActiveRolesConfig>>().CurrentValue.Licensing.ExcludedSources[$"Domain.22222222-2222-2222-2222-222222222222"] = "Missing domain";
+        var missing = await client.GetStringAsync("/Settings");
+        Assert.Contains("Source statistics preview is unavailable", missing);
+        Assert.Contains("Missing domain", missing);
+        Assert.DoesNotContain("data-source-statistic=", missing);
+
+        summary.ManagedObjects!.Error = "Statistics failed";
+        var failed = await client.GetStringAsync("/Settings");
+        Assert.Contains("Statistics failed", failed);
+        Assert.DoesNotContain("data-source-statistic=", failed);
+    }
+
+    private static void AssertPreviewRow(string html, string name, int included, int excluded)
+    {
+        Assert.Matches($"<tr data-source-statistic=\"{name}\">\\s*<th[^>]*>[^<]*</th>\\s*<td>{included}</td>\\s*<td>{excluded}</td>", html);
     }
 }

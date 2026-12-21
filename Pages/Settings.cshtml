@@ -1392,6 +1392,31 @@
                                 </label>
                             }
                         }
+                        @if (Model.LicensingSourcePreview is { } preview && sources.Issues.Count == 0)
+                        {
+                            <h4>@Localizer["LicensingSourcePreviewTitle"]</h4>
+                            @if (preview.Totals(false) is { } included && preview.Totals(true) is { } excluded)
+                            {
+                                <p class="hint">@Localizer["LicensingSourcePreviewHint"]</p>
+                                <table class="role-matrix-table kpi-threshold-table" style="border-collapse:collapse;width:100%;">
+                                    <thead><tr><th scope="col">@Localizer["LicensingSourceStatistic"]</th><th scope="col">@Localizer["LicensingSourceIncluded"]</th><th scope="col">@Localizer["LicensingSourceExcluded"]</th></tr></thead>
+                                    <tbody>
+                                        <tr data-source-statistic="domain"><th scope="row">@Localizer["LicensingSourceDomain"]</th><td>@included.Domain</td><td>@excluded.Domain</td></tr>
+                                        <tr data-source-statistic="partition"><th scope="row">@Localizer["LicensingSourcePartition"]</th><td>@included.Partition</td><td>@excluded.Partition</td></tr>
+                                        <tr data-source-statistic="cloud-only"><th scope="row">@Localizer["LicensingSourceCloudOnly"]</th><td>@included.CloudOnly</td><td>@excluded.CloudOnly</td></tr>
+                                        <tr data-source-statistic="hybrid"><th scope="row">@Localizer["LicensingSourceHybrid"]</th><td>@included.Hybrid</td><td>@excluded.Hybrid</td></tr>
+                                        <tr data-source-statistic="guest"><th scope="row">@Localizer["LicensingSourceGuest"]</th><td>@included.Guest</td><td>@excluded.Guest</td></tr>
+                                    </tbody>
+                                </table>
+                            }
+                            else
+                            {
+                                <div class="msg msg-warn" role="status">
+                                    <p>@Localizer["LicensingSourcePreviewUnavailable"]</p>
+                                    <ul>@foreach (var issue in preview.Issues) { <li>@issue</li> }</ul>
+                                </div>
+                            }
+                        }
                     </div>
                 }
             </div>
