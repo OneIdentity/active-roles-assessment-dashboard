@@ -1334,11 +1334,11 @@
         </div>
 
         <div class="settings-card">
-            <div class="section-header collapsed" onclick="toggleSection(this)">
+            <div class="section-header @(Model.LicensingSourceErrors.Count == 0 ? "collapsed" : "")" onclick="toggleSection(this)">
                 <h2>@Localizer["Card_Licensing"]</h2>
                 <button type="button" class="section-toggle"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
             </div>
-            <div class="section-body collapsed">
+            <div class="section-body @(Model.LicensingSourceErrors.Count == 0 ? "collapsed" : "")">
                 <div class="form-group">
                     <label for="LicensedDomainObjects">@Localizer["Label_LicensedDomainObjects"]</label>
                     <input type="number" id="LicensedDomainObjects" name="LicensedDomainObjects" value="@Model.LicensedDomainObjects" min="0" max="100000000" />
@@ -1356,6 +1356,44 @@
                     <input type="number" id="LicensedTotalObjects" name="LicensedTotalObjects" value="@Model.LicensedTotalObjects" min="0" max="100000000" />
                     <p class="hint">@Localizer["Hint_LicensedTotalObjects"]</p>
                 </div>
+                @if (Model.LicensingSources is { } sources)
+                {
+                    <div class="form-group">
+                        <h3>@Localizer["LicensingSourceTitle"]</h3>
+                        <p class="hint">@Localizer["LicensingSourceHint"]</p>
+                        <p class="msg msg-warn" role="status">@Localizer["LicensingSourcePending"]</p>
+                        @if (sources.Issues.Count > 0 || Model.LicensingSourceErrors.Count > 0)
+                        {
+                            <div class="msg msg-warn" role="alert">
+                                <p>@Localizer["LicensingSourceUnavailable"]</p>
+                                <ul>
+                                    @foreach (var issue in sources.Issues.Concat(Model.LicensingSourceErrors).Distinct())
+                                    {
+                                        <li>@issue</li>
+                                    }
+                                </ul>
+                            </div>
+                        }
+                        else
+                        {
+                            <input type="hidden" name="LicensingSourcesSubmitted" value="true" />
+                            @foreach (var source in sources.Sources)
+                            {
+                                <label style="display:block;">
+                                    <input type="checkbox" name="ExcludedLicensingSources" value="@source.Key" checked="@source.Excluded" />
+                                    @source.DisplayName (@source.Category) <code>@source.Key</code>
+                                </label>
+                            }
+                            @foreach (var missing in sources.MissingExclusions)
+                            {
+                                <label style="display:block;">
+                                    <input type="checkbox" name="ExcludedLicensingSources" value="@missing.Key" checked />
+                                    @missing.Value <code>@missing.Key</code> — @Localizer["LicensingSourceMissing"]
+                                </label>
+                            }
+                        }
+                    </div>
+                }
             </div>
         </div>
 
