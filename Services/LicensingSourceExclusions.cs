@@ -51,6 +51,8 @@ public static class LicensingSourceExclusions
             issues.Add($"Managed object statistics unavailable: {statistics.Error}");
             return new([], saved, issues);
         }
+        if (statistics.InvalidRunCount > 0)
+            issues.Add($"{statistics.InvalidRunCount} managed object statistics run(s) could not be parsed; the latest run cannot be determined reliably.");
         var latest = statistics.DataPoints.OrderBy(p => p.RunTime).LastOrDefault();
         if (latest is null)
         {

@@ -61,6 +61,21 @@ public class ManagedObjectStatisticsParsingTests
         Assert.All(items, item => Assert.False(item.CountsValid));
     }
 
+    [Fact]
+    public void Malformed_run_does_not_allow_a_stale_statistics_projection()
+    {
+        var valid = JsonSerializer.SerializeToElement(new { edsaStatisticsCountXML = "<Statistics><Domain><DisplayName>Domain</DisplayName><Guid>11111111-1111-1111-1111-111111111111</Guid><IsFailure>false</IsFailure><Count>2</Count></Domain></Statistics>" });
+        var invalid = JsonSerializer.SerializeToElement(new { edsaStatisticsCountXML = "<Statistics>" });
+        var summary = new DashboardSummary { CollectedDatasets = new() { ["ManagedObjects"] = new DatasetResult([valid, invalid], null) } };
+
+        var statistics = summary.ManagedObjectStatistics;
+        Assert.Equal(1, statistics.InvalidRunCount);
+        var result = ActiveRolesDashboard.Services.LicensingSourceExclusions.Project(statistics, new Dictionary<string, string>());
+        Assert.Empty(result.Sources);
+        Assert.Contains(result.Issues, issue => issue.Contains("could not be parsed"));
+        Assert.Null(result.Totals(false));
+    }
+
     private static DashboardSummary SummaryWithXml(string xml)
     {
         var item = JsonSerializer.SerializeToElement(new { edsaStatisticsCountXML = xml });

@@ -2464,14 +2464,14 @@ public class DashboardSummary
                 return ManagedObjects;
             if (ds.Error != null)
                 return new ManagedObjectSummary { Error = ds.Error };
+            var runs = ds.Items
+                .Select(i => Services.ActiveRolesService.ParseStatisticsRun(SegmentAttributes.AttrOf(i, "edsaStatisticsCountXML")))
+                .ToList();
             return new ManagedObjectSummary
             {
                 TotalCount = ds.Items.Count,
-                DataPoints = ds.Items
-                    .Select(i => Services.ActiveRolesService.ParseStatisticsRun(SegmentAttributes.AttrOf(i, "edsaStatisticsCountXML")))
-                    .OfType<ManagedObjectDataPoint>()
-                    .OrderBy(dp => dp.RunTime)
-                    .ToList()
+                InvalidRunCount = runs.Count(r => r is null),
+                DataPoints = runs.OfType<ManagedObjectDataPoint>().OrderBy(dp => dp.RunTime).ToList()
             };
         }
     }
@@ -3532,6 +3532,7 @@ public class ManagedObjectSummary
 {
     public int TotalCount { get; set; }
     public List<ManagedObjectDataPoint> DataPoints { get; set; } = new();
+    public int InvalidRunCount { get; set; }
     public string? Error { get; set; }
 }
 

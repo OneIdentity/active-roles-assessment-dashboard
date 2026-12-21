@@ -2115,12 +2115,9 @@ public class ActiveRolesService
         {
             var items = await ExecuteKpiSearchAsync(token, KpiInfo.ManagedObjects.Searches[0]);
             result.TotalCount = items.Count;
-            result.DataPoints = items
-                .Select(i => ParseStatisticsRun(GetAttr(i, "edsaStatisticsCountXML")))
-                .Where(dp => dp != null)
-                .Select(dp => dp!)
-                .OrderBy(dp => dp.RunTime)
-                .ToList();
+            var runs = items.Select(i => ParseStatisticsRun(GetAttr(i, "edsaStatisticsCountXML"))).ToList();
+            result.InvalidRunCount = runs.Count(r => r is null);
+            result.DataPoints = runs.OfType<ManagedObjectDataPoint>().OrderBy(dp => dp.RunTime).ToList();
         }
         catch (Exception ex) { result.Error = $"No data ({ex.GetType().Name}: {ex.Message})"; }
         return result;
