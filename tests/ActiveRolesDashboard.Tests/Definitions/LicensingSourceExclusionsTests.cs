@@ -131,6 +131,50 @@ public class LicensingSourceExclusionsTests
 
         Assert.Empty(result.Sources);
         Assert.Equal(2, result.Issues.Count);
+        Assert.Null(result.Totals(false));
+        Assert.Null(result.Totals(true));
+    }
+
+    [Fact]
+    public void Totals_separate_excluded_sources_without_subtracting_hybrids_from_production()
+    {
+        var testDomain = Source("Domain", Id, "Test domain");
+        testDomain.Count = 8;
+        var productionDomain = Source("Domain", OtherId, "Production domain");
+        productionDomain.Count = 20;
+        var tenant = Source("Azure", Id, "Production tenant");
+        tenant.CloudOnlyCount = 3;
+        tenant.HybridCount = 6;
+        tenant.GuestCount = 2;
+        tenant.Count = 11;
+        var stats = new ManagedObjectSummary { DataPoints = [new() { Items = [testDomain, productionDomain, tenant] }] };
+
+        var result = LicensingSourceExclusions.Project(stats, new Dictionary<string, string> { [$"Domain.{Id}"] = "Test domain" });
+
+        Assert.Equal(new LicensingStatisticsTotals(20, 0, 3, 6, 2), result.Totals(false));
+        Assert.Equal(new LicensingStatisticsTotals(8, 0, 0, 0, 0), result.Totals(true));
+    }
+
+    [Fact]
+    public void Totals_use_64_bit_sums_and_separate_each_type()
+    {
+        var first = Source("Domain", Id, "First");
+        first.Count = int.MaxValue;
+        var second = Source("DOMAIN", OtherId, "Second");
+        second.Count = int.MaxValue;
+        var partition = Source("Partition", Id, "LDS");
+        partition.Count = 7;
+        var tenant = Source("Azure", OtherId, "Test tenant");
+        tenant.CloudOnlyCount = 5;
+        tenant.HybridCount = 4;
+        tenant.GuestCount = 2;
+        tenant.Count = 11;
+        var stats = new ManagedObjectSummary { DataPoints = [new() { Items = [first, second, partition, tenant] }] };
+
+        var result = LicensingSourceExclusions.Project(stats, new Dictionary<string, string> { [$"Azure.{OtherId}"] = "Test tenant", [$"Partition.{Id}"] = "LDS" });
+
+        Assert.Equal(new LicensingStatisticsTotals(2L * int.MaxValue, 0, 0, 0, 0), result.Totals(false));
+        Assert.Equal(new LicensingStatisticsTotals(0, 7, 5, 4, 2), result.Totals(true));
     }
 
     private static ManagedObjectItem Source(string category, string guid, string name) => new()

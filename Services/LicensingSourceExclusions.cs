@@ -130,7 +130,27 @@ public sealed record LicensingSourceCount(string Key, string DisplayName, string
     int Total, int CloudOnly, int Hybrid, int Guest);
 
 /// <summary>Raw, source-classified statistics, not an exact license count.</summary>
-public sealed record LicensingSourceProjection(IReadOnlyList<LicensingSourceCount> Sources, IReadOnlyList<string> Issues);
+public sealed record LicensingSourceProjection(IReadOnlyList<LicensingSourceCount> Sources, IReadOnlyList<string> Issues)
+{
+    /// <summary>Summarizes included or excluded sources without equating statistics with licences.</summary>
+    public LicensingStatisticsTotals? Totals(bool excluded)
+    {
+        if (Issues.Count != 0) return null;
+        var items = Sources.Where(s => s.Excluded == excluded).ToList();
+        long Sum(string category, Func<LicensingSourceCount, int> value) => items
+            .Where(s => string.Equals(s.Category, category, StringComparison.OrdinalIgnoreCase))
+            .Sum(s => (long)value(s));
+        return new(
+            Sum("Domain", s => s.Total),
+            Sum("Partition", s => s.Total),
+            Sum("Azure", s => s.CloudOnly),
+            Sum("Azure", s => s.Hybrid),
+            Sum("Azure", s => s.Guest));
+    }
+}
+
+/// <summary>Source statistics only; hybrid overlap is unresolved and no licence total is implied.</summary>
+public sealed record LicensingStatisticsTotals(long Domain, long Partition, long CloudOnly, long Hybrid, long Guest);
 
 public sealed record LicensingSource(string Key, string DisplayName, string Category, bool Excluded);
 
