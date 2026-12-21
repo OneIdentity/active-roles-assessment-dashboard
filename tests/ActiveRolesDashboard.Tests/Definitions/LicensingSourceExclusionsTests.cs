@@ -77,6 +77,31 @@ public class LicensingSourceExclusionsTests
     }
 
     [Fact]
+    public void Selection_resolves_authoritative_names_and_can_retain_or_remove_missing_sources()
+    {
+        var stats = new ManagedObjectSummary { DataPoints = [new() { Items = [Source("Domain", Id, "Current name")] }] };
+        var inventory = LicensingSourceExclusions.Inventory(stats, new Dictionary<string, string> { [$"Partition.{OtherId}"] = "Missing" });
+
+        var retained = LicensingSourceExclusions.Select(inventory, [$"domain.{Id}", $"Partition.{OtherId}"]);
+        Assert.Empty(retained.Issues);
+        Assert.Equal("Current name", retained.ExcludedSources[$"Domain.{Id}"]);
+        Assert.Equal("Missing", retained.ExcludedSources[$"Partition.{OtherId}"]);
+        var removed = LicensingSourceExclusions.Select(inventory, [$"Domain.{Id}"]);
+        Assert.Single(removed.ExcludedSources);
+    }
+
+    [Fact]
+    public void Selection_rejects_stale_unknown_or_duplicate_keys_without_returning_partial_changes()
+    {
+        var stats = new ManagedObjectSummary { DataPoints = [new() { Items = [Source("Domain", Id, "Domain")] }] };
+        var inventory = LicensingSourceExclusions.Inventory(stats, new Dictionary<string, string>());
+        var result = LicensingSourceExclusions.Select(inventory, [$"Domain.{Id}", $"domain.{Id}", $"Azure.{OtherId}"]);
+
+        Assert.Empty(result.ExcludedSources);
+        Assert.Equal(2, result.Issues.Count);
+    }
+
+    [Fact]
     public void Projection_preserves_source_categories_and_hybrid_counts_without_cross_source_deduplication()
     {
         var domain = Source("Domain", Id, "Test domain");

@@ -83,6 +83,27 @@ public static class LicensingSourceExclusions
         return new(sources.Values.OrderBy(s => s.Category).ThenBy(s => s.DisplayName).ToList(), missing, issues);
     }
 
+    /// <summary>Validates selected keys against the inventory, including previously saved missing sources.</summary>
+    public static LicensingSourceSelection Select(LicensingSourceInventory inventory, IEnumerable<string> selectedKeys)
+    {
+        ArgumentNullException.ThrowIfNull(inventory);
+        ArgumentNullException.ThrowIfNull(selectedKeys);
+        var known = inventory.Sources.ToDictionary(s => s.Key, s => s.DisplayName, StringComparer.OrdinalIgnoreCase);
+        foreach (var missing in inventory.MissingExclusions)
+            known.Add(missing.Key, missing.Value);
+
+        var selected = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var issues = inventory.Issues.ToList();
+        foreach (var candidate in selectedKeys)
+        {
+            if (!TryKey(candidate, out var key) || !known.TryGetValue(key, out var name))
+                issues.Add($"Selected source is invalid or no longer available: {candidate}");
+            else if (!selected.TryAdd(key, name))
+                issues.Add($"Source was selected more than once: {key}");
+        }
+        return issues.Count == 0 ? new(selected, issues) : new(new Dictionary<string, string>(), issues);
+    }
+
     /// <summary>Classifies the latest raw statistics; hybrid identities are not deduplicated.</summary>
     public static LicensingSourceProjection Project(ManagedObjectSummary statistics, IReadOnlyDictionary<string, string> excluded)
     {
@@ -112,6 +133,8 @@ public sealed record LicensingSourceCount(string Key, string DisplayName, string
 public sealed record LicensingSourceProjection(IReadOnlyList<LicensingSourceCount> Sources, IReadOnlyList<string> Issues);
 
 public sealed record LicensingSource(string Key, string DisplayName, string Category, bool Excluded);
+
+public sealed record LicensingSourceSelection(IReadOnlyDictionary<string, string> ExcludedSources, IReadOnlyList<string> Issues);
 
 public sealed record LicensingSourceInventory(
     IReadOnlyList<LicensingSource> Sources,
