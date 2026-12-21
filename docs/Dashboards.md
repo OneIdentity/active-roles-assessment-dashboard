@@ -133,11 +133,16 @@ In System Settings, test domains, Entra tenants, and AD LDS partitions can be
 selected from the latest cached managed-object statistics. The saved-selection
 preview shows raw counts by source and combined for included and test sources,
 with Entra cloud-only, hybrid, and guest counts shown independently. Save changes
-to update the preview.
+to update the preview. Users with full visibility of the Licensing dashboard also
+see a separate source-classification preview there; this preview is not filtered by
+the dashboard domain and tenant selectors.
 
-**These selections are preview only:** they do not yet change the licensing
-dashboard, KPIs, thresholds, snapshots, or exports. The preview is not a licence
-count: hybrid identities may overlap with AD users and have not been correlated.
-A missing saved source, invalid or incomplete statistics, or multiple runs sharing
-the latest timestamp prevents the preview from displaying counts; check the
-reported issue and refresh statistics or remove an obsolete selection as appropriate.
+**These selections are preview only:** they do not yet change licensing
+calculations, existing charts, KPIs, thresholds, snapshots, or exports. Test-source
+exclusions are intended for licence counting, not operational dashboard counts;
+use the dashboard domain and tenant selectors to filter those counts. The preview
+is not a licence count: hybrid identities may overlap with AD users and have not
+been correlated. A missing saved source, invalid or incomplete statistics, or
+multiple runs sharing the latest timestamp prevents the preview from displaying
+counts; check the reported issue and refresh statistics or remove an obsolete
+selection as appropriate.

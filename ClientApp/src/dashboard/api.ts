@@ -152,8 +152,23 @@ export interface LicensingTrendSeries {
   values: number[];
 }
 
+export interface LicensingStatisticsTotals {
+  domain: number;
+  partition: number;
+  cloudOnly: number;
+  hybrid: number;
+  guest: number;
+}
+
+export interface LicensingSourceBreakdown {
+  available: boolean;
+  included: LicensingStatisticsTotals | null;
+  excluded: LicensingStatisticsTotals | null;
+}
+
 export interface LicensingView {
   error: string | null;
+  sourceBreakdown: LicensingSourceBreakdown | null;
   trendLabels: string[];
   trend: LicensingTrendSeries[];
   thresholds: LicensingThreshold[];

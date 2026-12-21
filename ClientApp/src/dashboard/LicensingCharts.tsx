@@ -118,6 +118,31 @@ function DonutWithLegend({ chartKey, title, segments }: { chartKey: string; titl
   );
 }
 
+export function LicensingSourceBreakdown({ view }: { view: LicensingView }) {
+  const breakdown = view.sourceBreakdown;
+  if (!breakdown) return null;
+  const { included, excluded } = breakdown;
+  const rows = included && excluded ? [
+    [t.licenceSourceDomain, included.domain, excluded.domain],
+    [t.licenceSourcePartition, included.partition, excluded.partition],
+    [t.licenceSourceCloud, included.cloudOnly, excluded.cloudOnly],
+    [t.licenceSourceHybrid, included.hybrid, excluded.hybrid],
+    [t.licenceSourceGuest, included.guest, excluded.guest],
+  ] as const : [];
+  return (
+    <section className="ad-source-card" aria-labelledby="lic-source-title">
+      <h2 id="lic-source-title">{t.licenceSourcesTitle}</h2>
+      <p className="muted">{t.licenceSourcesHint}</p>
+      {breakdown.available && included && excluded ? (
+        <table>
+          <thead><tr><th scope="col">{t.licenceSourceStatistic}</th><th scope="col">{t.licenceSourcesIncluded}</th><th scope="col">{t.licenceSourcesExcluded}</th></tr></thead>
+          <tbody>{rows.map(([label, i, e]) => <tr key={label}><th scope="row">{label}</th><td>{formatNumber(i)}</td><td>{formatNumber(e)}</td></tr>)}</tbody>
+        </table>
+      ) : <p role="status">{t.licenceSourcesUnavailable}</p>}
+    </section>
+  );
+}
+
 /** Composition + excluded donuts (port of the Razor Licensing page). */
 export function LicensingDonuts({ view }: { view: LicensingView }) {
   if (view.error) {

@@ -105,6 +105,12 @@ const en = {
   licensingCompositionIntro: 'Managed enabled AD users per domain and cloud-only Entra objects per tenant.',
   licensingExcluded: 'Excluded from licensing',
   licensingExcludedIntro: 'Disabled AD users, hybrid and guest Entra objects, and objects excluded from management.',
+  licenceSourcesTitle: 'Licence source classification preview',
+  licenceSourcesHint: 'Raw statistics from saved test-source selections; not a licence count. Hybrid users are not deduplicated. Existing dashboard charts, KPIs and thresholds do not apply these selections. Dashboard domain and tenant filters do not filter this preview.',
+  licenceSourcesUnavailable: 'Source classification is unavailable. Check managed-object statistics and test-source settings.',
+  licenceSourceStatistic: 'Source statistic', licenceSourcesIncluded: 'Included sources', licenceSourcesExcluded: 'Test sources',
+  licenceSourceDomain: 'AD domain objects', licenceSourcePartition: 'AD LDS partition objects',
+  licenceSourceCloud: 'Entra cloud-only', licenceSourceHybrid: 'Entra hybrid', licenceSourceGuest: 'Entra guest',
   noData: 'No data available.',
   licCat: { Domain: 'Domain', Partition: 'Partition', Azure: 'Entra ID (cloud-only)', Total: 'Grand total' } as Record<string, string>,
   licKind: {
