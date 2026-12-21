@@ -110,6 +110,46 @@ public class LocalizationTests
         }
     }
 
+    [Theory]
+    [MemberData(nameof(NeutralResources))]
+    public void Us_english_resources_are_compiled_with_all_localized_values(string neutral)
+    {
+        var manager = new System.Resources.ResourceManager(
+            "ActiveRolesDashboard.Resources." + Path.ChangeExtension(neutral, null).Replace(Path.DirectorySeparatorChar, '.'),
+            typeof(SupportedLanguage).Assembly);
+        var culture = new CultureInfo("en-US");
+        var resourceSet = manager.GetResourceSet(culture, createIfNotExists: true, tryParents: false);
+
+        Assert.NotNull(resourceSet);
+        foreach (var (key, value) in Read(Path.Combine(ResourcesDir, Path.ChangeExtension(neutral, ".en-US.resx"))))
+        {
+            Assert.False(string.IsNullOrWhiteSpace(value), $"{neutral}/{key}: empty US English value");
+            Assert.Equal(value, resourceSet.GetString(key));
+            Assert.Equal(value, manager.GetString(key, culture));
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(NeutralResources))]
+    public void Unavailable_localizations_fall_back_to_neutral_english(string neutral)
+    {
+        var manager = new System.Resources.ResourceManager(
+            "ActiveRolesDashboard.Resources." + Path.ChangeExtension(neutral, null).Replace(Path.DirectorySeparatorChar, '.'),
+            typeof(SupportedLanguage).Assembly);
+
+        foreach (var (key, value) in Read(Path.Combine(ResourcesDir, neutral)))
+            Assert.Equal(value, manager.GetString(key, new CultureInfo("ja-JP")));
+    }
+
+    [Fact]
+    public void Us_english_bridge_uses_american_spelling_without_changing_english()
+    {
+        MitreLocalizer.Initialize(null!);
+
+        Assert.StartsWith("Minimize", InCulture("en-US", () => MitreLocalizer.TechniqueMitigation("T1558.003", "fallback")));
+        Assert.StartsWith("Minimise", InCulture("en", () => MitreLocalizer.TechniqueMitigation("T1558.003", "fallback")));
+    }
+
     // ---------------------------------------------------------------- bridges
 
     private static T InCulture<T>(string culture, Func<T> f)
@@ -163,6 +203,7 @@ public class LocalizationTests
     [Theory]
     [InlineData("fr")]
     [InlineData("hu")]
+    [InlineData("en-US")]
     [InlineData("ja")]
     public void Unknown_keys_fall_back_to_the_literal(string culture)
     {
@@ -186,6 +227,7 @@ public class LocalizationTests
 
     [Theory]
     [InlineData("en", "Certificates")]
+    [InlineData("en-US", "Certificates")]
     [InlineData("de", "Zertifikate")]
     [InlineData("es", "Certificados")]
     [InlineData("fr", "Certificats")]

@@ -54,7 +54,9 @@ public class SetupPageTests : IDisposable
         var response = await client.GetAsync("/Setup");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("id=\"setupForm\"", await response.Content.ReadAsStringAsync());
+        var html = await response.Content.ReadAsStringAsync();
+        Assert.Contains("id=\"setupForm\"", html);
+        Assert.Matches("<option value=\"en-US\"[^>]*data-flag=\"/img/flags/en-US.svg\"[^>]*>US English</option>", html);
     }
 
     [Fact]
@@ -125,6 +127,7 @@ public class SetupPageTests : IDisposable
         form["PageSize"] = "250";
         form["WebInterfaceUrl"] = "  https://ar.example/ui  ";
         form["CustomNoManagerUserFilter"] = "  (department=IT)  ";
+        form["Language"] = "en-US";
 
         var response = await client.PostAsync("/Setup", new FormUrlEncodedContent(form));
 
@@ -138,6 +141,7 @@ public class SetupPageTests : IDisposable
         Assert.Equal(250, (int?)ar["PageSize"]);
         Assert.Equal("https://ar.example/ui", (string?)ar["WebInterfaceUrl"]);
         Assert.Equal("(department=IT)", (string?)ar["CustomFilters"]!["NoManagerUser"]);
+        Assert.Equal("en-US", (string?)ar["DefaultLanguage"]);
 
         var serviceAccount = ar["ServiceAccount"]!.AsObject();
         Assert.Equal(FakeActiveRolesServer.ValidUser, (string?)serviceAccount["Username"]);

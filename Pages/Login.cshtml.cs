@@ -48,7 +48,8 @@ public class LoginModel : PageModel
     public IReadOnlyList<SupportedLanguage> Languages { get; } = SupportedLanguage.All;
 
     public SupportedLanguage SelectedLanguage =>
-        Languages.FirstOrDefault(l => l.Code == CultureInfo.CurrentUICulture.TwoLetterISOLanguageName)
+        Languages.FirstOrDefault(l => l.Code == CultureInfo.CurrentUICulture.Name)
+        ?? Languages.FirstOrDefault(l => l.Code == CultureInfo.CurrentUICulture.TwoLetterISOLanguageName)
         ?? Languages.First(l => l.Code == SupportedLanguage.DefaultCode);
 
     public void OnGet()

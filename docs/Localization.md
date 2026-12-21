@@ -12,6 +12,7 @@ currently supported set is:
 | Code | Language | Flag                 |
 |------|----------|----------------------|
 | `en` | English  | `img/flags/en.svg`   |
+| `en-US` | US English | `img/flags/en-US.svg` |
 | `fr` | Français | `img/flags/fr.svg`   |
 | `it` | Italiano | `img/flags/it.svg`   |
 | `es` | Español  | `img/flags/es.svg`   |
@@ -19,7 +20,13 @@ currently supported set is:
 | `hu` | Magyar   | `img/flags/hu.svg`   |
 
 English (`en`) is the default culture (`SupportedLanguage.DefaultCode`). Only languages listed in
-`SupportedLanguage.All` are honoured by the request culture pipeline.
+`SupportedLanguage.All` are honoured by the request culture pipeline. The shared list populates the
+Setup wizard, User Settings, System Settings, and login language selectors.
+
+US English (`en-US`) has a complete `.en-US.resx` sibling for every neutral resource set, with
+American spellings where applicable. Resource lookup falls back from the requested culture to its
+parent culture and finally to the neutral English `.resx` file when a translation is unavailable.
+The React dashboard's client-side strings also fall back to English for English regional cultures.
 
 ## How the display language is resolved
 
@@ -31,8 +38,10 @@ highest first:
    Once a user is signed in, their saved language is the single source of truth.
 2. **Culture cookie** — for unauthenticated requests only. The login page language selector writes the
    standard ASP.NET Core culture cookie (`.AspNetCore.Culture`) so a visitor can choose a language before
-   signing in without affecting the authenticated-user precedence model.
-3. **Configured default** — `ActiveRoles:DefaultLanguage` from `appsettings.json`.
+   signing in without affecting the authenticated-user precedence model. This choice is remembered for
+   one year and overrides the configured default on later visits. Delete this cookie or use a private
+   browser window to test the initial login language without a remembered selection.
+3. **Configured default** — `ActiveRoles:DefaultLanguage` from `appsettings.json` (English by default).
 4. **Framework fallback** — English.
 
 On successful login, `LoginModel.OnPostAsync` aligns the culture cookie with the newly authenticated
@@ -109,7 +118,7 @@ to the client as JSON, so the overlay reflects the user's language rather than t
 ## Adding a translation for a new string
 
 1. Add the key/value to the **neutral** resource file (`<Name>.resx` or `<Name>Model.resx`) with the English text.
-2. Add the same key with the translated value to each culture sibling (`.fr`, `.it`, `.es`, `.de`).
+2. Add the same key with the translated value to each culture sibling (`.en-US`, `.fr`, `.it`, `.es`, `.de`, `.hu`).
 3. Reference the key in the view (`@Localizer["Key"]`) or model (`_localizer["Key"]`).
 4. For JS-visible text, emit the value via a serialized literal or a `data-*` attribute (see above).
 5. Build the solution — the `.resx` files are compiled and invalid XML fails the build.

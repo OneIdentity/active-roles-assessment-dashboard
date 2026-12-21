@@ -20,7 +20,7 @@ public class SettingsFileWriteTests
         using var server = new FakeActiveRolesServer().WithHealthyDefaults();
         var permissions = JsonSerializer.Serialize(new Dictionary<string, List<string>>
         {
-            [nameof(DashboardRole.User)] = [nameof(DashboardPermission.ManageSystemSettings)]
+            [nameof(DashboardRole.User)] = [nameof(DashboardPermission.ManageSystemSettings), nameof(DashboardPermission.ManageUserSettings)]
         });
         using var app = new DashboardAppFactory(activeRoles: server)
         {
@@ -45,6 +45,12 @@ public class SettingsFileWriteTests
         Assert.Contains("/app/", await (await client.SendAsync(login)).Content.ReadAsStringAsync());
         var html = await client.GetStringAsync("/Settings");
         Assert.Matches("<select id=\"RoleGroupsDirectoryType\"[^>]*class=\"settings-select\"", html);
+        foreach (var id in new[] { "Language", "DefaultLanguage" })
+        {
+            var select = Regex.Match(html, $"<select id=\"{id}\"[^>]*>(.*?)</select>", RegexOptions.Singleline);
+            Assert.True(select.Success, $"Missing {id} language selector");
+            Assert.Matches("<option value=\"en-US\"[^>]*data-flag=\"/img/flags/en-US.svg\"[^>]*>US English</option>", select.Value);
+        }
         var token = Regex.Match(html, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"");
         Assert.True(token.Success);
 
@@ -54,6 +60,8 @@ public class SettingsFileWriteTests
             ["ApiBaseUrl"] = server.ApiBaseUrl,
             ["RstsUrl"] = server.RstsUrl,
             ["RoleGroupsDirectoryType"] = "1",
+            ["Language"] = "en-US",
+            ["DefaultLanguage"] = "en-US",
             ["SmtpHost"] = "mail.example.test",
             ["SmtpFrom"] = "dashboard@example.test",
             ["SmtpPort"] = "25",
@@ -70,6 +78,9 @@ public class SettingsFileWriteTests
         var live = app.Services.GetRequiredService<IOptionsMonitor<ActiveRolesConfig>>().CurrentValue;
         Assert.Equal("mail.example.test", live.Notifications.Smtp.Host);
         Assert.Equal("ops@example.test", Assert.Single(live.Certificates.Alerts.Recipients));
+        Assert.Equal("en-US", (string?)json["ActiveRoles"]!["DefaultLanguage"]);
+        Assert.Equal("en-US", live.DefaultLanguage);
+        Assert.Equal("en-US", app.Services.GetRequiredService<UserSettingsService>().Load(FakeActiveRolesServer.ValidUser).Language);
         if (hasEnvironmentFile)
         {
             Assert.Equal(before, File.ReadAllText(app.ContentRoot.AppSettingsPath));

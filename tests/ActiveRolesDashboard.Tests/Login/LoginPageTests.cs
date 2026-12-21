@@ -27,7 +27,64 @@ public class LoginPageTests : IDisposable
         using var client = _app.CreateNonRedirectingClient();
         var response = await client.GetAsync("/Login");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("Password", await response.Content.ReadAsStringAsync());
+        var html = await response.Content.ReadAsStringAsync();
+        Assert.Contains("Password", html);
+        Assert.Matches("<option value=\"en-US\"[^>]*data-flag=\"/img/flags/en-US.svg\"[^>]*>US English</option>", html);
+    }
+
+    [Theory]
+    [InlineData("en-US,en;q=0.9")]
+    [InlineData("fr,en-US;q=0.9")]
+    public async Task Login_defaults_to_english_without_a_saved_language_cookie(string browserLanguages)
+    {
+        using var client = _app.CreateNonRedirectingClient();
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd(browserLanguages);
+
+        var response = await client.GetAsync("/Login");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var html = await response.Content.ReadAsStringAsync();
+        Assert.Contains("<html lang=\"en\">", html);
+        Assert.Contains("id=\"langFlag\" src=\"/img/flags/en.svg\" alt=\"English\"", html);
+        Assert.Matches("<option value=\"en\"[^>]*selected=\"selected\"[^>]*>English</option>", html);
+        Assert.DoesNotMatch("<option value=\"en-US\"[^>]*selected", html);
+    }
+
+    [Theory]
+    [InlineData("en", "English")]
+    [InlineData("en-US", "US English")]
+    [InlineData("fr", "Fran\u00e7ais")]
+    public async Task Login_language_cookie_survives_reload_and_validation_errors(string culture, string displayName)
+    {
+        using var client = _app.CreateNonRedirectingClient();
+        var cookie = Microsoft.AspNetCore.Localization.CookieRequestCultureProvider.MakeCookieValue(
+            new Microsoft.AspNetCore.Localization.RequestCulture(culture));
+        client.DefaultRequestHeaders.Add("Cookie",
+            Microsoft.AspNetCore.Localization.CookieRequestCultureProvider.DefaultCookieName + "=" + Uri.EscapeDataString(cookie));
+
+        for (var reload = 0; reload < 2; reload++)
+        {
+            var response = await client.GetAsync("/Login");
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            AssertSelection(await response.Content.ReadAsStringAsync());
+        }
+
+        var validation = await client.PostAsync("/Login", Form("", ""));
+        Assert.Equal(HttpStatusCode.OK, validation.StatusCode);
+        var html = await validation.Content.ReadAsStringAsync();
+        Assert.Contains("class=\"error-msg\"", html);
+        AssertSelection(html);
+
+        void AssertSelection(string content)
+        {
+            Assert.Contains($"<html lang=\"{culture}\">", content);
+            Assert.Contains($"id=\"langFlag\" src=\"/img/flags/{culture}.svg\" alt=\"{displayName}\"", WebUtility.HtmlDecode(content));
+            var selected = System.Text.RegularExpressions.Regex.Matches(content,
+                "<option\\b[^>]*\\bselected(?:=\"[^\"]*\")?[^>]*>[^<]*</option>");
+            var option = Assert.Single(selected.Cast<System.Text.RegularExpressions.Match>());
+            Assert.Contains($"value=\"{culture}\"", option.Value);
+            Assert.Contains($">{displayName}</option>", WebUtility.HtmlDecode(option.Value));
+        }
     }
 
     [Theory]

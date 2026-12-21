@@ -31,6 +31,7 @@ public class UserSettingsTests : IDisposable
 
     [Theory]
     [InlineData("en", "English")]
+    [InlineData("en-US", "US English")]
     [InlineData("fr", "Fran\u00e7ais")]
     [InlineData("it", "Italiano")]
     [InlineData("es", "Espa\u00f1ol")]
@@ -64,16 +65,18 @@ public class UserSettingsTests : IDisposable
         Assert.NotNull(s.KpiSettings);
     }
 
-    [Fact]
-    public void Settings_round_trip()
+    [Theory]
+    [InlineData("fr")]
+    [InlineData("en-US")]
+    public void Settings_round_trip(string language)
     {
         var svc = Service();
-        svc.Save(@"TEST\alice", new UserSettings { AutoRefreshMinutes = 15, Language = "fr" });
+        svc.Save(@"TEST\alice", new UserSettings { AutoRefreshMinutes = 15, Language = language });
 
         var s = svc.Load(@"TEST\alice");
 
         Assert.Equal(15, s.AutoRefreshMinutes);
-        Assert.Equal("fr", s.Language);
+        Assert.Equal(language, s.Language);
     }
 
     [Fact]
@@ -178,12 +181,14 @@ public class UserSettingsTests : IDisposable
     private static async Task<string?> Culture(HttpContext http) =>
         (await new UserSettingsRequestCultureProvider().DetermineProviderCultureResult(http))?.UICultures[0].Value;
 
-    [Fact]
-    public async Task Saved_user_language_wins_over_cookie_and_default()
+    [Theory]
+    [InlineData("de")]
+    [InlineData("en-US")]
+    public async Task Saved_user_language_wins_over_cookie_and_default(string language)
     {
-        Service().Save(@"TEST\alice", new UserSettings { Language = "de" });
+        Service().Save(@"TEST\alice", new UserSettings { Language = language });
 
-        Assert.Equal("de", await Culture(Context(@"TEST\alice", cookieCulture: "fr", defaultLanguage: "it")));
+        Assert.Equal(language, await Culture(Context(@"TEST\alice", cookieCulture: "fr", defaultLanguage: "it")));
     }
 
     [Fact]
@@ -194,10 +199,12 @@ public class UserSettingsTests : IDisposable
         Assert.Equal("it", await Culture(Context(@"TEST\alice", defaultLanguage: "it")));
     }
 
-    [Fact]
-    public async Task Anonymous_with_supported_cookie_defers_to_cookie_provider()
+    [Theory]
+    [InlineData("fr")]
+    [InlineData("en-US")]
+    public async Task Anonymous_with_supported_cookie_defers_to_cookie_provider(string language)
     {
-        Assert.Null(await Culture(Context(cookieCulture: "fr", defaultLanguage: "it")));
+        Assert.Null(await Culture(Context(cookieCulture: language, defaultLanguage: "it")));
     }
 
     [Fact]
@@ -206,10 +213,12 @@ public class UserSettingsTests : IDisposable
         Assert.Equal("it", await Culture(Context(cookieCulture: "ja", defaultLanguage: "it")));
     }
 
-    [Fact]
-    public async Task Anonymous_uses_configured_default_language()
+    [Theory]
+    [InlineData("es")]
+    [InlineData("en-US")]
+    public async Task Anonymous_uses_configured_default_language(string language)
     {
-        Assert.Equal("es", await Culture(Context(defaultLanguage: "es")));
+        Assert.Equal(language, await Culture(Context(defaultLanguage: language)));
     }
 
     [Theory]
