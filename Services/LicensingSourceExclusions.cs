@@ -42,7 +42,7 @@ public static class LicensingSourceExclusions
         {
             if (!TryKey(key, out var canonical))
                 issues.Add($"Invalid configured source identifier: {key}");
-            else if (!saved.TryAdd(canonical, name))
+            else if (!string.IsNullOrEmpty(name) && !saved.TryAdd(canonical, name))
                 issues.Add($"Duplicate configured source identifier: {key}");
         }
 
@@ -100,7 +100,7 @@ public static class LicensingSourceExclusions
         {
             if (!TryKey(candidate, out var key) || !known.TryGetValue(key, out var name))
                 issues.Add($"Selected source is invalid or no longer available: {candidate}");
-            else if (!selected.TryAdd(key, name))
+            else if (!selected.TryAdd(key, string.IsNullOrWhiteSpace(name) ? key : name))
                 issues.Add($"Source was selected more than once: {key}");
         }
         return issues.Count == 0 ? new(selected, issues) : new(new Dictionary<string, string>(), issues);

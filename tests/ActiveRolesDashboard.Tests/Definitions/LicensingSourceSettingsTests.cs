@@ -1,5 +1,8 @@
+using System.Text;
 using System.Text.Json.Nodes;
+using ActiveRolesDashboard.Models;
 using ActiveRolesDashboard.Services;
+using Microsoft.Extensions.Configuration;
 
 namespace ActiveRolesDashboard.Tests.Definitions;
 
@@ -48,6 +51,29 @@ public class LicensingSourceSettingsTests
             Assert.ThrowsAny<Exception>(() => LicensingSourceSettings.Write(root, selection));
             Assert.Equal("{\"Existing\":true}", root.ToJsonString());
         }
+    }
+
+    [Fact]
+    public void Removing_inherited_exclusion_masks_lower_priority_configuration()
+    {
+        var inheritedKey = $"domain.{{{Id}}}";
+        var baseJson = $$"""{ "ActiveRoles": { "Licensing": { "ExcludedSources": { "{{inheritedKey}}": "Test domain" } } } }""";
+        var higher = new JsonObject();
+        LicensingSourceSettings.Write(higher, new(new Dictionary<string, string>(), []),
+            new Dictionary<string, string> { [inheritedKey] = "Test domain" });
+        var overrides = new JsonObject { ["ActiveRoles"] = higher };
+        using var baseStream = new MemoryStream(Encoding.UTF8.GetBytes(baseJson));
+        using var overrideStream = new MemoryStream(Encoding.UTF8.GetBytes(overrides.ToJsonString()));
+        var configuration = new ConfigurationBuilder().AddJsonStream(baseStream).AddJsonStream(overrideStream).Build();
+        var config = configuration.GetSection("ActiveRoles:Licensing").Get<LicensingConfig>()!;
+        var stats = new ManagedObjectSummary { DataPoints = [new() { Items = [new()
+        {
+            Category = "Domain", SourceGuid = Id, DisplayName = "Test domain", CollectionFailure = "false", CountsValid = true
+        }] }] };
+
+        var inventory = LicensingSourceExclusions.Inventory(stats, config.ExcludedSources);
+        Assert.Empty(inventory.Issues);
+        Assert.False(Assert.Single(inventory.Sources).Excluded);
     }
 
     [Fact]
