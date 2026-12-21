@@ -100,6 +100,27 @@ public class LicensingSourceSettingsPageTests
         AssertPreviewRow(after, "domain", 10, 0);
         AssertSourceRow(after, $"Domain.{Id}", "Example domain", "Included sources", "10", "—", "—", "—");
 
+        form["ExcludedLicensingSources"] = $"Partition.{Id}";
+        var partitionSave = await client.PostAsync("/Settings", new FormUrlEncodedContent(form));
+        Assert.Equal(HttpStatusCode.OK, partitionSave.StatusCode);
+        var partitionPreview = await client.GetStringAsync("/Settings");
+        AssertPreviewRow(partitionPreview, "partition", 0, 7);
+        AssertPreviewRow(partitionPreview, "domain", 10, 0);
+        AssertSourceRow(partitionPreview, $"Partition.{Id}", "LDS", "Test sources", "7", "—", "—", "—");
+
+        form["ExcludedLicensingSources"] = $"Azure.{Id}";
+        var tenantSave = await client.PostAsync("/Settings", new FormUrlEncodedContent(form));
+        Assert.Equal(HttpStatusCode.OK, tenantSave.StatusCode);
+        var tenantPreview = await client.GetStringAsync("/Settings");
+        AssertPreviewRow(tenantPreview, "partition", 7, 0);
+        AssertPreviewRow(tenantPreview, "domain", 10, 0);
+        AssertPreviewRow(tenantPreview, "cloud-only", 0, 3);
+        AssertPreviewRow(tenantPreview, "hybrid", 0, 4);
+        AssertPreviewRow(tenantPreview, "guest", 0, 2);
+        AssertSourceRow(tenantPreview, $"Azure.{Id}", "Tenant", "Test sources", "—", "3", "4", "2");
+        form.Remove("ExcludedLicensingSources");
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsync("/Settings", new FormUrlEncodedContent(form))).StatusCode);
+
         var duplicate = new ManagedObjectDataPoint { RunTime = summary.ManagedObjects.DataPoints[0].RunTime };
         summary.ManagedObjects.DataPoints.Add(duplicate);
         var ambiguous = await client.GetStringAsync("/Settings");
