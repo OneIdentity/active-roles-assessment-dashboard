@@ -47,10 +47,18 @@ public static class LicensingSourceExclusions
         }
 
         if (statistics.Error is not null)
-            return new([], saved, [$"Managed object statistics unavailable: {statistics.Error}"]);
+        {
+            issues.Add($"Managed object statistics unavailable: {statistics.Error}");
+            return new([], saved, issues);
+        }
         var latest = statistics.DataPoints.OrderBy(p => p.RunTime).LastOrDefault();
         if (latest is null)
-            return new([], saved, ["No managed object statistics run is available."]);
+        {
+            issues.Add("No managed object statistics run is available.");
+            return new([], saved, issues);
+        }
+        if (latest.Items.Count == 0)
+            issues.Add("The latest managed object statistics run contains no sources.");
 
         var sources = new Dictionary<string, LicensingSource>(StringComparer.OrdinalIgnoreCase);
         foreach (var item in latest.Items)
@@ -64,6 +72,8 @@ public static class LicensingSourceExclusions
                 issues.Add($"Source '{item.DisplayName}' has an unknown collection status.");
             else if (failed)
                 issues.Add($"Statistics collection failed for source '{item.DisplayName}'.");
+            if (item.CountsValid != true)
+                issues.Add($"Source '{item.DisplayName}' has invalid or unverified statistics counts.");
 
             if (!sources.TryAdd(key, new(key, item.DisplayName, item.Category, saved.ContainsKey(key))))
                 issues.Add($"Duplicate statistics source identifier: {key}");
@@ -72,7 +82,34 @@ public static class LicensingSourceExclusions
             .ToDictionary(p => p.Key, p => p.Value, StringComparer.OrdinalIgnoreCase);
         return new(sources.Values.OrderBy(s => s.Category).ThenBy(s => s.DisplayName).ToList(), missing, issues);
     }
+
+    /// <summary>Classifies the latest raw statistics; hybrid identities are not deduplicated.</summary>
+    public static LicensingSourceProjection Project(ManagedObjectSummary statistics, IReadOnlyDictionary<string, string> excluded)
+    {
+        var inventory = Inventory(statistics, excluded);
+        var issues = inventory.Issues.ToList();
+        foreach (var missing in inventory.MissingExclusions)
+            issues.Add($"Configured excluded source '{missing.Value}' ({missing.Key}) is absent from the latest statistics.");
+        if (issues.Count > 0)
+            return new([], issues);
+
+        var selected = inventory.Sources.Where(s => s.Excluded).Select(s => s.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var latest = statistics.DataPoints.OrderBy(p => p.RunTime).Last();
+        var sources = latest.Items.Select(item =>
+        {
+            TryKey(item.Category, item.SourceGuid, out var key);
+            return new LicensingSourceCount(key, item.DisplayName, item.Category, selected.Contains(key),
+                item.Count, item.CloudOnlyCount, item.HybridCount, item.GuestCount);
+        }).ToList();
+        return new(sources, []);
+    }
 }
+
+public sealed record LicensingSourceCount(string Key, string DisplayName, string Category, bool Excluded,
+    int Total, int CloudOnly, int Hybrid, int Guest);
+
+/// <summary>Raw, source-classified statistics, not an exact license count.</summary>
+public sealed record LicensingSourceProjection(IReadOnlyList<LicensingSourceCount> Sources, IReadOnlyList<string> Issues);
 
 public sealed record LicensingSource(string Key, string DisplayName, string Category, bool Excluded);
 

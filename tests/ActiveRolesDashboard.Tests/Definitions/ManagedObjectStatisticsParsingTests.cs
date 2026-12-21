@@ -19,6 +19,7 @@ public class ManagedObjectStatisticsParsingTests
         var summary = SummaryWithXml(xml);
 
         var items = Assert.Single(summary.ManagedObjectStatistics.DataPoints).Items;
+        Assert.All(items, item => Assert.True(item.CountsValid));
         Assert.Collection(items,
             domain => AssertSource(domain, "Domain", "11111111-1111-1111-1111-111111111111", "DC=example", "false", 10),
             partition => AssertSource(partition, "Partition", "22222222-2222-2222-2222-222222222222", "DC=partition", "true", 20),
@@ -44,6 +45,20 @@ public class ManagedObjectStatisticsParsingTests
 
         AssertSource(items[0], "Domain", "", "", "", 1);
         AssertSource(items[1], "Domain", "invalid", "", "unknown", 2);
+    }
+
+    [Fact]
+    public void Invalid_missing_and_negative_counts_are_not_verified()
+    {
+        const string xml = """
+            <Statistics>
+              <Domain><Count>-1</Count></Domain>
+              <Partition><Count>bad</Count></Partition>
+              <AzureCount><CloudOnlyCount>1</CloudOnlyCount><HybridCount>2</HybridCount></AzureCount>
+            </Statistics>
+            """;
+        var items = Assert.Single(SummaryWithXml(xml).ManagedObjectStatistics.DataPoints).Items;
+        Assert.All(items, item => Assert.False(item.CountsValid));
     }
 
     private static DashboardSummary SummaryWithXml(string xml)

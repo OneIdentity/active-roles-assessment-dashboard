@@ -3094,7 +3094,8 @@ public class ActiveRolesService
                     Count = int.TryParse(domain.Element(ns + "Count")?.Value, out var c) ? c : 0,
                     SourceGuid = domain.Element(ns + "Guid")?.Value ?? "",
                     DistinguishedName = domain.Element(ns + "DN")?.Value ?? "",
-                    CollectionFailure = domain.Element(ns + "IsFailure")?.Value ?? ""
+                    CollectionFailure = domain.Element(ns + "IsFailure")?.Value ?? "",
+                    CountsValid = int.TryParse(domain.Element(ns + "Count")?.Value, out var domainCount) && domainCount >= 0
                 });
             }
 
@@ -3107,7 +3108,8 @@ public class ActiveRolesService
                     Count = int.TryParse(partition.Element(ns + "Count")?.Value, out var c) ? c : 0,
                     SourceGuid = partition.Element(ns + "Guid")?.Value ?? "",
                     DistinguishedName = partition.Element(ns + "DN")?.Value ?? "",
-                    CollectionFailure = partition.Element(ns + "IsFailure")?.Value ?? ""
+                    CollectionFailure = partition.Element(ns + "IsFailure")?.Value ?? "",
+                    CountsValid = int.TryParse(partition.Element(ns + "Count")?.Value, out var partitionCount) && partitionCount >= 0
                 });
             }
 
@@ -3126,7 +3128,11 @@ public class ActiveRolesService
                     GuestCount = guest,
                     SourceGuid = azure.Element(ns + "Guid")?.Value ?? "",
                     DistinguishedName = azure.Element(ns + "DN")?.Value ?? "",
-                    CollectionFailure = azure.Element(ns + "IsFailure")?.Value ?? ""
+                    CollectionFailure = azure.Element(ns + "IsFailure")?.Value ?? "",
+                    CountsValid = int.TryParse(azure.Element(ns + "CloudOnlyCount")?.Value, out var cloudCount) && cloudCount >= 0
+                        && int.TryParse(azure.Element(ns + "HybridCount")?.Value, out var hybridCount) && hybridCount >= 0
+                        && int.TryParse(azure.Element(ns + "GuestCount")?.Value, out var guestCount) && guestCount >= 0
+                        && (long)cloudCount + hybridCount + guestCount <= int.MaxValue
                 });
             }
 

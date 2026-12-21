@@ -3550,12 +3550,13 @@ public class ManagedObjectItem
     public string SourceGuid { get; set; } = string.Empty;
     public string DistinguishedName { get; set; } = string.Empty;
     public string CollectionFailure { get; set; } = string.Empty;
+    public bool? CountsValid { get; set; }
 
-    /// <summary>For Azure/Entra tenants: cloud-only object count (the only Entra objects that are licensed).</summary>
+    /// <summary>For Azure/Entra tenants: the cloud-only object count from statistics.</summary>
     public int CloudOnlyCount { get; set; }
-    /// <summary>For Azure/Entra tenants: hybrid (on-premises-synced) object count. Not licensed.</summary>
+    /// <summary>For Azure/Entra tenants: the hybrid object count; licensing depends on correlation.</summary>
     public int HybridCount { get; set; }
-    /// <summary>For Azure/Entra tenants: guest object count. Not licensed.</summary>
+    /// <summary>For Azure/Entra tenants: the guest object count from statistics.</summary>
     public int GuestCount { get; set; }
 }
 

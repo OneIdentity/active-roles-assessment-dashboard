@@ -55,7 +55,7 @@ public class LicensingSourceExclusionsTests
         [
             Source("Domain", Id, "A"), Source("Domain", Id, "Duplicate"),
             new() { Category = "Azure", DisplayName = "Bad", SourceGuid = "bad" },
-            new() { Category = "Partition", DisplayName = "Failed", SourceGuid = OtherId, CollectionFailure = "true" }
+            new() { Category = "Partition", DisplayName = "Failed", SourceGuid = OtherId, CollectionFailure = "true", CountsValid = true }
         ] }] };
         var inventory = LicensingSourceExclusions.Inventory(stats, new Dictionary<string, string> { ["invalid"] = "bad" });
 
@@ -76,8 +76,40 @@ public class LicensingSourceExclusionsTests
         }
     }
 
+    [Fact]
+    public void Projection_preserves_source_categories_and_hybrid_counts_without_cross_source_deduplication()
+    {
+        var domain = Source("Domain", Id, "Test domain");
+        domain.Count = 10;
+        var tenant = Source("Azure", OtherId, "Production tenant");
+        tenant.Count = 8;
+        tenant.CloudOnlyCount = 3;
+        tenant.HybridCount = 4;
+        tenant.GuestCount = 1;
+        var stats = new ManagedObjectSummary { DataPoints = [new() { Items = [domain, tenant] }] };
+
+        var result = LicensingSourceExclusions.Project(stats, new Dictionary<string, string> { [$"Domain.{Id}"] = "Test domain" });
+
+        Assert.Empty(result.Issues);
+        Assert.Collection(result.Sources,
+            source => { Assert.True(source.Excluded); Assert.Equal(10, source.Total); },
+            source => { Assert.False(source.Excluded); Assert.Equal(3, source.CloudOnly); Assert.Equal(4, source.Hybrid); Assert.Equal(1, source.Guest); });
+    }
+
+    [Fact]
+    public void Projection_refuses_to_supply_totals_when_counts_are_unverified_or_exclusions_missing()
+    {
+        var invalid = Source("Domain", Id, "Domain");
+        invalid.CountsValid = false;
+        var stats = new ManagedObjectSummary { DataPoints = [new() { Items = [invalid] }] };
+        var result = LicensingSourceExclusions.Project(stats, new Dictionary<string, string> { [$"Partition.{OtherId}"] = "Missing" });
+
+        Assert.Empty(result.Sources);
+        Assert.Equal(2, result.Issues.Count);
+    }
+
     private static ManagedObjectItem Source(string category, string guid, string name) => new()
     {
-        Category = category, SourceGuid = guid, DisplayName = name, CollectionFailure = "false"
+        Category = category, SourceGuid = guid, DisplayName = name, CollectionFailure = "false", CountsValid = true
     };
 }
