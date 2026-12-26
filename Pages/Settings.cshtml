@@ -1361,7 +1361,7 @@
                     <div class="form-group">
                         <h3>@Localizer["LicensingSourceTitle"]</h3>
                         <p class="hint">@Localizer["LicensingSourceHint"]</p>
-                        <p class="msg msg-warn" role="status">@Localizer["LicensingSourcePending"]</p>
+                        <p class="hint">@Localizer["LicensingSourcePending"]</p>
                         @if (sources.Issues.Count > 0 || Model.LicensingSourceErrors.Count > 0)
                         {
                             <div class="msg msg-warn" role="alert">
@@ -1377,66 +1377,22 @@
                         else
                         {
                             <input type="hidden" name="LicensingSourcesSubmitted" value="true" />
-                            @foreach (var source in sources.Sources)
-                            {
-                                <label style="display:block;">
-                                    <input type="checkbox" name="ExcludedLicensingSources" value="@source.Key" checked="@source.Excluded" />
-                                    @source.DisplayName (@source.Category) <code>@source.Key</code>
-                                </label>
-                            }
-                            @foreach (var missing in sources.MissingExclusions)
-                            {
-                                <label style="display:block;">
-                                    <input type="checkbox" name="ExcludedLicensingSources" value="@missing.Key" checked />
-                                    @missing.Value <code>@missing.Key</code> — @Localizer["LicensingSourceMissing"]
-                                </label>
-                            }
-                        }
-                        @if (Model.LicensingSourcePreview is { } preview && sources.Issues.Count == 0)
-                        {
-                            <h4>@Localizer["LicensingSourcePreviewTitle"]</h4>
-                            @if (preview.Totals(false) is { } included && preview.Totals(true) is { } excluded)
-                            {
-                                <p class="hint">@Localizer["LicensingSourcePreviewHint"]</p>
-                                <table class="role-matrix-table kpi-threshold-table" style="border-collapse:collapse;width:100%;">
-                                    <thead><tr><th scope="col">@Localizer["LicensingSourceStatistic"]</th><th scope="col">@Localizer["LicensingSourceIncluded"]</th><th scope="col">@Localizer["LicensingSourceExcluded"]</th></tr></thead>
-                                    <tbody>
-                                        <tr data-source-statistic="domain"><th scope="row">@Localizer["LicensingSourceDomain"]</th><td>@included.Domain</td><td>@excluded.Domain</td></tr>
-                                        <tr data-source-statistic="partition"><th scope="row">@Localizer["LicensingSourcePartition"]</th><td>@included.Partition</td><td>@excluded.Partition</td></tr>
-                                        <tr data-source-statistic="cloud-only"><th scope="row">@Localizer["LicensingSourceCloudOnly"]</th><td>@included.CloudOnly</td><td>@excluded.CloudOnly</td></tr>
-                                        <tr data-source-statistic="hybrid"><th scope="row">@Localizer["LicensingSourceHybrid"]</th><td>@included.Hybrid</td><td>@excluded.Hybrid</td></tr>
-                                        <tr data-source-statistic="guest"><th scope="row">@Localizer["LicensingSourceGuest"]</th><td>@included.Guest</td><td>@excluded.Guest</td></tr>
-                                    </tbody>
-                                </table>
-                                <h4>@Localizer["LicensingSourceDetailsTitle"]</h4>
-                                <table class="role-matrix-table kpi-threshold-table" style="border-collapse:collapse;width:100%;">
-                                    <thead><tr><th scope="col">@Localizer["LicensingSourceName"]</th><th scope="col">@Localizer["LicensingSourceClassification"]</th><th scope="col">@Localizer["LicensingSourceObjects"]</th><th scope="col">@Localizer["LicensingSourceCloudOnly"]</th><th scope="col">@Localizer["LicensingSourceHybrid"]</th><th scope="col">@Localizer["LicensingSourceGuest"]</th></tr></thead>
-                                    <tbody>
-                                        @foreach (var source in preview.Sources.OrderBy(s => s.Category).ThenBy(s => s.DisplayName))
-                                        {
-                                            <tr data-source-key="@source.Key">
-                                                <th scope="row">@source.DisplayName (@source.Category) <code>@source.Key</code></th>
-                                                <td>@Localizer[source.Excluded ? "LicensingSourceExcluded" : "LicensingSourceIncluded"]</td>
-                                                @if (string.Equals(source.Category, "Azure", StringComparison.OrdinalIgnoreCase))
-                                                {
-                                                    <td>—</td><td>@source.CloudOnly</td><td>@source.Hybrid</td><td>@source.Guest</td>
-                                                }
-                                                else
-                                                {
-                                                    <td>@source.Total</td><td>—</td><td>—</td><td>—</td>
-                                                }
-                                            </tr>
-                                        }
-                                    </tbody>
-                                </table>
-                            }
-                            else
-                            {
-                                <div class="msg msg-warn" role="status">
-                                    <p>@Localizer["LicensingSourcePreviewUnavailable"]</p>
-                                    <ul>@foreach (var issue in preview.Issues) { <li>@issue</li> }</ul>
-                                </div>
-                            }
+                            <div class="form-group-checkbox">
+                                @foreach (var source in sources.Sources)
+                                {
+                                    <label>
+                                        <input type="checkbox" name="ExcludedLicensingSources" value="@source.Key" checked="@source.Excluded" />
+                                        <span>@source.DisplayName (@source.Category)</span>
+                                    </label>
+                                }
+                                @foreach (var missing in sources.MissingExclusions)
+                                {
+                                    <label>
+                                        <input type="checkbox" name="ExcludedLicensingSources" value="@missing.Key" checked />
+                                        <span>@missing.Value — @Localizer["LicensingSourceMissing"]</span>
+                                    </label>
+                                }
+                            </div>
                         }
                     </div>
                 }

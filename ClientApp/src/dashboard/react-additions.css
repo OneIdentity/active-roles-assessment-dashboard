@@ -8,6 +8,13 @@
 .licensing-threshold-marker { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--oi-content-color-primary); }
 .licensing-over-badge { margin-left: var(--oi-spacing-s); vertical-align: middle; }
 .licensing-intro { margin: var(--oi-spacing-m) 0 0; }
+.licensing-count, .licensing-count-status { display: flex; flex-direction: column; gap: var(--oi-spacing-m); }
+.licensing-count h2, .licensing-count h3, .licensing-count p, .licensing-count ul { margin: 0; }
+.licensing-count ul { padding-left: var(--oi-spacing-l); }
+.licensing-count-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--oi-spacing-m); }
+.licensing-actions { display: flex; flex-wrap: wrap; gap: var(--oi-spacing-s); }
+.licensing-actions button[aria-expanded="true"] { background: var(--oi-background-color-brand); border-color: var(--oi-base-color-brand); color: var(--oi-content-color-brand); }
+.licensing-details-content:not([hidden]) { display: flex; flex-direction: column; gap: var(--oi-spacing-m); }
 .licensing-donut { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: var(--oi-spacing-l); min-width: 0; }
 .licensing-donut > :first-child { flex: 0 0 auto; }
 .licensing-donut-legend { display: flex; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; justify-content: flex-start; gap: var(--oi-spacing-s); margin: 0; padding: 0; text-align: left; min-width: 0; }

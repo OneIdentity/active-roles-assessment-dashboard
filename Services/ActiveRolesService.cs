@@ -210,7 +210,8 @@ public class ActiveRolesService
             || settings.IsKpiEnabled("ADUserAccountsCategory", "StaleUsers")
             || settings.IsKpiEnabled("ADUserAccountsCategory", "StalePasswords")
             || settings.IsKpiEnabled("ADUserAccountsCategory", "ReversibleEncryption") || settings.IsKpiEnabled("ADGovernance", "ReversibleEncryption")
-            || settings.IsKpiEnabled("PrivilegedUsers", "AdminCount");
+            || settings.IsKpiEnabled("PrivilegedUsers", "AdminCount")
+            || settings.IsKpiEnabled("Licensing", "ManagedObjects");
 
         if (needsADUserAccounts)
         {
@@ -301,9 +302,11 @@ public class ActiveRolesService
             || settings.IsKpiEnabled("ADUserAccountsCategory", "DisabledUsers")
             || settings.IsKpiEnabled("ADUserAccountsCategory", "ManagedEnabledUsers")
             || settings.IsKpiEnabled("EntraUserAccounts", "EntraEnabledUsers")
-            || settings.IsKpiEnabled("EntraUserAccounts", "EntraManagedUsers");
+            || settings.IsKpiEnabled("EntraUserAccounts", "EntraManagedUsers")
+            || settings.IsKpiEnabled("Licensing", "ManagedObjects");
+        if (needsManagedScope) summary.LicensingScopeError = null;
         var excludeLinkDns = needsManagedScope
-            ? await GetExcludeFromManagedScopeLinkDnsAsync(token)
+            ? await GetExcludeFromManagedScopeLinkDnsAsync(token, error => summary.LicensingScopeError = error)
             : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         summary.ExcludeFromManagementLinkCount = excludeLinkDns.Count;
         summary.ExcludeFromManagementLinkDns = excludeLinkDns.ToList();
@@ -674,8 +677,8 @@ public class ActiveRolesService
             // whether each user is excluded from Active Roles management (see IsManagedByEffectiveLinks).
             var attributes = string.Join(",", config.DefaultADUserAccountAttributes
                 .Concat(config.CustomADUserAccountAttributes)
-                .Append("edsvaAPOLinksEffective")
-                .Distinct());
+                .Concat(["edsvaAPOLinksEffective", "objectGUID", "ms-DS-ConsistencyGuid"])
+                .Distinct(StringComparer.OrdinalIgnoreCase));
             var items = await SearchObjectsAsync(token, baseDn, filter, "sub", attributes);
             result.TotalCount = items.Count;
             result.Items = items;
@@ -936,7 +939,7 @@ public class ActiveRolesService
                 // additionally carry 'edsvaOnPremisesSyncEnabled' to back the Hybrid / Cloud-Only
                 // Users KPIs.
                 var attributes = type == EntraObjectType.User
-                    ? "name,distinguishedName,edsaAzureUserAccountEnabled,manager,edsaAzureUserPrincipalName,edsvaOnPremisesSyncEnabled,edsvaAPOLinksEffective"
+                    ? "name,distinguishedName,edsaAzureUserAccountEnabled,manager,edsaAzureUserPrincipalName,edsvaOnPremisesSyncEnabled,edsvaAPOLinksEffective,edsvaAzureObjectId,edsvaAzureOnPremImmutabaleId"
                     : type == EntraObjectType.GuestUser
                         ? "name,distinguishedName,edsaAzureUserAccountEnabled,edsaAzureUserPrincipalName,edsvaAPOLinksEffective"
                         : "name,distinguishedName,visibility,edsvaOnPremisesSyncEnabled";
@@ -1605,7 +1608,7 @@ public class ActiveRolesService
     /// link DNs. Links whose <c>edsaBlockingLink</c> is TRUE are disabled and therefore ignored.
     /// Returns a case-insensitive set of link DNs; an empty set means nothing is excluded.
     /// </summary>
-    private async Task<HashSet<string>> GetExcludeFromManagedScopeLinkDnsAsync(string token)
+    private async Task<HashSet<string>> GetExcludeFromManagedScopeLinkDnsAsync(string token, Action<string>? reportError = null)
     {
         var links = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         try
@@ -1632,6 +1635,7 @@ public class ActiveRolesService
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to resolve Exclude from Managed Scope policy links; treating all objects as managed.");
+            reportError?.Invoke("Management scope collection failed; the licensing count is unavailable.");
         }
         return links;
     }

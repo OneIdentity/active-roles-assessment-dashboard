@@ -547,7 +547,6 @@ public class SettingsModel : PageModel
     [BindProperty] public bool LicensingSourcesSubmitted { get; set; }
     [BindProperty] public List<string> ExcludedLicensingSources { get; set; } = [];
     public LicensingSourceInventory? LicensingSources { get; private set; }
-    public LicensingSourceProjection? LicensingSourcePreview { get; private set; }
     public IReadOnlyList<string> LicensingSourceErrors { get; private set; } = [];
 
     private void LoadLicensingSources()
@@ -555,7 +554,6 @@ public class SettingsModel : PageModel
         var statistics = _dashboardCache?.Current?.Summary.ManagedObjectStatistics ?? new ManagedObjectSummary();
         var excluded = _arConfig.CurrentValue.Licensing.ExcludedSources;
         LicensingSources = LicensingSourceExclusions.Inventory(statistics, excluded);
-        LicensingSourcePreview = LicensingSourceExclusions.Project(statistics, excluded);
     }
 
     /// <summary>

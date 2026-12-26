@@ -1,6 +1,6 @@
 import type { DashboardView, ViewCategory, ViewKpi } from './api';
 import { CertificatesDashboard } from './CertificatesDashboard';
-import { LicensingDonuts, LicensingSourceBreakdown, LicensingThresholds, LicensingTrend } from './LicensingCharts';
+import { LicensingCurrentCount, LicensingDonuts, LicensingSourceBreakdown, LicensingThresholds, LicensingTrend } from './LicensingCharts';
 import { PerformanceTests } from './PerformanceTests';
 import { RingChart } from './RingChart';
 import { formatNumber, t } from './strings';
@@ -165,11 +165,12 @@ function CategoryAccordion({ category, onKpi }: { category: ViewCategory; onKpi:
 interface Props {
   view: DashboardView;
   onKpi: (kpi: ViewKpi) => void;
+  canExport: boolean;
   perfDashboards?: string[];
 }
 
 /** Port of the `.ad-sections` body of the UX `_AdDashboardFrame.cshtml`. */
-export function DashboardContent({ view, onKpi, perfDashboards = [] }: Props) {
+export function DashboardContent({ view, onKpi, canExport, perfDashboards = [] }: Props) {
   if (view.certificates) {
     const certLabels: Record<string, string> = {
       CertificatesMonitored: t.cert.monitored, CertificatesValid: t.cert.valid, CertificatesExpiring: t.cert.expiring,
@@ -197,6 +198,7 @@ export function DashboardContent({ view, onKpi, perfDashboards = [] }: Props) {
       {additional.map((c) => <CategoryAccordion key={c.key} category={c} onKpi={onKpi} />)}
       {view.licensing && <LicensingTrend view={view.licensing} />}
       {perfDashboards.includes(view.key) && <PerformanceTests dashboard={view.key} />}
+      {view.licensing && <LicensingCurrentCount view={view.licensing} canExport={canExport} />}
       {view.licensing && <LicensingSourceBreakdown view={view.licensing} />}
     </div>
   );

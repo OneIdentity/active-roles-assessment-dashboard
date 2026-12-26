@@ -2491,6 +2491,8 @@ public class DashboardSummary
     /// <summary>The effective "Exclude from Managed Scope" policy link DNs used to decide managed status.</summary>
     public List<string> ExcludeFromManagementLinkDns { get; set; } = [];
 
+    public string? LicensingScopeError { get; set; } = "Management scope has not been verified; rebuild the cache.";
+
     public ADUserAccountDetailSummary MustChangePassword { get; set; } = new();
     public ADUserAccountDetailSummary StalePasswords { get; set; } = new();
     public ADUserAccountDetailSummary PasswordNotRequired { get; set; } = new();

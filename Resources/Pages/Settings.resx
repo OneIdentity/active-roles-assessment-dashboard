@@ -582,7 +582,7 @@
   </data>
   <data name="LicensingSourceTitle" xml:space="preserve"><value>Test sources</value></data>
   <data name="LicensingSourceHint" xml:space="preserve"><value>Select test domains, tenants and AD LDS partitions. Missing sources remain selected until explicitly removed.</value></data>
-  <data name="LicensingSourcePending" xml:space="preserve"><value>Preview only: these selections do not yet affect licensing calculations.</value></data>
+  <data name="LicensingSourcePending" xml:space="preserve"><value>Save changes to apply these selections to the separate licensing count. View the saved source statistics on the Licensing dashboard.</value></data>
   <data name="LicensingSourceUnavailable" xml:space="preserve"><value>Source selections could not be updated. Check statistics and retry; existing settings have not changed.</value></data>
   <data name="LicensingSourceMissing" xml:space="preserve"><value>Not found in the latest statistics</value></data>
   <data name="LicensingSourcePreviewTitle" xml:space="preserve"><value>Saved source classification preview</value></data>
