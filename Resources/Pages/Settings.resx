@@ -580,4 +580,24 @@
   <data name="PageInfo" xml:space="preserve">
     <value>Configure Dashboard settings</value>
   </data>
+  <data name="LicensingSourceTitle" xml:space="preserve"><value>Test sources</value></data>
+  <data name="LicensingSourceHint" xml:space="preserve"><value>Select test domains, tenants and AD LDS partitions. Missing sources remain selected until explicitly removed.</value></data>
+  <data name="LicensingSourcePending" xml:space="preserve"><value>Save changes to apply these selections to the separate licensing count. View the saved source statistics on the Licensing dashboard.</value></data>
+  <data name="LicensingSourceUnavailable" xml:space="preserve"><value>Source selections could not be updated. Check statistics and retry; existing settings have not changed.</value></data>
+  <data name="LicensingSourceMissing" xml:space="preserve"><value>Not found in the latest statistics</value></data>
+  <data name="LicensingSourcePreviewTitle" xml:space="preserve"><value>Saved source classification preview</value></data>
+  <data name="LicensingSourcePreviewHint" xml:space="preserve"><value>Based on the latest cached statistics and saved selections; save changes to update this preview. These are raw source counts, not licence counts. Hybrid users may overlap with Active Directory users and are not deduplicated.</value></data>
+  <data name="LicensingSourcePreviewUnavailable" xml:space="preserve"><value>Source statistics preview is unavailable until these issues are resolved:</value></data>
+  <data name="LicensingSourceStatistic" xml:space="preserve"><value>Source statistic</value></data>
+  <data name="LicensingSourceIncluded" xml:space="preserve"><value>Production Sources</value></data>
+  <data name="LicensingSourceExcluded" xml:space="preserve"><value>Test Sources</value></data>
+  <data name="LicensingSourceDomain" xml:space="preserve"><value>AD domain objects</value></data>
+  <data name="LicensingSourcePartition" xml:space="preserve"><value>AD LDS partition objects</value></data>
+  <data name="LicensingSourceCloudOnly" xml:space="preserve"><value>Entra cloud-only</value></data>
+  <data name="LicensingSourceHybrid" xml:space="preserve"><value>Entra hybrid</value></data>
+  <data name="LicensingSourceGuest" xml:space="preserve"><value>Entra guest</value></data>
+  <data name="LicensingSourceDetailsTitle" xml:space="preserve"><value>Statistics by source</value></data>
+  <data name="LicensingSourceName" xml:space="preserve"><value>Source</value></data>
+  <data name="LicensingSourceClassification" xml:space="preserve"><value>Saved classification</value></data>
+  <data name="LicensingSourceObjects" xml:space="preserve"><value>AD or AD LDS objects</value></data>
 </root>

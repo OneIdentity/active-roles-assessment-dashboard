@@ -1584,6 +1584,7 @@ public class LicensingConfig
     public int AzureObjects { get; set; }
     public int SaasObjects { get; set; }
     public int TotalObjects { get; set; }
+    public Dictionary<string, string> ExcludedSources { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 }
 
 public class KpiInfo
@@ -2463,14 +2464,14 @@ public class DashboardSummary
                 return ManagedObjects;
             if (ds.Error != null)
                 return new ManagedObjectSummary { Error = ds.Error };
+            var runs = ds.Items
+                .Select(i => Services.ActiveRolesService.ParseStatisticsRun(SegmentAttributes.AttrOf(i, "edsaStatisticsCountXML")))
+                .ToList();
             return new ManagedObjectSummary
             {
                 TotalCount = ds.Items.Count,
-                DataPoints = ds.Items
-                    .Select(i => Services.ActiveRolesService.ParseStatisticsRun(SegmentAttributes.AttrOf(i, "edsaStatisticsCountXML")))
-                    .OfType<ManagedObjectDataPoint>()
-                    .OrderBy(dp => dp.RunTime)
-                    .ToList()
+                InvalidRunCount = runs.Count(r => r is null),
+                DataPoints = runs.OfType<ManagedObjectDataPoint>().OrderBy(dp => dp.RunTime).ToList()
             };
         }
     }
@@ -2489,6 +2490,8 @@ public class DashboardSummary
 
     /// <summary>The effective "Exclude from Managed Scope" policy link DNs used to decide managed status.</summary>
     public List<string> ExcludeFromManagementLinkDns { get; set; } = [];
+
+    public string? LicensingScopeError { get; set; } = "Management scope has not been verified; rebuild the cache.";
 
     public ADUserAccountDetailSummary MustChangePassword { get; set; } = new();
     public ADUserAccountDetailSummary StalePasswords { get; set; } = new();
@@ -3531,12 +3534,14 @@ public class ManagedObjectSummary
 {
     public int TotalCount { get; set; }
     public List<ManagedObjectDataPoint> DataPoints { get; set; } = new();
+    public int InvalidRunCount { get; set; }
     public string? Error { get; set; }
 }
 
 public class ManagedObjectDataPoint
 {
     public DateTime RunTime { get; set; }
+    public bool HasInvalidRunTime { get; set; }
     public string ServiceName { get; set; } = string.Empty;
     public List<ManagedObjectItem> Items { get; set; } = new();
 }
@@ -3546,12 +3551,16 @@ public class ManagedObjectItem
     public string DisplayName { get; set; } = string.Empty;
     public string Category { get; set; } = string.Empty;
     public int Count { get; set; }
+    public string SourceGuid { get; set; } = string.Empty;
+    public string DistinguishedName { get; set; } = string.Empty;
+    public string CollectionFailure { get; set; } = string.Empty;
+    public bool? CountsValid { get; set; }
 
-    /// <summary>For Azure/Entra tenants: cloud-only object count (the only Entra objects that are licensed).</summary>
+    /// <summary>For Azure/Entra tenants: the cloud-only object count from statistics.</summary>
     public int CloudOnlyCount { get; set; }
-    /// <summary>For Azure/Entra tenants: hybrid (on-premises-synced) object count. Not licensed.</summary>
+    /// <summary>For Azure/Entra tenants: the hybrid object count; licensing depends on correlation.</summary>
     public int HybridCount { get; set; }
-    /// <summary>For Azure/Entra tenants: guest object count. Not licensed.</summary>
+    /// <summary>For Azure/Entra tenants: the guest object count from statistics.</summary>
     public int GuestCount { get; set; }
 }
 

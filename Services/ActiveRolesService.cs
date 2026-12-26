@@ -210,7 +210,8 @@ public class ActiveRolesService
             || settings.IsKpiEnabled("ADUserAccountsCategory", "StaleUsers")
             || settings.IsKpiEnabled("ADUserAccountsCategory", "StalePasswords")
             || settings.IsKpiEnabled("ADUserAccountsCategory", "ReversibleEncryption") || settings.IsKpiEnabled("ADGovernance", "ReversibleEncryption")
-            || settings.IsKpiEnabled("PrivilegedUsers", "AdminCount");
+            || settings.IsKpiEnabled("PrivilegedUsers", "AdminCount")
+            || settings.IsKpiEnabled("Licensing", "ManagedObjects");
 
         if (needsADUserAccounts)
         {
@@ -301,9 +302,11 @@ public class ActiveRolesService
             || settings.IsKpiEnabled("ADUserAccountsCategory", "DisabledUsers")
             || settings.IsKpiEnabled("ADUserAccountsCategory", "ManagedEnabledUsers")
             || settings.IsKpiEnabled("EntraUserAccounts", "EntraEnabledUsers")
-            || settings.IsKpiEnabled("EntraUserAccounts", "EntraManagedUsers");
+            || settings.IsKpiEnabled("EntraUserAccounts", "EntraManagedUsers")
+            || settings.IsKpiEnabled("Licensing", "ManagedObjects");
+        if (needsManagedScope) summary.LicensingScopeError = null;
         var excludeLinkDns = needsManagedScope
-            ? await GetExcludeFromManagedScopeLinkDnsAsync(token)
+            ? await GetExcludeFromManagedScopeLinkDnsAsync(token, error => summary.LicensingScopeError = error)
             : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         summary.ExcludeFromManagementLinkCount = excludeLinkDns.Count;
         summary.ExcludeFromManagementLinkDns = excludeLinkDns.ToList();
@@ -674,8 +677,8 @@ public class ActiveRolesService
             // whether each user is excluded from Active Roles management (see IsManagedByEffectiveLinks).
             var attributes = string.Join(",", config.DefaultADUserAccountAttributes
                 .Concat(config.CustomADUserAccountAttributes)
-                .Append("edsvaAPOLinksEffective")
-                .Distinct());
+                .Concat(["edsvaAPOLinksEffective", "objectGUID", "ms-DS-ConsistencyGuid"])
+                .Distinct(StringComparer.OrdinalIgnoreCase));
             var items = await SearchObjectsAsync(token, baseDn, filter, "sub", attributes);
             result.TotalCount = items.Count;
             result.Items = items;
@@ -936,7 +939,7 @@ public class ActiveRolesService
                 // additionally carry 'edsvaOnPremisesSyncEnabled' to back the Hybrid / Cloud-Only
                 // Users KPIs.
                 var attributes = type == EntraObjectType.User
-                    ? "name,distinguishedName,edsaAzureUserAccountEnabled,manager,edsaAzureUserPrincipalName,edsvaOnPremisesSyncEnabled,edsvaAPOLinksEffective"
+                    ? "name,distinguishedName,edsaAzureUserAccountEnabled,manager,edsaAzureUserPrincipalName,edsvaOnPremisesSyncEnabled,edsvaAPOLinksEffective,edsvaAzureObjectId,edsvaAzureOnPremImmutabaleId"
                     : type == EntraObjectType.GuestUser
                         ? "name,distinguishedName,edsaAzureUserAccountEnabled,edsaAzureUserPrincipalName,edsvaAPOLinksEffective"
                         : "name,distinguishedName,visibility,edsvaOnPremisesSyncEnabled";
@@ -1605,7 +1608,7 @@ public class ActiveRolesService
     /// link DNs. Links whose <c>edsaBlockingLink</c> is TRUE are disabled and therefore ignored.
     /// Returns a case-insensitive set of link DNs; an empty set means nothing is excluded.
     /// </summary>
-    private async Task<HashSet<string>> GetExcludeFromManagedScopeLinkDnsAsync(string token)
+    private async Task<HashSet<string>> GetExcludeFromManagedScopeLinkDnsAsync(string token, Action<string>? reportError = null)
     {
         var links = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         try
@@ -1632,6 +1635,7 @@ public class ActiveRolesService
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to resolve Exclude from Managed Scope policy links; treating all objects as managed.");
+            reportError?.Invoke("Management scope collection failed; the licensing count is unavailable.");
         }
         return links;
     }
@@ -2115,12 +2119,9 @@ public class ActiveRolesService
         {
             var items = await ExecuteKpiSearchAsync(token, KpiInfo.ManagedObjects.Searches[0]);
             result.TotalCount = items.Count;
-            result.DataPoints = items
-                .Select(i => ParseStatisticsRun(GetAttr(i, "edsaStatisticsCountXML")))
-                .Where(dp => dp != null)
-                .Select(dp => dp!)
-                .OrderBy(dp => dp.RunTime)
-                .ToList();
+            var runs = items.Select(i => ParseStatisticsRun(GetAttr(i, "edsaStatisticsCountXML"))).ToList();
+            result.InvalidRunCount = runs.Count(r => r is null);
+            result.DataPoints = runs.OfType<ManagedObjectDataPoint>().OrderBy(dp => dp.RunTime).ToList();
         }
         catch (Exception ex) { result.Error = $"No data ({ex.GetType().Name}: {ex.Message})"; }
         return result;
@@ -3080,6 +3081,8 @@ public class ActiveRolesService
             var runTimeAttr = root.Attribute("runTime");
             if (runTimeAttr != null && long.TryParse(runTimeAttr.Value, out var fileTime))
                 dataPoint.RunTime = DateTime.FromFileTimeUtc(fileTime);
+            else
+                dataPoint.HasInvalidRunTime = true;
 
             dataPoint.ServiceName = root.Attribute("serviceName")?.Value ?? "";
 
@@ -3091,7 +3094,11 @@ public class ActiveRolesService
                 {
                     DisplayName = domain.Element(ns + "DisplayName")?.Value ?? "",
                     Category = "Domain",
-                    Count = int.TryParse(domain.Element(ns + "Count")?.Value, out var c) ? c : 0
+                    Count = int.TryParse(domain.Element(ns + "Count")?.Value, out var c) ? c : 0,
+                    SourceGuid = domain.Element(ns + "Guid")?.Value ?? "",
+                    DistinguishedName = domain.Element(ns + "DN")?.Value ?? "",
+                    CollectionFailure = domain.Element(ns + "IsFailure")?.Value ?? "",
+                    CountsValid = int.TryParse(domain.Element(ns + "Count")?.Value, out var domainCount) && domainCount >= 0
                 });
             }
 
@@ -3101,7 +3108,11 @@ public class ActiveRolesService
                 {
                     DisplayName = partition.Element(ns + "DisplayName")?.Value ?? "",
                     Category = "Partition",
-                    Count = int.TryParse(partition.Element(ns + "Count")?.Value, out var c) ? c : 0
+                    Count = int.TryParse(partition.Element(ns + "Count")?.Value, out var c) ? c : 0,
+                    SourceGuid = partition.Element(ns + "Guid")?.Value ?? "",
+                    DistinguishedName = partition.Element(ns + "DN")?.Value ?? "",
+                    CollectionFailure = partition.Element(ns + "IsFailure")?.Value ?? "",
+                    CountsValid = int.TryParse(partition.Element(ns + "Count")?.Value, out var partitionCount) && partitionCount >= 0
                 });
             }
 
@@ -3117,7 +3128,14 @@ public class ActiveRolesService
                     Count = cloudOnly + hybrid + guest,
                     CloudOnlyCount = cloudOnly,
                     HybridCount = hybrid,
-                    GuestCount = guest
+                    GuestCount = guest,
+                    SourceGuid = azure.Element(ns + "Guid")?.Value ?? "",
+                    DistinguishedName = azure.Element(ns + "DN")?.Value ?? "",
+                    CollectionFailure = azure.Element(ns + "IsFailure")?.Value ?? "",
+                    CountsValid = int.TryParse(azure.Element(ns + "CloudOnlyCount")?.Value, out var cloudCount) && cloudCount >= 0
+                        && int.TryParse(azure.Element(ns + "HybridCount")?.Value, out var hybridCount) && hybridCount >= 0
+                        && int.TryParse(azure.Element(ns + "GuestCount")?.Value, out var guestCount) && guestCount >= 0
+                        && (long)cloudCount + hybridCount + guestCount <= int.MaxValue
                 });
             }
 

@@ -152,8 +152,98 @@ export interface LicensingTrendSeries {
   values: number[];
 }
 
+export interface LicensingStatisticsTotals {
+  domain: number;
+  partition: number;
+  cloudOnly: number;
+  hybrid: number;
+  guest: number;
+}
+
+export interface LicensingSourceCount {
+  key: string;
+  displayName: string;
+  category: string;
+  excluded: boolean;
+  total: number;
+  cloudOnly: number;
+  hybrid: number;
+  guest: number;
+}
+
+export interface LicensingSourceBreakdown {
+  available: boolean;
+  included: LicensingStatisticsTotals | null;
+  excluded: LicensingStatisticsTotals | null;
+  sources: LicensingSourceCount[] | null;
+}
+
+export interface LicensingTenantDiagnostics {
+  name: string | null;
+  users: number;
+  missingSyncAndAnchor: number;
+  syncedWithoutAnchor: number;
+  matchedAnchor: number;
+  unmatchedAnchor: number;
+}
+
+export interface LicensingIdentityDiagnostics {
+  adUsers: number;
+  entraUsers: number;
+  adUsersWithoutSource: number;
+  entraUsersWithoutSource: number;
+  sourcesWithoutDistinguishedName: number;
+  nonzeroSourcesWithoutMappedUsers: number;
+  entraInvalidObjectIds: number;
+  entraEnabledUnknown: number;
+  entraSyncMissing: number;
+  entraSyncInvalid: number;
+  entraSyncMissingWithoutAnchor: number;
+  entraSyncedWithoutAnchor: number;
+  entraInvalidAnchor: number;
+  entraUnmatchedAnchor: number;
+  tenants: LicensingTenantDiagnostics[];
+}
+
+export interface LicensingIdentityClassification {
+  adOnly: number;
+  trueHybrid: number;
+  cloudOnly: number;
+  hybridOther: number;
+  ambiguous: number;
+  partition: number;
+}
+
+export interface LicensingExcludedIdentities {
+  adTest: number;
+  adManagement: number;
+  adDisabled: number;
+  entraTest: number;
+  entraManagement: number;
+  entraDisabled: number;
+}
+
+export interface LicensingIdentityResult {
+  available: boolean;
+  total: number | null;
+  domain: number | null;
+  partition: number | null;
+  entra: number | null;
+  correlated: number;
+  unresolved: number;
+  issues: string[];
+  diagnostics: LicensingIdentityDiagnostics | null;
+  confirmedMinimum: number | null;
+  conservativeEstimate: number | null;
+  ambiguousUsers: number | null;
+  classification: LicensingIdentityClassification | null;
+  excludedIdentities: LicensingExcludedIdentities | null;
+}
+
 export interface LicensingView {
   error: string | null;
+  sourceBreakdown: LicensingSourceBreakdown | null;
+  currentCount: LicensingIdentityResult | null;
   trendLabels: string[];
   trend: LicensingTrendSeries[];
   thresholds: LicensingThreshold[];

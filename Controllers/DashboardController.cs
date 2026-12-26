@@ -282,10 +282,21 @@ public class DashboardController : ControllerBase
         public List<int> Values { get; set; } = new();
     }
 
+    /// <summary>Raw statistics classified by licence source settings, not a licence count.</summary>
+    public sealed class LicensingSourceBreakdown
+    {
+        public bool Available { get; set; }
+        public LicensingStatisticsTotals? Included { get; set; }
+        public LicensingStatisticsTotals? Excluded { get; set; }
+        public IReadOnlyList<LicensingSourceCount>? Sources { get; set; }
+    }
+
     /// <summary>Specialised licensing charts (formerly the legacy Razor Licensing page).</summary>
     public sealed class LicensingView
     {
         public string? Error { get; set; }
+        public LicensingSourceBreakdown? SourceBreakdown { get; set; }
+        public LicensingIdentityResult? CurrentCount { get; set; }
         public List<string> TrendLabels { get; set; } = new();
         public List<LicensingTrendSeries> Trend { get; set; } = new();
         public List<LicensingThreshold> Thresholds { get; set; } = new();
@@ -439,6 +450,9 @@ public class DashboardController : ControllerBase
         }
 
         var summary = await _data.LoadIndexSummaryAsync(HttpContext, token, access, kpiSettings);
+        var currentLicensing = string.Equals(key, "Licensing", StringComparison.OrdinalIgnoreCase) && access.UsesFullVisibility
+            ? LicensingIdentityCalculator.Calculate(summary, _arConfig.CurrentValue.Licensing)
+            : null;
         _data.ApplyActiveSegmentFilter(HttpContext, summary);
 
         var isOverview = string.Equals(key, OverviewKey, StringComparison.OrdinalIgnoreCase);
@@ -510,7 +524,8 @@ public class DashboardController : ControllerBase
             && kpiSettings.IsCategoryEnabled(CategoryInfo.Get("Licensing").Key)
             && kpiSettings.IsKpiEnabled(CategoryInfo.Get("Licensing").Key, "ManagedObjects"))
         {
-            view.Licensing = BuildLicensing(summary);
+            view.Licensing = BuildLicensing(summary, access.UsesFullVisibility);
+            view.Licensing.CurrentCount = currentLicensing;
         }
 
         return Ok(view);
@@ -586,10 +601,23 @@ public class DashboardController : ControllerBase
     }
 
     /// <summary>Server-side licensing calculations (formerly the legacy Razor Licensing page).</summary>
-    private LicensingView BuildLicensing(DashboardSummary summary)
+    private LicensingView BuildLicensing(DashboardSummary summary, bool includeSourceBreakdown)
     {
         var view = new LicensingView();
         var managed = summary.ManagedObjectStatistics;
+        if (includeSourceBreakdown)
+        {
+            var projection = LicensingSourceExclusions.Project(managed, _arConfig.CurrentValue.Licensing.ExcludedSources);
+            view.SourceBreakdown = new LicensingSourceBreakdown
+            {
+                Available = projection.Issues.Count == 0,
+                Included = projection.Totals(false),
+                Excluded = projection.Totals(true),
+                Sources = projection.Issues.Count == 0
+                    ? projection.Sources.OrderBy(s => s.Category).ThenBy(s => s.DisplayName).ToList()
+                    : null
+            };
+        }
         if (managed.Error != null)
         {
             view.Error = managed.Error;

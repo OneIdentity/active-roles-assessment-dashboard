@@ -126,3 +126,116 @@ being detected and the user's dashboard access.
 License usage data.
 
 - **Managed Objects** — licensing-related KPIs
+
+### Test-source preview
+
+In System Settings, test domains, Entra tenants, and AD LDS partitions can be
+selected from the latest cached managed-object statistics. Sources not selected
+as test sources are classified as production. Save changes to apply selections.
+Users with full visibility of the Licensing dashboard see raw counts combined for
+production and test sources and a **Statistics by source** table in the
+**Licensing Statistics with classification** card at the bottom of the page.
+Entra cloud-only, hybrid, and guest counts are shown independently. This preview
+is not filtered by the dashboard domain and tenant selectors.
+
+The classification card remains a raw-statistics preview, not a licence count.
+Saved test-source selections also apply to the current correlated licensing count
+and its current composition and entitlement charts described below; they do not
+change operational KPIs, historical statistics, snapshots, or operational exports.
+Use dashboard domain and tenant selectors to filter operational counts. Raw hybrid statistics may overlap with
+AD users. A missing saved source, invalid or incomplete statistics, or
+multiple runs sharing the latest timestamp prevents the preview from displaying
+counts; check the reported issue and refresh statistics or remove an obsolete
+selection as appropriate.
+
+### Hybrid identity collection
+
+The shared cache collects AD `objectGUID` and `ms-DS-ConsistencyGuid`, plus the
+Active Roles Entra user attributes `edsvaAzureObjectId` and
+`edsvaAzureOnPremImmutabaleId` (the spelling is intentional). Cloud Sync uses
+`ms-DS-ConsistencyGuid` when present, otherwise `objectGUID`; the corresponding
+Entra immutable ID is Base64-encoded. These identifiers do not require backsync
+or matching UPNs. Rebuild the cache after updating to collect the additional
+attributes.
+
+### Current correlated licensing count
+
+Full-visibility Licensing viewers see a current count immediately before the final
+classification card. It counts managed enabled AD and Entra users in production
+sources, plus production AD LDS partition statistics. Guests are not included.
+This eligibility convention must be checked against the customer's licence agreement;
+it does not replace operational KPIs or historical snapshots.
+
+The composition chart displays mutually exclusive observed classifications: AD only,
+Hybrid (both eligible sides anchor-matched and counted once), Cloud only, Hybrid
+(other), and Ambiguous. An anchor match can persist even when the sync flag is false or
+unavailable; it does not by itself prove current synchronization. An AD identity with
+an anchor-matched Entra user of unknown eligibility remains AD only. Production AD LDS
+statistics are shown separately. Cloud only includes users with both sync attributes
+absent, based on the observed Active Roles response; hybrid other includes synced users
+with no collected AD anchor match or users with a matched but ineligible AD counterpart.
+These classifications are provisional: missing records, unsupported
+sync conventions or a restricted query can change them. Ambiguous contains users
+that cannot be assigned to the other categories, not every user whose classification
+is provisional. The chart sums to the conservative observed-inventory estimate.
+Configured entitlement comparisons use only the exact count and are unavailable when
+it cannot be calculated. When only identity ambiguity prevents an exact count, the card displays a confirmed minimum and a
+conservative observed-inventory estimate: each potentially eligible Entra user whose
+identity or eligibility is unresolved is treated as an additional licence in the
+estimate. Its uncertainty count can exceed the Ambiguous category because provisional
+cloud-only and hybrid-other users can still have uncertain overlap. The minimum uses
+confirmed eligible AD users, eligible Entra users with a
+verified match to an ineligible AD user, explicitly unsynced Entra users without an
+immutable ID, and production partition statistics. It assumes the stated Cloud Sync
+and eligibility conventions. The estimate is not a guaranteed upper bound because
+collection scope, missing records, unsupported sync conventions and licensing terms
+can change the result. Structural collection and mapping errors withhold both values.
+Verified eligible overlaps appear in Hybrid; additional Entra users are not necessarily
+cloud-only. Check the category comparison against the licence agreement.
+
+The **Observed excluded identities** chart shows provisional AD and Entra member-user
+identities excluded by test-source selection, management exclusion, or disabled status.
+Verified AD/Entra pairs count once, and a potentially eligible counterpart keeps the
+identity out of this chart. Test-source status takes precedence over management
+exclusion, which takes precedence over disabled status; an excluded verified pair uses
+its AD reason. Missing or unmatched anchors can leave duplicate excluded identities or
+unrecognized overlaps with the licensing count. Unknown eligibility, incomplete
+collection and unsupported sync conventions can also change the result. The chart does
+not include guests or AD LDS partition statistics. It is not a guaranteed count of all
+excluded identities. Its breakdown and caveats are also included in the licensing CSV.
+The managed-object trend remains raw historical statistics, not a correlated count,
+and does not apply test-source selections.
+
+Verified AD/Entra pairs count once when both sides are eligible production users.
+If one side is test, disabled, or excluded from management, an eligible production
+counterpart still counts. If both sides are ineligible, neither counts. Matching
+uses the Cloud Sync convention above, not UPN, SAM account name, or Active Roles'
+`edsaAzureIsHybridObject` flag. Other source-anchor conventions are not supported.
+
+The calculation uses the unfiltered, permission-scoped cached user inventory.
+AD users are matched to statistics by domain DN. Entra users are matched through
+their discovered tenant name to a unique statistics entry whose display name and
+configuration DN name agree; statistics tenant configuration DNs are not parents
+of the user container DNs. The resulting source GUID determines test exclusion.
+Ambiguous or missing tenant mappings, missing or malformed identifiers, duplicate
+anchors, incomplete collection, and management-scope query failures withhold the
+total and report issues instead of producing zero or an apparently exact count.
+Missing, invalid or unmatched Entra anchors and unknown sync or enabled states
+block the total for potentially eligible users, except that a unique AD anchor
+match resolves an absent sync state. They remain diagnostic-only when the Entra
+user is disabled, excluded from management, or from a test source. An eligible AD
+counterpart is still counted independently. When identity analysis can run, **Show detailed
+information** reveals aggregate diagnostics without user identifiers, including a tenant
+breakdown of missing, matched and unmatched anchors. These counts include both
+production and test sources, may overlap, and are not licence totals. An unmatched
+anchor does not establish which AD domain owns the account. Nonzero statistics
+without mapped users can reflect mapping, collection, non-user objects, or differences in collection time.
+EXO group collection errors alone do not block user correlation. Current users and
+partition statistics may have different collection times; no historical deduplicated
+count is inferred. Viewers with dashboard export permission can export the current
+exact count or observed-inventory estimate and classifications as CSV. The CSV labels
+estimates explicitly and includes assumptions, relevant issues, and available aggregate
+and per-tenant diagnostics, including tenant names, even when details are collapsed.
+It is unavailable when neither result can be calculated. The CSV is generated from data
+already available to the viewer; export permission does not prevent viewers from copying it.
+Existing operational exports are unchanged.

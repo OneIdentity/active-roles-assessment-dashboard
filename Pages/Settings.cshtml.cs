@@ -22,6 +22,7 @@ public class SettingsModel : PageModel
     private readonly ServiceAccountSecretProtector _secretProtector;
     private readonly ActiveRolesDashboard.Services.Notifications.SmtpSecretProtector _smtpProtector;
     private readonly ActiveRolesDashboard.Services.Notifications.SmtpEmailSender _emailSender;
+    private readonly DashboardCacheHolder? _dashboardCache;
 
     public SettingsModel(IOptionsMonitor<ActiveRolesConfig> arConfig, UserSettingsService userSettingsService, IWebHostEnvironment env, IStringLocalizer<SettingsModel> localizer, PerUserSummaryCache summaryCache, ServiceAccountSecretProtector secretProtector, RoleService roleService, DirectoryFactsResolver directoryFacts,
         ActiveRolesDashboard.Models.Definitions.DefinitionStore definitionStore, IHostApplicationLifetime lifetime,
@@ -29,8 +30,9 @@ public class SettingsModel : PageModel
         AssessmentUpdateStore assessmentUpdates,
         ActiveRolesDashboard.Services.Notifications.SmtpSecretProtector smtpProtector,
         ActiveRolesDashboard.Services.Notifications.SmtpEmailSender emailSender,
-        IConfiguration configuration)
+        IConfiguration configuration, DashboardCacheHolder? dashboardCache = null)
     {
+        _dashboardCache = dashboardCache;
         _configuration = configuration;
         _smtpProtector = smtpProtector;
         _emailSender = emailSender;
@@ -542,6 +544,18 @@ public class SettingsModel : PageModel
     [BindProperty]
     public int LicensedTotalObjects { get; set; }
 
+    [BindProperty] public bool LicensingSourcesSubmitted { get; set; }
+    [BindProperty] public List<string> ExcludedLicensingSources { get; set; } = [];
+    public LicensingSourceInventory? LicensingSources { get; private set; }
+    public IReadOnlyList<string> LicensingSourceErrors { get; private set; } = [];
+
+    private void LoadLicensingSources()
+    {
+        var statistics = _dashboardCache?.Current?.Summary.ManagedObjectStatistics ?? new ManagedObjectSummary();
+        var excluded = _arConfig.CurrentValue.Licensing.ExcludedSources;
+        LicensingSources = LicensingSourceExclusions.Inventory(statistics, excluded);
+    }
+
     /// <summary>
     /// Posted permission grants encoded as "Role:Permission" tokens (one per selected checkbox).
     /// The Dashboard Administrator role is fixed to full permissions and is ignored on save.
@@ -646,6 +660,7 @@ public class SettingsModel : PageModel
         var config = _arConfig.CurrentValue;
         WebInterfaceUrl = config.WebInterfaceUrl;
         RoleMatrix = _roleService.GetMatrix();
+        if (CanViewSystemSettings) LoadLicensingSources();
         LoadAssessmentUpdates();
         var username = User.Identity?.Name ?? "";
         var userSettings = _userSettingsService.Load(username);
@@ -736,6 +751,20 @@ public class SettingsModel : PageModel
             return Page();
         }
 
+        LicensingSourceSelection? sourceSelection = null;
+        if (CanManageSystemSettings && LicensingSourcesSubmitted)
+        {
+            LoadLicensingSources();
+            sourceSelection = LicensingSourceExclusions.Select(LicensingSources!, ExcludedLicensingSources ?? []);
+            LicensingSourceErrors = sourceSelection.Issues;
+            if (LicensingSourceErrors.Count > 0)
+                return Page();
+        }
+        else if (CanViewSystemSettings)
+        {
+            LoadLicensingSources();
+        }
+
         if (AutoRefreshMinutes < 0)
             AutoRefreshMinutes = 0;
 
@@ -812,7 +841,12 @@ public class SettingsModel : PageModel
         if (CanManageSystemSettings)
         {
             ValidateNotificationSettings();
-            SaveAppSettings(persistRoleMatrix: IsActiveRolesAdmin);
+            SaveAppSettings(persistRoleMatrix: IsActiveRolesAdmin, sourceSelection);
+            if (sourceSelection is not null)
+            {
+                _summaryCache.InvalidateAllUserData();
+                LoadLicensingSources();
+            }
         }
 
         LoadKpiThresholdRows(_arConfig.CurrentValue);
@@ -1009,7 +1043,7 @@ public class SettingsModel : PageModel
         (_configuration as IConfigurationRoot)?.Reload();
     }
 
-    private void SaveAppSettings(bool persistRoleMatrix)
+    private void SaveAppSettings(bool persistRoleMatrix, LicensingSourceSelection? sourceSelection = null)
     {
         var appSettingsPath = AppSettingsPath.Resolve(_env);
         var json = System.IO.File.ReadAllText(appSettingsPath);
@@ -1163,6 +1197,8 @@ public class SettingsModel : PageModel
                 licensing["AzureObjects"] = Math.Max(0, LicensedAzureObjects);
                 licensing["SaasObjects"] = Math.Max(0, LicensedSaasObjects);
                 licensing["TotalObjects"] = Math.Max(0, LicensedTotalObjects);
+                if (sourceSelection is not null)
+                    LicensingSourceSettings.Write(activeRoles, sourceSelection, _arConfig.CurrentValue.Licensing.ExcludedSources);
 
                 // Data Refresh startup behaviour is independent of the scheduled task time.
                 var dataRefresh = activeRoles["DataRefresh"]?.AsObject();

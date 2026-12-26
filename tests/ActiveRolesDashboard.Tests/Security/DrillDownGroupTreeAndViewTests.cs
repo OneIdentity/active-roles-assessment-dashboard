@@ -277,6 +277,122 @@ public class DrillDownGroupTreeAndViewTests : IDisposable
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
+    [Fact]
+    public async Task Licensing_source_classification_is_separate_from_existing_dashboard_figures()
+    {
+        const string id = "11111111-1111-1111-1111-111111111111";
+        var app = App(DashboardPermission.ViewLicensingDashboard);
+        using var client = await SignedIn(app);
+        var statistics = new ManagedObjectSummary { DataPoints = [new()
+        {
+            RunTime = new DateTime(2026, 12, 21, 12, 0, 0, DateTimeKind.Utc),
+            Items =
+            [
+                new() { Category = "Domain", SourceGuid = id, DisplayName = "Test domain", Count = 10, CollectionFailure = "false", CountsValid = true },
+                new() { Category = "Partition", SourceGuid = id, DisplayName = "LDS", Count = 7, CollectionFailure = "false", CountsValid = true },
+                new() { Category = "Azure", SourceGuid = id, DisplayName = "Tenant", Count = 9, CloudOnlyCount = 3, HybridCount = 4, GuestCount = 2, CollectionFailure = "false", CountsValid = true }
+            ]
+        }] };
+        app.Services.GetRequiredService<PerUserSummaryCache>().SetSummary(FakeActiveRolesServer.ValidUser,
+            JsonSerializer.Serialize(new DashboardSummary { ManagedObjects = statistics }));
+        var settings = app.Services.GetRequiredService<IOptionsMonitor<ActiveRolesConfig>>().CurrentValue.Licensing;
+        var before = (await GetJson(client, "/api/dashboard/view/Licensing")).GetProperty("licensing");
+        Assert.Equal(10, before.GetProperty("sourceBreakdown").GetProperty("included").GetProperty("domain").GetInt32());
+
+        settings.ExcludedSources[$"Domain.{id}"] = "Test domain";
+        settings.ExcludedSources[$"Partition.{id}"] = "LDS";
+        var after = (await GetJson(client, "/api/dashboard/view/Licensing")).GetProperty("licensing");
+        var breakdown = after.GetProperty("sourceBreakdown");
+        Assert.True(breakdown.GetProperty("available").GetBoolean());
+        Assert.Equal(0, breakdown.GetProperty("included").GetProperty("domain").GetInt32());
+        Assert.Equal(10, breakdown.GetProperty("excluded").GetProperty("domain").GetInt32());
+        Assert.Equal(7, breakdown.GetProperty("excluded").GetProperty("partition").GetInt32());
+        Assert.Equal(3, breakdown.GetProperty("included").GetProperty("cloudOnly").GetInt32());
+        Assert.Equal(4, breakdown.GetProperty("included").GetProperty("hybrid").GetInt32());
+        Assert.Equal(2, breakdown.GetProperty("included").GetProperty("guest").GetInt32());
+        var sources = breakdown.GetProperty("sources").EnumerateArray().ToArray();
+        Assert.Equal(3, sources.Length);
+        var domain = sources.Single(s => s.GetProperty("category").GetString() == "Domain");
+        Assert.Equal($"Domain.{id}", domain.GetProperty("key").GetString());
+        Assert.Equal("Test domain", domain.GetProperty("displayName").GetString());
+        Assert.True(domain.GetProperty("excluded").GetBoolean());
+        Assert.Equal(10, domain.GetProperty("total").GetInt32());
+        var partition = sources.Single(s => s.GetProperty("category").GetString() == "Partition");
+        Assert.True(partition.GetProperty("excluded").GetBoolean());
+        Assert.Equal(7, partition.GetProperty("total").GetInt32());
+        var azure = sources.Single(s => s.GetProperty("category").GetString() == "Azure");
+        Assert.False(azure.GetProperty("excluded").GetBoolean());
+        Assert.Equal(3, azure.GetProperty("cloudOnly").GetInt32());
+        Assert.Equal(4, azure.GetProperty("hybrid").GetInt32());
+        Assert.Equal(2, azure.GetProperty("guest").GetInt32());
+        foreach (var property in new[] { "trendLabels", "trend", "thresholds", "overThreshold", "composition", "excluded" })
+            Assert.Equal(before.GetProperty(property).GetRawText(), after.GetProperty(property).GetRawText());
+
+        settings.ExcludedSources[$"Azure.{id}"] = "Tenant";
+        var tenant = (await GetJson(client, "/api/dashboard/view/Licensing")).GetProperty("licensing").GetProperty("sourceBreakdown");
+        Assert.Equal(0, tenant.GetProperty("included").GetProperty("hybrid").GetInt32());
+        Assert.Equal(4, tenant.GetProperty("excluded").GetProperty("hybrid").GetInt32());
+        Assert.True(tenant.GetProperty("sources").EnumerateArray().Single(s => s.GetProperty("category").GetString() == "Azure").GetProperty("excluded").GetBoolean());
+
+        foreach (var dimension in new[] { "Domain", "Tenant" })
+        {
+            using var content = new StringContent($"{{\"dimension\":\"{dimension}\",\"segments\":[]}}", System.Text.Encoding.UTF8, "application/json");
+            Assert.Equal(HttpStatusCode.OK, (await client.PostAsync("/api/dashboard/segment", content)).StatusCode);
+        }
+        var filtered = (await GetJson(client, "/api/dashboard/view/Licensing")).GetProperty("licensing").GetProperty("sourceBreakdown");
+        Assert.Equal(tenant.GetRawText(), filtered.GetRawText());
+
+        settings.ExcludedSources["Domain.22222222-2222-2222-2222-222222222222"] = "Missing source";
+        var unavailable = (await GetJson(client, "/api/dashboard/view/Licensing")).GetProperty("licensing").GetProperty("sourceBreakdown");
+        Assert.False(unavailable.GetProperty("available").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, unavailable.GetProperty("included").ValueKind);
+        Assert.Equal(JsonValueKind.Null, unavailable.GetProperty("excluded").ValueKind);
+        Assert.Equal(JsonValueKind.Null, unavailable.GetProperty("sources").ValueKind);
+        Assert.DoesNotContain("Missing source", unavailable.GetRawText());
+    }
+
+    [Fact]
+    public async Task Current_licensing_count_is_global_licence_only_and_never_changes_kpis()
+    {
+        var app = App(DashboardPermission.ViewLicensingDashboard);
+        using var client = await SignedIn(app);
+        var summary = Definitions.LicensingIdentityCalculatorTests.Pair();
+        summary.EnabledUsers = new() { TotalCount = 1, Items = [new() { Enabled = true, IsManaged = true, Domain = "TEST" }] };
+        app.Services.GetRequiredService<PerUserSummaryCache>().SetSummary(FakeActiveRolesServer.ValidUser, JsonSerializer.Serialize(summary));
+        var before = await GetJson(client, "/api/dashboard/view/Licensing");
+        var current = before.GetProperty("licensing").GetProperty("currentCount");
+        Assert.True(current.GetProperty("available").GetBoolean());
+        Assert.Equal(8, current.GetProperty("total").GetInt64());
+        Assert.Equal(1, current.GetProperty("correlated").GetInt64());
+
+        app.Services.GetRequiredService<IOptionsMonitor<ActiveRolesConfig>>().CurrentValue.Licensing.ExcludedSources
+            [$"Domain.{Definitions.LicensingIdentityCalculatorTests.DomainId}"] = "Test";
+        var after = await GetJson(client, "/api/dashboard/view/Licensing");
+        Assert.Equal(1, after.GetProperty("licensing").GetProperty("currentCount").GetProperty("entra").GetInt64());
+        Assert.Equal(0, after.GetProperty("licensing").GetProperty("currentCount").GetProperty("domain").GetInt64());
+        Assert.Equal(before.GetProperty("categories").GetRawText(), after.GetProperty("categories").GetRawText());
+        foreach (var property in new[] { "trendLabels", "trend", "thresholds", "overThreshold", "composition", "excluded" })
+            Assert.Equal(before.GetProperty("licensing").GetProperty(property).GetRawText(), after.GetProperty("licensing").GetProperty(property).GetRawText());
+
+        foreach (var dimension in new[] { "Domain", "Tenant" })
+        {
+            using var content = new StringContent($"{{\"dimension\":\"{dimension}\",\"segments\":[]}}", System.Text.Encoding.UTF8, "application/json");
+            Assert.Equal(HttpStatusCode.OK, (await client.PostAsync("/api/dashboard/segment", content)).StatusCode);
+        }
+        var filtered = await GetJson(client, "/api/dashboard/view/Licensing");
+        Assert.Equal(after.GetProperty("licensing").GetProperty("currentCount").GetRawText(),
+            filtered.GetProperty("licensing").GetProperty("currentCount").GetRawText());
+    }
+
+    [Fact]
+    public async Task Delegated_viewer_does_not_receive_global_source_classifications()
+    {
+        using var client = await SignedIn(App(DashboardPermission.ViewLicensingDashboard, DashboardPermission.UseDelegatedPermissionsForVisibility));
+        var licensing = (await GetJson(client, "/api/dashboard/view/Licensing")).GetProperty("licensing");
+        Assert.Equal(JsonValueKind.Null, licensing.GetProperty("sourceBreakdown").ValueKind);
+        Assert.Equal(JsonValueKind.Null, licensing.GetProperty("currentCount").ValueKind);
+    }
+
     public void Dispose()
     {
         _app?.Dispose();

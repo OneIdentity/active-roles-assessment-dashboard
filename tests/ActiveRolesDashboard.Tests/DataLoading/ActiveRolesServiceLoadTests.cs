@@ -106,6 +106,69 @@ public class ActiveRolesServiceLoadTests : IDisposable
         Assert.Equal(DataSetCount("edge-cases", UserFilter), result.TotalCount);
     }
 
+    [Fact]
+    public async Task User_collection_requests_cloud_sync_anchor_candidates_once()
+    {
+        _server.WithSearch(UserFilter, Users(1));
+
+        var result = await Create().GetADUserAccountsCountAsync(FakeActiveRolesServer.ValidToken);
+
+        Assert.Null(result.Error);
+        Assert.Single(result.Items);
+        var request = _server.Requests.Single(r => r.RequestMessage.Path == "/api/objects").RequestMessage;
+        foreach (var attribute in new[] { "objectGUID", "ms-DS-ConsistencyGuid", "edsvaAPOLinksEffective" })
+            Assert.Single(request.Query!["attributes"], a => string.Equals(a, attribute, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task Entra_user_collection_requests_and_preserves_verified_identity_attributes()
+    {
+        const string objectId = "11111111-2222-3333-4444-555555555555";
+        const string immutableId = "ERERESIiMzNERFVVVVVVVQ==";
+        _server.WithSearch("objectClass=edsAzureUser",
+        [
+            new JsonObject
+            {
+                ["name"] = "Synced user",
+                ["distinguishedName"] = $"CN={objectId},CN=Azure Users,CN=test.onmicrosoft.com,CN=Azure,CN=Configuration",
+                ["edsvaAzureObjectId"] = objectId,
+                ["edsvaAzureOnPremImmutabaleId"] = immutableId,
+                ["edsvaOnPremisesSyncEnabled"] = true,
+                ["edsaAzureIsHybridObject"] = false
+            }
+        ]);
+
+        var result = await Create().GetEntraTotalsAsync(FakeActiveRolesServer.ValidToken);
+
+        Assert.Null(result.Error);
+        Assert.Null(result.ByObjectType.Single(c => c.ObjectType == EntraObjectType.User).Error);
+        var user = Assert.Single(result.Items);
+        Assert.Equal(objectId, SegmentAttributes.AttrOf(user.Raw, "edsvaAzureObjectId"));
+        Assert.Equal(immutableId, SegmentAttributes.AttrOf(user.Raw, "edsvaAzureOnPremImmutabaleId"));
+        Assert.Single(result.EntraUsers(onPremSynced: true).Items);
+        var requests = _server.Requests.Select(r => r.RequestMessage)
+            .Where(r => r.Path == "/api/objects" && r.Query!.ContainsKey("filter")).ToList();
+        var userRequest = requests.Single(r => r.Query!["filter"].Contains("(objectClass=edsAzureUser)"));
+        foreach (var attribute in new[] { "edsvaAzureObjectId", "edsvaAzureOnPremImmutabaleId" })
+        {
+            Assert.Contains(attribute, userRequest.Query!["attributes"]);
+            Assert.DoesNotContain(requests.Where(r => r != userRequest), r => r.Query!.ContainsKey("attributes") && r.Query["attributes"].Contains(attribute));
+        }
+    }
+
+    [Fact]
+    public async Task Management_scope_query_failure_is_reported_for_licensing_without_changing_legacy_user_kpis()
+    {
+        _server.WithSearch(UserFilter, Users(1)).WithSearchError("objectClass=edsPolicyObjectLink", 500);
+
+        var summary = await Create().GetDashboardSummaryAsync(FakeActiveRolesServer.ValidToken);
+
+        Assert.NotNull(summary.LicensingScopeError);
+        Assert.Contains("Management scope collection failed", summary.LicensingScopeError);
+        Assert.True(Assert.Single(summary.EnabledUsers.Items).IsManaged);
+        Assert.False(LicensingIdentityCalculator.Calculate(summary, new()).Available);
+    }
+
     // ------------------------------------------------------------------ empty
 
     [Fact]
