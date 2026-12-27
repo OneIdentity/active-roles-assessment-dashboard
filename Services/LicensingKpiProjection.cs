@@ -105,16 +105,19 @@ public static class LicensingKpiProjection
                      && m.Key != "LicensingUncertain"))
         {
             var value = metric.Value?.ToString() ?? "Unavailable";
-            if (TenantDiagnosticValues(metric.Key) is { } tenantValues && review.Count.Diagnostics is { } tenantDiagnostics)
+            if (metric.Category == "LicensingDiagnostics")
             {
-                var rows = tenantDiagnostics.Tenants.Select(tenant => (IReadOnlyList<string>)[
-                    tenant.Name ?? "Unmapped tenant", tenantValues(tenant).ToString()]).ToList();
-                SetTable(metric.Key, ["Tenant", metric.Label], rows, null);
+                var details = review.DiagnosticDetails;
+                var rows = details is not null && details.TryGetValue(metric.Key, out var records)
+                    ? records.Select(record => (IReadOnlyList<string>)[record.Source, record.DistinguishedName]).ToList()
+                    : details is null ? null : [];
+                SetTable(metric.Key, ["Source", "Distinguished Name"], rows,
+                    details is null ? "Licensing diagnostic details are unavailable." : null);
             }
             else
             {
                 SetTable(metric.Key, ["Statistic", "Value", "Notes"], [[metric.Label, value,
-                    metric.Category == "LicensingDiagnostics" ? "Aggregate diagnostic; may overlap and is not a licence count." : "See licensing assumptions and caveats on the dashboard."]],
+                    "See licensing assumptions and caveats on the dashboard."]],
                     metric.Value is null ? "Licensing result is unavailable." : null);
             }
         }
@@ -125,16 +128,6 @@ public static class LicensingKpiProjection
             var table = new ReportTable { Columns = columns.ToList(), Rows = rows ?? [], Error = error };
             summary.DefinitionDetailTables[key] = new Lazy<ReportTable>(table);
         }
-
-        static Func<LicensingTenantDiagnostics, long>? TenantDiagnosticValues(string key) => key switch
-        {
-            "LicensingDiagEntraUsers" => tenant => tenant.Users,
-            "LicensingDiagSyncAnchorMissing" => tenant => tenant.MissingSyncAndAnchor,
-            "LicensingDiagSyncedNoAnchor" => tenant => tenant.SyncedWithoutAnchor,
-            "LicensingDiagMatchedAnchor" => tenant => tenant.MatchedAnchor,
-            "LicensingDiagUnmatched" => tenant => tenant.UnmatchedAnchor,
-            _ => null
-        };
 
         static string CategoryFor(string key) => key switch
         {

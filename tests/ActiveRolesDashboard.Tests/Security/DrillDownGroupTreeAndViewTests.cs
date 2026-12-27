@@ -397,7 +397,20 @@ public class DrillDownGroupTreeAndViewTests : IDisposable
                 ["edsaAzureUserPrincipalName"] = "review@example.invalid"
             })
         });
-        summary.EntraTotals.ByObjectType.Single(c => c.ObjectType == EntraObjectType.User).TotalCount++;
+        summary.EntraTotals.Items.Add(new EntraObjectInfo
+        {
+            Name = "Unmatched user", Tenant = "test.onmicrosoft.com", ObjectType = EntraObjectType.User,
+            Dn = "CN=unmatched,CN=Azure Users,CN=test.onmicrosoft.com,CN=Azure,CN=Configuration",
+            Raw = JsonSerializer.SerializeToElement(new Dictionary<string, object?>
+            {
+                ["edsvaAzureObjectId"] = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+                ["edsvaAzureOnPremImmutabaleId"] = Convert.ToBase64String(Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb").ToByteArray()),
+                ["edsvaOnPremisesSyncEnabled"] = true,
+                ["edsaAzureUserAccountEnabled"] = true,
+                ["edsaAzureUserPrincipalName"] = "unmatched@example.invalid"
+            })
+        });
+        summary.EntraTotals.ByObjectType.Single(c => c.ObjectType == EntraObjectType.User).TotalCount += 2;
         app.Services.GetRequiredService<PerUserSummaryCache>()
             .SetSummary(FakeActiveRolesServer.ValidUser, JsonSerializer.Serialize(summary));
 
@@ -409,12 +422,37 @@ public class DrillDownGroupTreeAndViewTests : IDisposable
         Assert.Contains("LicensingSourceStatistics", categories.Keys);
         var uncertain = categories["LicensingEstimate"].GetProperty("kpis").EnumerateArray()
             .Single(kpi => kpi.GetProperty("key").GetString() == "LicensingUncertain");
-        Assert.Equal(1, uncertain.GetProperty("count").GetInt32());
+        Assert.Equal(2, uncertain.GetProperty("count").GetInt32());
 
         var detail = await GetJson(client, "/api/dashboard/kpi/LicensingUncertain");
-        Assert.Equal(1, detail.GetProperty("count").GetInt32());
+        Assert.Equal(2, detail.GetProperty("count").GetInt32());
         Assert.Equal("review@example.invalid", detail.GetProperty("rows")[0][1].GetString());
         Assert.Contains("Synchronization state is missing", detail.GetProperty("rows")[0][3].GetString());
+
+        var diagnostic = await GetJson(client, "/api/dashboard/kpi/LicensingDiagSyncAnchorMissing");
+        Assert.Equal(1, diagnostic.GetProperty("count").GetInt32());
+        Assert.Equal(new[] { "Source", "Distinguished Name" },
+            diagnostic.GetProperty("columns").EnumerateArray().Select(column => column.GetString()).ToArray());
+        var diagnosticRow = Assert.Single(diagnostic.GetProperty("rows").EnumerateArray());
+        Assert.Equal("test.onmicrosoft.com", diagnosticRow[0].GetString());
+        Assert.Equal("CN=review,CN=Azure Users,CN=test.onmicrosoft.com,CN=Azure,CN=Configuration", diagnosticRow[1].GetString());
+
+        var matched = await GetJson(client, "/api/dashboard/kpi/LicensingDiagMatchedAnchor");
+        Assert.Equal("Source", matched.GetProperty("columns")[0].GetString());
+        Assert.Equal("Distinguished Name", matched.GetProperty("columns")[1].GetString());
+        var matchedRow = Assert.Single(matched.GetProperty("rows").EnumerateArray());
+        Assert.Equal("test.onmicrosoft.com", matchedRow[0].GetString());
+        Assert.Equal("CN=44444444-4444-4444-4444-444444444444,CN=Azure Users,CN=test.onmicrosoft.com,CN=Azure,CN=Configuration", matchedRow[1].GetString());
+
+        var collectedAd = await GetJson(client, "/api/dashboard/kpi/LicensingDiagAdUsers");
+        var adRow = Assert.Single(collectedAd.GetProperty("rows").EnumerateArray());
+        Assert.Equal("Domain", adRow[0].GetString());
+        Assert.Equal("CN=44444444-4444-4444-4444-444444444444,DC=test,DC=local", adRow[1].GetString());
+
+        var unmatched = await GetJson(client, "/api/dashboard/kpi/LicensingDiagUnmatched");
+        var unmatchedRow = Assert.Single(unmatched.GetProperty("rows").EnumerateArray());
+        Assert.Equal("test.onmicrosoft.com", unmatchedRow[0].GetString());
+        Assert.Equal("CN=unmatched,CN=Azure Users,CN=test.onmicrosoft.com,CN=Azure,CN=Configuration", unmatchedRow[1].GetString());
     }
 
     [Fact]

@@ -228,10 +228,11 @@ block the total for potentially eligible users, except that a unique AD anchor
 match resolves an absent sync state. They remain diagnostic-only when the Entra
 user is disabled, excluded from management, or from a test source. An eligible AD
 counterpart is still counted independently. The **Correlation diagnostics** category
-shows aggregate diagnostic KPIs without user identifiers. KPI details include tenant-level
-counts for collected users and missing, matched and unmatched anchors. These counts include
-production and test sources, may overlap, and are not licence totals. The **Additional users
-with uncertain eligibility or overlap** KPI opens a review table with user name, UPN, tenant,
+shows aggregate diagnostic KPIs. Details for user-based diagnostics list the matching
+users with source and distinguished name; source-mapping diagnostics list the relevant
+statistics sources. These diagnostics include production and test sources, may overlap,
+and are not licence totals. The
+**Additional users with uncertain eligibility or overlap** KPI opens a review table with user name, UPN, tenant,
 distinguished name and specific review reasons. It contains the users counted as additional uncertainty, not every
 identity whose provisional classification may be uncertain. An unmatched anchor does not
 establish which AD domain owns the account. Nonzero statistics without mapped users can

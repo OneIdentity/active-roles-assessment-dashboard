@@ -27,8 +27,17 @@ public class LicensingKpiProjectionTests
 
         var review = LicensingIdentityCalculator.CalculateReview(summary, config);
         LicensingKpiProjection.Apply(summary, review, sources, new KpiSettings());
+        foreach (var metric in metrics.Where(metric => metric.Category == "LicensingDiagnostics"))
+        {
+            var detail = summary.DefinitionDetailTables[metric.Key].Value;
+            Assert.Equal(metric.Value, detail.Rows.Count);
+            Assert.Equal(["Source", "Distinguished Name"], detail.Columns);
+        }
+
         var matchedDetail = summary.DefinitionDetailTables["LicensingDiagMatchedAnchor"].Value;
-        Assert.Equal("1", Assert.Single(matchedDetail.Rows)[1]);
+        var matchedRow = Assert.Single(matchedDetail.Rows);
+        Assert.Equal("test.onmicrosoft.com", matchedRow[0]);
+        Assert.Equal("CN=44444444-4444-4444-4444-444444444444,CN=Azure Users,CN=test.onmicrosoft.com,CN=Azure,CN=Configuration", matchedRow[1]);
     }
 
     [Fact]

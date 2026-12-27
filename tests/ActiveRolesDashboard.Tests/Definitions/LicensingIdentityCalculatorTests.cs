@@ -315,6 +315,9 @@ public class LicensingIdentityCalculatorTests
         Assert.Equal(member.Dn, row.DistinguishedName);
         Assert.Contains("Synchronization state is missing", row.Reasons);
         Assert.Contains("Immutable ID is missing", row.Reasons);
+        var diagnosticUser = Assert.Single(review.DiagnosticDetails!["LicensingDiagSyncAnchorMissing"]);
+        Assert.Equal("test.onmicrosoft.com", diagnosticUser.Source);
+        Assert.Equal(member.Dn, diagnosticUser.DistinguishedName);
         var tenant = Assert.Single(result.Diagnostics.Tenants);
         Assert.Equal("test.onmicrosoft.com", tenant.Name);
         Assert.Equal(1, tenant.MissingSyncAndAnchor);
