@@ -14,6 +14,11 @@ public sealed record LicensingIdentityClassification(long AdOnly, long TrueHybri
 public sealed record LicensingExcludedIdentities(long AdTest, long AdManagement, long AdDisabled,
     long EntraTest, long EntraManagement, long EntraDisabled);
 
+public sealed record LicensingReviewUser(string Name, string UserPrincipalName, string Tenant,
+    string DistinguishedName, IReadOnlyList<string> Reasons);
+
+public sealed record LicensingReviewResult(LicensingIdentityResult Count, IReadOnlyList<LicensingReviewUser>? Users);
+
 public sealed class LicensingIdentityDiagnostics
 {
     public long AdUsers { get; set; }
@@ -50,9 +55,22 @@ public static class LicensingIdentityCalculator
 
     private sealed record Account(string? Anchor, bool Included, LicensingTenantDiagnostics? Tenant = null,
         bool MissingSyncState = false, bool PotentiallyIncluded = false, bool KnownCloudOnly = false,
-        bool ObservedCloudOnly = false, bool Synced = false, ExclusionReason? Exclusion = null);
+        bool ObservedCloudOnly = false, bool Synced = false, ExclusionReason? Exclusion = null,
+        EntraObjectInfo? ReviewSource = null);
 
-    public static LicensingIdentityResult Calculate(DashboardSummary summary, LicensingConfig config)
+    public static LicensingIdentityResult Calculate(DashboardSummary summary, LicensingConfig config) =>
+        CalculateCore(summary, config, null);
+
+    /// <summary>Returns user details separately from the aggregate result for authorized drilldowns.</summary>
+    public static LicensingReviewResult CalculateReview(DashboardSummary summary, LicensingConfig config)
+    {
+        var users = new List<LicensingReviewUser>();
+        var count = CalculateCore(summary, config, users);
+        return new(count, count.AmbiguousUsers is null ? null : users);
+    }
+
+    private static LicensingIdentityResult CalculateCore(DashboardSummary summary, LicensingConfig config,
+        List<LicensingReviewUser>? reviewUsers)
     {
         var issues = new HashSet<string>(StringComparer.Ordinal);
         var identityIssues = new HashSet<string>(StringComparer.Ordinal);
@@ -218,7 +236,7 @@ public static class LicensingIdentityCalculator
                 synced is null && string.IsNullOrWhiteSpace(syncValue), potentiallyIncluded,
                 synced == false && string.IsNullOrWhiteSpace(immutable),
                 (synced == false || synced is null && string.IsNullOrWhiteSpace(syncValue)) && string.IsNullOrWhiteSpace(immutable),
-                synced == true, reason));
+                synced == true, reason, reviewUsers is null ? null : user));
         }
 
         foreach (var source in domains.Where(s => s.Count > 0).Concat(tenants.Where(s => s.CloudOnlyCount > 0 || s.HybridCount > 0)))
@@ -272,7 +290,29 @@ public static class LicensingIdentityCalculator
             {
                 estimatedAdditional++;
                 if (user.Included && (linked is not null || user.KnownCloudOnly)) confirmedAdditional++;
-                else ambiguous++;
+                else
+                {
+                    ambiguous++;
+                    if (reviewUsers is not null)
+                    {
+                        var source = user.ReviewSource!;
+                        var sync = OptionalAnchor(source.Raw, "edsvaOnPremisesSyncEnabled");
+                        var immutable = OptionalAnchor(source.Raw, "edsvaAzureOnPremImmutabaleId");
+                        var reasons = new List<string>();
+                        if (!user.Included) reasons.Add("Enabled state is unknown");
+                        if (Boolean(sync) is null && (!string.IsNullOrWhiteSpace(sync) || linked is null))
+                            reasons.Add(string.IsNullOrWhiteSpace(sync)
+                                ? "Synchronization state is missing" : "Synchronization state is invalid");
+                        if (linked is null && !user.KnownCloudOnly)
+                        {
+                            if (string.IsNullOrWhiteSpace(immutable)) reasons.Add("Immutable ID is missing");
+                            else if (user.Anchor is null) reasons.Add("Immutable ID is invalid");
+                            else reasons.Add("No collected AD anchor match");
+                        }
+                        reviewUsers.Add(new(source.Name, SegmentAttributes.AttrOf(source.Raw, "edsaAzureUserPrincipalName"),
+                            source.Tenant, source.Dn, reasons));
+                    }
+                }
                 if (!user.Included) unclassified++;
                 else if (linked is not null) hybridOther++;
                 else if (user.ObservedCloudOnly) cloudOnly++;

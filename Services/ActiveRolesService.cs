@@ -211,7 +211,8 @@ public class ActiveRolesService
             || settings.IsKpiEnabled("ADUserAccountsCategory", "StalePasswords")
             || settings.IsKpiEnabled("ADUserAccountsCategory", "ReversibleEncryption") || settings.IsKpiEnabled("ADGovernance", "ReversibleEncryption")
             || settings.IsKpiEnabled("PrivilegedUsers", "AdminCount")
-            || settings.IsKpiEnabled("Licensing", "ManagedObjects");
+            || settings.IsKpiEnabled("Licensing", "ManagedObjects")
+            || LicensingKpiProjection.RequiresIdentityData(settings);
 
         if (needsADUserAccounts)
         {
@@ -303,7 +304,8 @@ public class ActiveRolesService
             || settings.IsKpiEnabled("ADUserAccountsCategory", "ManagedEnabledUsers")
             || settings.IsKpiEnabled("EntraUserAccounts", "EntraEnabledUsers")
             || settings.IsKpiEnabled("EntraUserAccounts", "EntraManagedUsers")
-            || settings.IsKpiEnabled("Licensing", "ManagedObjects");
+            || settings.IsKpiEnabled("Licensing", "ManagedObjects")
+            || LicensingKpiProjection.RequiresIdentityData(settings);
         if (needsManagedScope) summary.LicensingScopeError = null;
         var excludeLinkDns = needsManagedScope
             ? await GetExcludeFromManagedScopeLinkDnsAsync(token, error => summary.LicensingScopeError = error)

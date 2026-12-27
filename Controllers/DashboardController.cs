@@ -288,7 +288,6 @@ public class DashboardController : ControllerBase
         public bool Available { get; set; }
         public LicensingStatisticsTotals? Included { get; set; }
         public LicensingStatisticsTotals? Excluded { get; set; }
-        public IReadOnlyList<LicensingSourceCount>? Sources { get; set; }
     }
 
     /// <summary>Specialised licensing charts (formerly the legacy Razor Licensing page).</summary>
@@ -347,6 +346,12 @@ public class DashboardController : ControllerBase
 
         var summary = await _data.LoadIndexSummaryAsync(HttpContext, token, access, kpiSettings);
         var segments = _data.ApplyActiveSegmentFilter(HttpContext, summary);
+        if (access.UsesFullVisibility && summary.LicensingVisible && LicensingKpiProjection.RequiresIdentityData(kpiSettings))
+        {
+            var review = LicensingIdentityCalculator.CalculateReview(summary, _arConfig.CurrentValue.Licensing);
+            var sources = LicensingSourceExclusions.Project(summary.ManagedObjectStatistics, _arConfig.CurrentValue.Licensing.ExcludedSources);
+            LicensingKpiProjection.Apply(summary, review, sources, kpiSettings);
+        }
 
         var payload = new DashboardPayload
         {
@@ -450,10 +455,16 @@ public class DashboardController : ControllerBase
         }
 
         var summary = await _data.LoadIndexSummaryAsync(HttpContext, token, access, kpiSettings);
-        var currentLicensing = string.Equals(key, "Licensing", StringComparison.OrdinalIgnoreCase) && access.UsesFullVisibility
-            ? LicensingIdentityCalculator.Calculate(summary, _arConfig.CurrentValue.Licensing)
+        var licensingReview = string.Equals(key, "Licensing", StringComparison.OrdinalIgnoreCase) && access.UsesFullVisibility
+            ? LicensingIdentityCalculator.CalculateReview(summary, _arConfig.CurrentValue.Licensing)
             : null;
+        var currentLicensing = licensingReview?.Count;
+        var licensingSources = licensingReview is null ? null
+            : LicensingSourceExclusions.Project(summary.ManagedObjectStatistics, _arConfig.CurrentValue.Licensing.ExcludedSources);
         _data.ApplyActiveSegmentFilter(HttpContext, summary);
+        if (licensingReview is not null && licensingSources is not null && summary.LicensingVisible
+            && LicensingKpiProjection.RequiresIdentityData(kpiSettings))
+            LicensingKpiProjection.Apply(summary, licensingReview, licensingSources, kpiSettings);
 
         var isOverview = string.Equals(key, OverviewKey, StringComparison.OrdinalIgnoreCase);
         IEnumerable<CategoryInfo> categories;
@@ -486,6 +497,9 @@ public class DashboardController : ControllerBase
         foreach (var category in categories)
         {
             if (!kpiSettings.IsCategoryEnabled(category.Key)) continue;
+            if (string.Equals(key, "Licensing", StringComparison.OrdinalIgnoreCase)
+                && !access.UsesFullVisibility && LicensingKpiProjection.RequiresIdentityData(kpiSettings)
+                && category.Key != "Licensing") continue;
             var viewCategory = new ViewCategory
             {
                 Key = category.Key,
@@ -551,6 +565,29 @@ public class DashboardController : ControllerBase
             return NotFound();
 
         var access = await _data.ResolveAccessAsync(HttpContext, token);
+        if (LicensingKpiProjection.IsKpi(kpi.Key))
+        {
+            if (!access.UsesFullVisibility || !kpi.Key.StartsWith("Licensing", StringComparison.OrdinalIgnoreCase))
+                return NotFound();
+            var licensingSummary = await _data.LoadIndexSummaryAsync(HttpContext, token, access, kpiSettings);
+            if (!licensingSummary.LicensingVisible || !BuildTiles(licensingSummary, access).Any(t => t.Key == "Licensing"))
+                return NotFound();
+            var review = LicensingIdentityCalculator.CalculateReview(licensingSummary, _arConfig.CurrentValue.Licensing);
+            var sources = LicensingSourceExclusions.Project(licensingSummary.ManagedObjectStatistics, _arConfig.CurrentValue.Licensing.ExcludedSources);
+            LicensingKpiProjection.Apply(licensingSummary, review, sources, kpiSettings);
+            var value = licensingSummary.GetKpiResult(kpi.Key);
+            var details = licensingSummary.GetKpiDetailTable(kpi.Key);
+            return Ok(new KpiDetail
+            {
+                Key = kpi.Key,
+                Label = kpi.Label,
+                Count = value.Count,
+                Error = details?.Error ?? value.Error,
+                Columns = details?.Columns ?? [],
+                Rows = details?.Rows ?? [],
+                WebInterfaceUrl = _arConfig.CurrentValue.WebInterfaceUrl?.Trim() ?? string.Empty
+            });
+        }
         var summary = await _data.LoadFilteredSummaryAsync(HttpContext, token, access, kpiSettings);
 
         var category = CategoryInfo.All.FirstOrDefault(c => KpiInfo.ForCategory(c).Any(k => k.Key == kpi.Key));
@@ -612,10 +649,7 @@ public class DashboardController : ControllerBase
             {
                 Available = projection.Issues.Count == 0,
                 Included = projection.Totals(false),
-                Excluded = projection.Totals(true),
-                Sources = projection.Issues.Count == 0
-                    ? projection.Sources.OrderBy(s => s.Category).ThenBy(s => s.DisplayName).ToList()
-                    : null
+                Excluded = projection.Totals(true)
             };
         }
         if (managed.Error != null)

@@ -184,9 +184,10 @@ export function DashboardContent({ view, onKpi, canExport, perfDashboards = [] }
   }
   const overview = view.categories.find((c) => c.isOverview);
   const risk = view.categories.filter((c) => c.isRisk);
-  const additional = view.categories
-    .filter((c) => !c.isOverview && !c.isRisk)
-    .sort((a, b) => a.title.localeCompare(b.title, document.documentElement.lang || undefined, { sensitivity: 'base' }));
+  const categories = view.categories.filter((c) => !c.isOverview && !c.isRisk);
+  const additional = view.key === 'Licensing'
+    ? categories
+    : categories.sort((a, b) => a.title.localeCompare(b.title, document.documentElement.lang || undefined, { sensitivity: 'base' }));
 
   return (
     <div className="ad-sections">
@@ -198,7 +199,7 @@ export function DashboardContent({ view, onKpi, canExport, perfDashboards = [] }
       {additional.map((c) => <CategoryAccordion key={c.key} category={c} onKpi={onKpi} />)}
       {view.licensing && <LicensingTrend view={view.licensing} />}
       {perfDashboards.includes(view.key) && <PerformanceTests dashboard={view.key} />}
-      {view.licensing && <LicensingCurrentCount view={view.licensing} canExport={canExport} />}
+      {view.licensing && <LicensingCurrentCount view={view.licensing} />}
       {view.licensing && <LicensingSourceBreakdown view={view.licensing} />}
     </div>
   );

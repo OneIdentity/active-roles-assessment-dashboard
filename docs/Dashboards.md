@@ -132,11 +132,12 @@ License usage data.
 In System Settings, test domains, Entra tenants, and AD LDS partitions can be
 selected from the latest cached managed-object statistics. Sources not selected
 as test sources are classified as production. Save changes to apply selections.
-Users with full visibility of the Licensing dashboard see raw counts combined for
-production and test sources and a **Statistics by source** table in the
-**Licensing Statistics with classification** card at the bottom of the page.
-Entra cloud-only, hybrid, and guest counts are shown independently. This preview
-is not filtered by the dashboard domain and tenant selectors.
+Users with full visibility of the Licensing dashboard see aggregate raw counts
+combined for production and test sources in the **Licensing Statistics with
+classification** card at the bottom of the page. Per-source figures are available
+through the **Source statistics** KPI details and standard report export. Entra
+cloud-only, hybrid, and guest counts are shown independently. This preview is not
+filtered by the dashboard domain and tenant selectors.
 
 The classification card remains a raw-statistics preview, not a licence count.
 Saved test-source selections also apply to the current correlated licensing count
@@ -160,11 +161,13 @@ attributes.
 
 ### Current correlated licensing count
 
-Full-visibility Licensing viewers see a current count immediately before the final
-classification card. It counts managed enabled AD and Entra users in production
-sources, plus production AD LDS partition statistics. Guests are not included.
-This eligibility convention must be checked against the customer's licence agreement;
-it does not replace operational KPIs or historical snapshots.
+Full-visibility Licensing viewers see the current correlated count and four standard
+KPI categories: **Observed identity classifications**, **Observed-inventory estimate**,
+**Correlation diagnostics**, and **Source statistics**. The count includes managed enabled
+AD and Entra users in production sources, plus production AD LDS partition statistics.
+Guests are not included. This eligibility convention must be checked against the
+customer's licence agreement; it does not replace operational KPIs or historical snapshots.
+Per-source raw statistics are available through the **Source statistics** KPI details.
 
 The composition chart displays mutually exclusive observed classifications: AD only,
 Hybrid (both eligible sides anchor-matched and counted once), Cloud only, Hybrid
@@ -202,9 +205,9 @@ its AD reason. Missing or unmatched anchors can leave duplicate excluded identit
 unrecognized overlaps with the licensing count. Unknown eligibility, incomplete
 collection and unsupported sync conventions can also change the result. The chart does
 not include guests or AD LDS partition statistics. It is not a guaranteed count of all
-excluded identities. Its breakdown and caveats are also included in the licensing CSV.
-The managed-object trend remains raw historical statistics, not a correlated count,
-and does not apply test-source selections.
+excluded identities. The chart and KPI detail tables are available through the
+standard dashboard report export. The managed-object trend remains raw historical
+statistics, not a correlated count, and does not apply test-source selections.
 
 Verified AD/Entra pairs count once when both sides are eligible production users.
 If one side is test, disabled, or excluded from management, an eligible production
@@ -224,18 +227,20 @@ Missing, invalid or unmatched Entra anchors and unknown sync or enabled states
 block the total for potentially eligible users, except that a unique AD anchor
 match resolves an absent sync state. They remain diagnostic-only when the Entra
 user is disabled, excluded from management, or from a test source. An eligible AD
-counterpart is still counted independently. When identity analysis can run, **Show detailed
-information** reveals aggregate diagnostics without user identifiers, including a tenant
-breakdown of missing, matched and unmatched anchors. These counts include both
-production and test sources, may overlap, and are not licence totals. An unmatched
-anchor does not establish which AD domain owns the account. Nonzero statistics
-without mapped users can reflect mapping, collection, non-user objects, or differences in collection time.
-EXO group collection errors alone do not block user correlation. Current users and
-partition statistics may have different collection times; no historical deduplicated
-count is inferred. Viewers with dashboard export permission can export the current
-exact count or observed-inventory estimate and classifications as CSV. The CSV labels
-estimates explicitly and includes assumptions, relevant issues, and available aggregate
-and per-tenant diagnostics, including tenant names, even when details are collapsed.
-It is unavailable when neither result can be calculated. The CSV is generated from data
-already available to the viewer; export permission does not prevent viewers from copying it.
-Existing operational exports are unchanged.
+counterpart is still counted independently. The **Correlation diagnostics** category
+shows aggregate diagnostic KPIs without user identifiers. KPI details include tenant-level
+counts for collected users and missing, matched and unmatched anchors. These counts include
+production and test sources, may overlap, and are not licence totals. The **Additional users
+with uncertain eligibility or overlap** KPI opens a review table with user name, UPN, tenant,
+distinguished name and specific review reasons. It contains the users counted as additional uncertainty, not every
+identity whose provisional classification may be uncertain. An unmatched anchor does not
+establish which AD domain owns the account. Nonzero statistics without mapped users can
+reflect mapping, collection, non-user objects, or differences in collection time. EXO group
+collection errors alone do not block user correlation. Current users and partition statistics
+may have different collection times; no historical deduplicated count is inferred.
+
+Viewers with dashboard export permission can use the standard report export for the
+Licensing dashboard, category or KPI. Reports include the selected KPI details when
+requested. Global licensing values and user-level review details require full visibility;
+delegated-visibility users receive unavailable results rather than global counts. The
+existing operational exports are unchanged.

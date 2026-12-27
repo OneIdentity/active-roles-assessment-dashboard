@@ -310,21 +310,7 @@ public class DrillDownGroupTreeAndViewTests : IDisposable
         Assert.Equal(3, breakdown.GetProperty("included").GetProperty("cloudOnly").GetInt32());
         Assert.Equal(4, breakdown.GetProperty("included").GetProperty("hybrid").GetInt32());
         Assert.Equal(2, breakdown.GetProperty("included").GetProperty("guest").GetInt32());
-        var sources = breakdown.GetProperty("sources").EnumerateArray().ToArray();
-        Assert.Equal(3, sources.Length);
-        var domain = sources.Single(s => s.GetProperty("category").GetString() == "Domain");
-        Assert.Equal($"Domain.{id}", domain.GetProperty("key").GetString());
-        Assert.Equal("Test domain", domain.GetProperty("displayName").GetString());
-        Assert.True(domain.GetProperty("excluded").GetBoolean());
-        Assert.Equal(10, domain.GetProperty("total").GetInt32());
-        var partition = sources.Single(s => s.GetProperty("category").GetString() == "Partition");
-        Assert.True(partition.GetProperty("excluded").GetBoolean());
-        Assert.Equal(7, partition.GetProperty("total").GetInt32());
-        var azure = sources.Single(s => s.GetProperty("category").GetString() == "Azure");
-        Assert.False(azure.GetProperty("excluded").GetBoolean());
-        Assert.Equal(3, azure.GetProperty("cloudOnly").GetInt32());
-        Assert.Equal(4, azure.GetProperty("hybrid").GetInt32());
-        Assert.Equal(2, azure.GetProperty("guest").GetInt32());
+        Assert.False(breakdown.TryGetProperty("sources", out _));
         foreach (var property in new[] { "trendLabels", "trend", "thresholds", "overThreshold", "composition", "excluded" })
             Assert.Equal(before.GetProperty(property).GetRawText(), after.GetProperty(property).GetRawText());
 
@@ -332,7 +318,7 @@ public class DrillDownGroupTreeAndViewTests : IDisposable
         var tenant = (await GetJson(client, "/api/dashboard/view/Licensing")).GetProperty("licensing").GetProperty("sourceBreakdown");
         Assert.Equal(0, tenant.GetProperty("included").GetProperty("hybrid").GetInt32());
         Assert.Equal(4, tenant.GetProperty("excluded").GetProperty("hybrid").GetInt32());
-        Assert.True(tenant.GetProperty("sources").EnumerateArray().Single(s => s.GetProperty("category").GetString() == "Azure").GetProperty("excluded").GetBoolean());
+        Assert.False(tenant.TryGetProperty("sources", out _));
 
         foreach (var dimension in new[] { "Domain", "Tenant" })
         {
@@ -347,12 +333,12 @@ public class DrillDownGroupTreeAndViewTests : IDisposable
         Assert.False(unavailable.GetProperty("available").GetBoolean());
         Assert.Equal(JsonValueKind.Null, unavailable.GetProperty("included").ValueKind);
         Assert.Equal(JsonValueKind.Null, unavailable.GetProperty("excluded").ValueKind);
-        Assert.Equal(JsonValueKind.Null, unavailable.GetProperty("sources").ValueKind);
+        Assert.False(unavailable.TryGetProperty("sources", out _));
         Assert.DoesNotContain("Missing source", unavailable.GetRawText());
     }
 
     [Fact]
-    public async Task Current_licensing_count_is_global_licence_only_and_never_changes_kpis()
+    public async Task Licensing_source_selection_updates_global_licensing_kpis_without_changing_operational_kpis()
     {
         var app = App(DashboardPermission.ViewLicensingDashboard);
         using var client = await SignedIn(app);
@@ -370,7 +356,17 @@ public class DrillDownGroupTreeAndViewTests : IDisposable
         var after = await GetJson(client, "/api/dashboard/view/Licensing");
         Assert.Equal(1, after.GetProperty("licensing").GetProperty("currentCount").GetProperty("entra").GetInt64());
         Assert.Equal(0, after.GetProperty("licensing").GetProperty("currentCount").GetProperty("domain").GetInt64());
-        Assert.Equal(before.GetProperty("categories").GetRawText(), after.GetProperty("categories").GetRawText());
+        var licensingCategories = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            { "LicensingClassifications", "LicensingEstimate", "LicensingDiagnostics", "LicensingSourceStatistics" };
+        var beforeOperational = before.GetProperty("categories").EnumerateArray()
+            .Where(category => !licensingCategories.Contains(category.GetProperty("key").GetString()!)).Select(category => category.GetRawText());
+        var afterOperational = after.GetProperty("categories").EnumerateArray()
+            .Where(category => !licensingCategories.Contains(category.GetProperty("key").GetString()!)).Select(category => category.GetRawText());
+        Assert.Equal(beforeOperational, afterOperational);
+        var afterClasses = after.GetProperty("categories").EnumerateArray()
+            .Single(category => category.GetProperty("key").GetString() == "LicensingClassifications").GetProperty("kpis");
+        Assert.Equal(0, afterClasses.EnumerateArray().Single(kpi => kpi.GetProperty("key").GetString() == "LicensingHybrid").GetProperty("count").GetInt32());
+        Assert.Equal(1, afterClasses.EnumerateArray().Single(kpi => kpi.GetProperty("key").GetString() == "LicensingHybridOther").GetProperty("count").GetInt32());
         foreach (var property in new[] { "trendLabels", "trend", "thresholds", "overThreshold", "composition", "excluded" })
             Assert.Equal(before.GetProperty("licensing").GetProperty(property).GetRawText(), after.GetProperty("licensing").GetProperty(property).GetRawText());
 
@@ -385,12 +381,54 @@ public class DrillDownGroupTreeAndViewTests : IDisposable
     }
 
     [Fact]
-    public async Task Delegated_viewer_does_not_receive_global_source_classifications()
+    public async Task Licensing_categories_and_uncertainty_drilldown_use_the_correlated_result()
+    {
+        var app = App(DashboardPermission.ViewLicensingDashboard);
+        using var client = await SignedIn(app);
+        var summary = Definitions.LicensingIdentityCalculatorTests.Pair();
+        summary.EntraTotals.Items.Add(new EntraObjectInfo
+        {
+            Name = "Review user", Tenant = "test.onmicrosoft.com", ObjectType = EntraObjectType.User,
+            Dn = "CN=review,CN=Azure Users,CN=test.onmicrosoft.com,CN=Azure,CN=Configuration",
+            Raw = JsonSerializer.SerializeToElement(new Dictionary<string, object?>
+            {
+                ["edsvaAzureObjectId"] = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+                ["edsaAzureUserAccountEnabled"] = true,
+                ["edsaAzureUserPrincipalName"] = "review@example.invalid"
+            })
+        });
+        summary.EntraTotals.ByObjectType.Single(c => c.ObjectType == EntraObjectType.User).TotalCount++;
+        app.Services.GetRequiredService<PerUserSummaryCache>()
+            .SetSummary(FakeActiveRolesServer.ValidUser, JsonSerializer.Serialize(summary));
+
+        var dashboard = await GetJson(client, "/api/dashboard/view/Licensing");
+        var categories = dashboard.GetProperty("categories").EnumerateArray().ToDictionary(c => c.GetProperty("key").GetString()!);
+        Assert.Contains("LicensingClassifications", categories.Keys);
+        Assert.Contains("LicensingEstimate", categories.Keys);
+        Assert.Contains("LicensingDiagnostics", categories.Keys);
+        Assert.Contains("LicensingSourceStatistics", categories.Keys);
+        var uncertain = categories["LicensingEstimate"].GetProperty("kpis").EnumerateArray()
+            .Single(kpi => kpi.GetProperty("key").GetString() == "LicensingUncertain");
+        Assert.Equal(1, uncertain.GetProperty("count").GetInt32());
+
+        var detail = await GetJson(client, "/api/dashboard/kpi/LicensingUncertain");
+        Assert.Equal(1, detail.GetProperty("count").GetInt32());
+        Assert.Equal("review@example.invalid", detail.GetProperty("rows")[0][1].GetString());
+        Assert.Contains("Synchronization state is missing", detail.GetProperty("rows")[0][3].GetString());
+    }
+
+    [Fact]
+    public async Task Delegated_viewer_does_not_receive_global_source_classifications_or_details()
     {
         using var client = await SignedIn(App(DashboardPermission.ViewLicensingDashboard, DashboardPermission.UseDelegatedPermissionsForVisibility));
-        var licensing = (await GetJson(client, "/api/dashboard/view/Licensing")).GetProperty("licensing");
+        var dashboard = await GetJson(client, "/api/dashboard/view/Licensing");
+        var licensing = dashboard.GetProperty("licensing");
         Assert.Equal(JsonValueKind.Null, licensing.GetProperty("sourceBreakdown").ValueKind);
         Assert.Equal(JsonValueKind.Null, licensing.GetProperty("currentCount").ValueKind);
+        Assert.DoesNotContain(dashboard.GetProperty("categories").EnumerateArray(),
+            category => category.GetProperty("key").GetString() == "LicensingClassifications");
+        var detail = await client.GetAsync("/api/dashboard/kpi/LicensingUncertain");
+        Assert.Equal(HttpStatusCode.NotFound, detail.StatusCode);
     }
 
     public void Dispose()
