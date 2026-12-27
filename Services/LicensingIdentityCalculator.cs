@@ -14,6 +14,14 @@ public sealed record LicensingIdentityClassification(long AdOnly, long TrueHybri
 public sealed record LicensingExcludedIdentities(long AdTest, long AdManagement, long AdDisabled,
     long EntraTest, long EntraManagement, long EntraDisabled);
 
+public sealed record LicensingReviewUser(string Name, string UserPrincipalName, string Tenant,
+    string DistinguishedName, IReadOnlyList<string> Reasons);
+
+public sealed record LicensingDiagnosticUser(string Source, string DistinguishedName);
+
+public sealed record LicensingReviewResult(LicensingIdentityResult Count, IReadOnlyList<LicensingReviewUser>? Users,
+    IReadOnlyDictionary<string, IReadOnlyList<LicensingDiagnosticUser>>? DiagnosticDetails);
+
 public sealed class LicensingIdentityDiagnostics
 {
     public long AdUsers { get; set; }
@@ -50,9 +58,27 @@ public static class LicensingIdentityCalculator
 
     private sealed record Account(string? Anchor, bool Included, LicensingTenantDiagnostics? Tenant = null,
         bool MissingSyncState = false, bool PotentiallyIncluded = false, bool KnownCloudOnly = false,
-        bool ObservedCloudOnly = false, bool Synced = false, ExclusionReason? Exclusion = null);
+        bool ObservedCloudOnly = false, bool Synced = false, ExclusionReason? Exclusion = null,
+        EntraObjectInfo? ReviewSource = null);
 
-    public static LicensingIdentityResult Calculate(DashboardSummary summary, LicensingConfig config)
+    public static LicensingIdentityResult Calculate(DashboardSummary summary, LicensingConfig config) =>
+        CalculateCore(summary, config, null);
+
+    /// <summary>Returns user details separately from the aggregate result for authorized drilldowns.</summary>
+    public static LicensingReviewResult CalculateReview(DashboardSummary summary, LicensingConfig config)
+    {
+        var users = new List<LicensingReviewUser>();
+        var diagnosticDetails = new Dictionary<string, List<LicensingDiagnosticUser>>(StringComparer.OrdinalIgnoreCase);
+        var count = CalculateCore(summary, config, users, diagnosticDetails);
+        var details = count.Diagnostics is null
+            ? null
+            : diagnosticDetails.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<LicensingDiagnosticUser>)pair.Value,
+                StringComparer.OrdinalIgnoreCase);
+        return new(count, count.AmbiguousUsers is null ? null : users, details);
+    }
+
+    private static LicensingIdentityResult CalculateCore(DashboardSummary summary, LicensingConfig config,
+        List<LicensingReviewUser>? reviewUsers, Dictionary<string, List<LicensingDiagnosticUser>>? diagnosticDetails = null)
     {
         var issues = new HashSet<string>(StringComparer.Ordinal);
         var identityIssues = new HashSet<string>(StringComparer.Ordinal);
@@ -95,6 +121,8 @@ public static class LicensingIdentityCalculator
             EntraUsers = userCollection!.TotalCount,
             SourcesWithoutDistinguishedName = domains.Concat(tenants).LongCount(s => string.IsNullOrWhiteSpace(s.DistinguishedName))
         };
+        foreach (var source in domains.Concat(tenants).Where(source => string.IsNullOrWhiteSpace(source.DistinguishedName)))
+            AddDiagnostic("LicensingDiagMissingDn", SourceName(source.DisplayName, source.Category), source.DistinguishedName);
         if (summary.ADUserAccounts.Items.Count == 0 && domains.Any(s => s.Count > 0)
             || userCollection!.TotalCount == 0 && tenants.Any(s => s.CloudOnlyCount > 0 || s.HybridCount > 0))
         {
@@ -125,12 +153,29 @@ public static class LicensingIdentityCalculator
         }
         bool Managed(JsonElement raw) => !SegmentAttributes.MultiAttrOf(raw, "edsvaAPOLinksEffective")
             .Any(link => managementLinks.Contains(link.Trim()));
+        void AddDiagnostic(string key, string source, string distinguishedName)
+        {
+            if (diagnosticDetails is null) return;
+            if (!diagnosticDetails.TryGetValue(key, out var records))
+                diagnosticDetails.Add(key, records = []);
+            records.Add(new(source, distinguishedName));
+        }
+        static string SourceName(string? preferred, string? fallback) =>
+            !string.IsNullOrWhiteSpace(preferred) ? preferred
+            : !string.IsNullOrWhiteSpace(fallback) ? fallback
+            : "Unmapped source";
 
         foreach (var raw in summary.ADUserAccounts.Items)
         {
             var dn = SegmentAttributes.AttrOf(raw, "distinguishedName");
             var source = FindSource(dn, domains);
-            if (source is null) diagnostics.AdUsersWithoutSource++;
+            var sourceName = SourceName(source?.DisplayName, null);
+            AddDiagnostic("LicensingDiagAdUsers", sourceName, dn);
+            if (source is null)
+            {
+                diagnostics.AdUsersWithoutSource++;
+                AddDiagnostic("LicensingDiagAdSource", sourceName, dn);
+            }
             var production = Production(source);
             if (!Guid.TryParse(SegmentAttributes.AttrOf(raw, "objectGUID"), out var id) || id == Guid.Empty)
             {
@@ -153,7 +198,13 @@ public static class LicensingIdentityCalculator
         {
             var source = !string.IsNullOrWhiteSpace(user.Tenant)
                 && tenantSources.TryGetValue(user.Tenant.Trim(), out var matchedTenant) ? matchedTenant : null;
-            if (source is null) diagnostics.EntraUsersWithoutSource++;
+            var sourceName = SourceName(source?.DisplayName, user.Tenant);
+            AddDiagnostic("LicensingDiagEntraUsers", sourceName, user.Dn);
+            if (source is null)
+            {
+                diagnostics.EntraUsersWithoutSource++;
+                AddDiagnostic("LicensingDiagEntraSource", sourceName, user.Dn);
+            }
             LicensingTenantDiagnostics tenantDiagnostic;
             if (source is null)
             {
@@ -174,6 +225,7 @@ public static class LicensingIdentityCalculator
             var production = Production(source);
             var raw = user.Raw;
             var enabled = Boolean(SegmentAttributes.AttrOf(raw, "edsaAzureUserAccountEnabled"));
+            if (enabled is null) AddDiagnostic("LicensingDiagEnabled", sourceName, user.Dn);
             var managed = Managed(raw);
             var potentiallyIncluded = production && managed && enabled != false;
             ExclusionReason? reason = !production ? ExclusionReason.Test : !managed ? ExclusionReason.Management
@@ -184,7 +236,11 @@ public static class LicensingIdentityCalculator
             if (synced is null)
             {
                 if (string.IsNullOrWhiteSpace(syncValue)) diagnostics.EntraSyncMissing++;
-                else diagnostics.EntraSyncInvalid++;
+                else
+                {
+                    diagnostics.EntraSyncInvalid++;
+                    AddDiagnostic("LicensingDiagSyncInvalid", sourceName, user.Dn);
+                }
             }
             if (potentiallyIncluded && (enabled is null || synced is null && !string.IsNullOrWhiteSpace(syncValue)))
                 identityIssues.Add("A potentially eligible Entra user's enabled or synchronization state is unavailable.");
@@ -194,13 +250,19 @@ public static class LicensingIdentityCalculator
             {
                 diagnostics.EntraSyncMissingWithoutAnchor++;
                 tenantDiagnostic.MissingSyncAndAnchor++;
+                AddDiagnostic("LicensingDiagSyncAnchorMissing", sourceName, user.Dn);
             }
             if (synced == true && string.IsNullOrWhiteSpace(immutable))
             {
                 diagnostics.EntraSyncedWithoutAnchor++;
                 tenantDiagnostic.SyncedWithoutAnchor++;
+                AddDiagnostic("LicensingDiagSyncedNoAnchor", sourceName, user.Dn);
             }
-            if (!string.IsNullOrWhiteSpace(immutable) && anchor is null) diagnostics.EntraInvalidAnchor++;
+            if (!string.IsNullOrWhiteSpace(immutable) && anchor is null)
+            {
+                diagnostics.EntraInvalidAnchor++;
+                AddDiagnostic("LicensingDiagInvalidAnchor", sourceName, user.Dn);
+            }
             if (potentiallyIncluded && (synced == true || !string.IsNullOrWhiteSpace(immutable)) && anchor is null)
             {
                 unresolved++;
@@ -209,6 +271,7 @@ public static class LicensingIdentityCalculator
             if (!Guid.TryParse(SegmentAttributes.AttrOf(raw, "edsvaAzureObjectId"), out var id) || id == Guid.Empty)
             {
                 diagnostics.EntraInvalidObjectIds++;
+                AddDiagnostic("LicensingDiagInvalidId", sourceName, user.Dn);
                 issues.Add("An Entra user has a missing or invalid object ID; rebuild the cache.");
                 continue;
             }
@@ -218,7 +281,7 @@ public static class LicensingIdentityCalculator
                 synced is null && string.IsNullOrWhiteSpace(syncValue), potentiallyIncluded,
                 synced == false && string.IsNullOrWhiteSpace(immutable),
                 (synced == false || synced is null && string.IsNullOrWhiteSpace(syncValue)) && string.IsNullOrWhiteSpace(immutable),
-                synced == true, reason));
+                synced == true, reason, reviewUsers is null ? null : user));
         }
 
         foreach (var source in domains.Where(s => s.Count > 0).Concat(tenants.Where(s => s.CloudOnlyCount > 0 || s.HybridCount > 0)))
@@ -227,6 +290,7 @@ public static class LicensingIdentityCalculator
             if (!collectedSources.Contains(key))
             {
                 diagnostics.NonzeroSourcesWithoutMappedUsers++;
+                AddDiagnostic("LicensingDiagUnmapped", SourceName(source.DisplayName, source.Category), source.DistinguishedName);
                 issues.Add("A source with nonzero statistics has no mapped users. Source mapping or collection may be incomplete, or statistics may differ from the current inventory.");
             }
         }
@@ -256,11 +320,15 @@ public static class LicensingIdentityCalculator
                 {
                     linked = matches[0];
                     user.Tenant!.MatchedAnchor++;
+                    if (user.ReviewSource is { } matchedUser)
+                        AddDiagnostic("LicensingDiagMatchedAnchor", SourceName(user.Tenant.Name, matchedUser.Tenant), matchedUser.Dn);
                 }
                 else if (!adByAnchor.ContainsKey(user.Anchor))
                 {
                     diagnostics.EntraUnmatchedAnchor++;
                     user.Tenant!.UnmatchedAnchor++;
+                    if (user.ReviewSource is { } unmatchedUser)
+                        AddDiagnostic("LicensingDiagUnmatched", SourceName(user.Tenant.Name, unmatchedUser.Tenant), unmatchedUser.Dn);
                     if (user.Included)
                     {
                         unresolved++;
@@ -272,7 +340,29 @@ public static class LicensingIdentityCalculator
             {
                 estimatedAdditional++;
                 if (user.Included && (linked is not null || user.KnownCloudOnly)) confirmedAdditional++;
-                else ambiguous++;
+                else
+                {
+                    ambiguous++;
+                    if (reviewUsers is not null)
+                    {
+                        var source = user.ReviewSource!;
+                        var sync = OptionalAnchor(source.Raw, "edsvaOnPremisesSyncEnabled");
+                        var immutable = OptionalAnchor(source.Raw, "edsvaAzureOnPremImmutabaleId");
+                        var reasons = new List<string>();
+                        if (!user.Included) reasons.Add("Enabled state is unknown");
+                        if (Boolean(sync) is null && (!string.IsNullOrWhiteSpace(sync) || linked is null))
+                            reasons.Add(string.IsNullOrWhiteSpace(sync)
+                                ? "Synchronization state is missing" : "Synchronization state is invalid");
+                        if (linked is null && !user.KnownCloudOnly)
+                        {
+                            if (string.IsNullOrWhiteSpace(immutable)) reasons.Add("Immutable ID is missing");
+                            else if (user.Anchor is null) reasons.Add("Immutable ID is invalid");
+                            else reasons.Add("No collected AD anchor match");
+                        }
+                        reviewUsers.Add(new(source.Name, SegmentAttributes.AttrOf(source.Raw, "edsaAzureUserPrincipalName"),
+                            source.Tenant, source.Dn, reasons));
+                    }
+                }
                 if (!user.Included) unclassified++;
                 else if (linked is not null) hybridOther++;
                 else if (user.ObservedCloudOnly) cloudOnly++;

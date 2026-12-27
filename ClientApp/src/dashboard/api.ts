@@ -160,22 +160,10 @@ export interface LicensingStatisticsTotals {
   guest: number;
 }
 
-export interface LicensingSourceCount {
-  key: string;
-  displayName: string;
-  category: string;
-  excluded: boolean;
-  total: number;
-  cloudOnly: number;
-  hybrid: number;
-  guest: number;
-}
-
 export interface LicensingSourceBreakdown {
   available: boolean;
   included: LicensingStatisticsTotals | null;
   excluded: LicensingStatisticsTotals | null;
-  sources: LicensingSourceCount[] | null;
 }
 
 export interface LicensingTenantDiagnostics {

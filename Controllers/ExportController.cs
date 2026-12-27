@@ -74,23 +74,45 @@ public class ExportController : ControllerBase
         if (summary == null)
             return BadRequest("No dashboard data is available to export. Please load the dashboard first.");
 
+        // Resolve the caller's role permissions before calculating global Licensing KPIs.
+        var isActiveRolesAdmin = string.Equals(HttpContext.Session.GetString("IsActiveRolesAdmin"), "True", StringComparison.OrdinalIgnoreCase);
+        var role = Enum.TryParse<DashboardRole>(HttpContext.Session.GetString("DashboardRole"), out var parsedRole)
+            ? parsedRole
+            : DashboardRole.User;
+        var permissions = _roleService.GetPermissions(role);
+        var fullVisibility = isActiveRolesAdmin || !permissions.Contains(DashboardPermission.UseDelegatedPermissionsForVisibility);
+        LicensingReviewResult? licensingReview = null;
+        LicensingSourceProjection? licensingSources = null;
+        if (summary.LicensingVisible && LicensingKpiProjection.RequiresIdentityData(settings))
+        {
+            if (fullVisibility)
+            {
+                licensingReview = LicensingIdentityCalculator.CalculateReview(summary, _arConfig.CurrentValue.Licensing);
+                licensingSources = LicensingSourceExclusions.Project(summary.ManagedObjectStatistics, _arConfig.CurrentValue.Licensing.ExcludedSources);
+            }
+            else
+            {
+                LicensingKpiProjection.MarkUnavailable(summary, settings,
+                    "Global licensing KPI values require full-visibility access.");
+            }
+        }
+
         // Honour the active segment (domain/tenant) filter so the export reflects exactly
-        // what the user is viewing. Applied at the shared choke point on DashboardSummary.
+        // what the user is viewing. Licensing metrics are then restored from the unfiltered calculation.
         var segmentFilter = SegmentFilterSession.Get(HttpContext.Session);
         summary.ApplySegmentFilter(segmentFilter);
         _kpiCalculator?.Reevaluate(summary, Services.Definitions.DefinitionKpiCalculator.CreateContext(_arConfig.CurrentValue, DateTimeOffset.UtcNow, summary.ExcludeFromManagementLinkDns));
+        if (licensingReview is not null && licensingSources is not null)
+            LicensingKpiProjection.Apply(summary, licensingReview, licensingSources, settings);
+        else if (!fullVisibility && summary.LicensingVisible && LicensingKpiProjection.RequiresIdentityData(settings))
+            LicensingKpiProjection.MarkUnavailable(summary, settings,
+                "Global licensing KPI values require full-visibility access.");
 
         // Resolve the caller's role permissions to enforce export governance server-side. The
         // Export button is hidden without ExportDashboardData, but a crafted POST must also be
         // rejected here. The allowed dashboard-key set reuses the same visibility rules as the
         // dashboards themselves (folding in the now segment-filtered summary flags), so a user can
         // only export dashboards/categories/KPIs they are permitted to view.
-        var isActiveRolesAdmin = string.Equals(HttpContext.Session.GetString("IsActiveRolesAdmin"), "True", StringComparison.OrdinalIgnoreCase);
-        var role = Enum.TryParse<DashboardRole>(HttpContext.Session.GetString("DashboardRole"), out var parsedRole)
-            ? parsedRole
-            : DashboardRole.User;
-        var permissions = _roleService.GetPermissions(role);
-
         if (!RolePermissionRegistry.CanExportDashboardData(permissions, isActiveRolesAdmin))
             return Forbid();
 

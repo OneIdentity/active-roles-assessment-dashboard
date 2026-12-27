@@ -124,6 +124,8 @@ public class LicensingIdentityCalculatorTests
         var result = LicensingIdentityCalculator.Calculate(summary, new());
         Assert.False(result.Available);
         Assert.Equal(new LicensingExcludedIdentities(0, 0, 0, 0, 0, 0), result.ExcludedIdentities);
+        var review = LicensingIdentityCalculator.CalculateReview(summary, new());
+        Assert.Equal(["Enabled state is unknown"], Assert.Single(review.Users!).Reasons);
     }
 
     [Fact]
@@ -305,6 +307,17 @@ public class LicensingIdentityCalculatorTests
         Assert.Equal(0, result.Diagnostics.EntraSyncedWithoutAnchor);
         Assert.Equal(0, result.Diagnostics.EntraInvalidAnchor);
         Assert.DoesNotContain("external", JsonSerializer.Serialize(result.Diagnostics));
+        var review = LicensingIdentityCalculator.CalculateReview(summary, new());
+        Assert.Equal(result.AmbiguousUsers, review.Users!.Count);
+        var row = Assert.Single(review.Users);
+        Assert.Equal("external#EXT#@example.invalid", row.UserPrincipalName);
+        Assert.Equal("test.onmicrosoft.com", row.Tenant);
+        Assert.Equal(member.Dn, row.DistinguishedName);
+        Assert.Contains("Synchronization state is missing", row.Reasons);
+        Assert.Contains("Immutable ID is missing", row.Reasons);
+        var diagnosticUser = Assert.Single(review.DiagnosticDetails!["LicensingDiagSyncAnchorMissing"]);
+        Assert.Equal("test.onmicrosoft.com", diagnosticUser.Source);
+        Assert.Equal(member.Dn, diagnosticUser.DistinguishedName);
         var tenant = Assert.Single(result.Diagnostics.Tenants);
         Assert.Equal("test.onmicrosoft.com", tenant.Name);
         Assert.Equal(1, tenant.MissingSyncAndAnchor);
@@ -344,16 +357,65 @@ public class LicensingIdentityCalculatorTests
         Assert.Equal(3, result.AmbiguousUsers);
         Assert.Equal(1, result.Correlated);
         Assert.Equal(new LicensingIdentityClassification(0, 1, 2, 1, 1, 7), result.Classification);
+        var review = LicensingIdentityCalculator.CalculateReview(summary, new());
+        Assert.Equal(result.AmbiguousUsers, review.Users!.Count);
+        Assert.Equal(2, review.Users.Count(row => row.Reasons.Contains("Immutable ID is missing")));
+        Assert.Single(review.Users, row => row.Reasons.Contains("No collected AD anchor match"));
 
         var config = new LicensingConfig();
         config.ExcludedSources[$"Azure.{TenantId}"] = "Test tenant";
         var excluded = LicensingIdentityCalculator.Calculate(summary, config);
+        var excludedReview = LicensingIdentityCalculator.CalculateReview(summary, config);
+        Assert.NotNull(excludedReview.Users);
+        Assert.Empty(excludedReview.Users);
         Assert.True(excluded.Available, string.Join("; ", excluded.Issues));
         Assert.Equal(8, excluded.Total);
         Assert.Equal(8, excluded.ConfirmedMinimum);
         Assert.Equal(8, excluded.ConservativeEstimate);
         Assert.Equal(0, excluded.AmbiguousUsers);
         Assert.Equal(new LicensingIdentityClassification(1, 0, 0, 0, 0, 7), excluded.Classification);
+    }
+
+    [Fact]
+    public void Unknown_enabled_state_does_not_make_an_explicit_cloud_only_anchor_missing_a_review_reason()
+    {
+        var summary = Pair();
+        summary.EntraTotals.Items[0].Raw = JsonSerializer.SerializeToElement(new Dictionary<string, object?>
+        {
+            ["edsvaAzureObjectId"] = UserId, ["edsvaOnPremisesSyncEnabled"] = false
+        });
+        var review = LicensingIdentityCalculator.CalculateReview(summary, new());
+        Assert.Equal(["Enabled state is unknown"], Assert.Single(review.Users!).Reasons);
+    }
+
+    [Fact]
+    public void Uncertainty_details_are_unavailable_when_collection_fails()
+    {
+        var summary = Pair();
+        summary.ADUserAccounts.Error = "Collection failed";
+        var review = LicensingIdentityCalculator.CalculateReview(summary, new());
+        Assert.Null(review.Count.AmbiguousUsers);
+        Assert.Null(review.Users);
+        Assert.NotEmpty(review.Count.Issues);
+    }
+
+    [Fact]
+    public void Structural_error_withholds_uncertainty_details_even_when_a_user_was_collected()
+    {
+        var summary = Pair();
+        summary.EntraTotals.Items[0].Raw = JsonSerializer.SerializeToElement(new Dictionary<string, object?>
+        {
+            ["edsvaAzureObjectId"] = UserId, ["edsaAzureUserAccountEnabled"] = true
+        });
+        var duplicate = Cloud(Anchor);
+        summary.EntraTotals.Items.Add(duplicate);
+        summary.EntraTotals.ByObjectType[0].TotalCount++;
+
+        var review = LicensingIdentityCalculator.CalculateReview(summary, new());
+
+        Assert.Null(review.Count.AmbiguousUsers);
+        Assert.Null(review.Users);
+        Assert.Contains(review.Count.Issues, issue => issue.Contains("Duplicate Entra user identifiers"));
     }
 
     [Theory]

@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Net;
 using System.Text.Json;
 using ActiveRolesDashboard.Models;
@@ -95,6 +96,42 @@ public class ExportControllerTests : IDisposable
         var fileName = response.Content.Headers.ContentDisposition?.FileNameStar ?? response.Content.Headers.ContentDisposition?.FileName;
         Assert.EndsWith(extension, fileName!.Trim('"'));
         Assert.True((await response.Content.ReadAsByteArrayAsync()).Length > 0);
+    }
+
+    [Fact]
+    public async Task Licensing_category_export_contains_standard_kpi_details()
+    {
+        var app = App(DashboardPermission.ExportDashboardData, DashboardPermission.ViewLicensingDashboard);
+        using var client = await SignedInClient(app);
+        var summary = Definitions.LicensingIdentityCalculatorTests.Pair();
+        var cache = app.Services.GetRequiredService<PerUserSummaryCache>();
+        cache.SetSummary(FakeActiveRolesServer.ValidUser, JsonSerializer.Serialize(summary));
+
+        var response = await client.PostAsync("/Export", Form("Excel", "Category", "Licensing", category: "LicensingEstimate"));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var stream = new MemoryStream(await response.Content.ReadAsByteArrayAsync());
+        using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
+        var workbookText = string.Join("\n", archive.Entries.Select(entry =>
+        {
+            using var reader = new StreamReader(entry.Open());
+            return reader.ReadToEnd();
+        }));
+        Assert.Contains("Confirmed minimum", workbookText);
+        Assert.Contains("Conservative estimate", workbookText);
+        Assert.Contains("Additional users with uncertain eligibility or overlap", workbookText);
+
+        var diagnosticResponse = await client.PostAsync("/Export", Form("Excel", "Kpi", "Licensing", kpi: "LicensingDiagMatchedAnchor"));
+        Assert.Equal(HttpStatusCode.OK, diagnosticResponse.StatusCode);
+        using var diagnosticStream = new MemoryStream(await diagnosticResponse.Content.ReadAsByteArrayAsync());
+        using var diagnosticArchive = new ZipArchive(diagnosticStream, ZipArchiveMode.Read);
+        var diagnosticWorkbookText = string.Join("\n", diagnosticArchive.Entries.Select(entry =>
+        {
+            using var reader = new StreamReader(entry.Open());
+            return reader.ReadToEnd();
+        }));
+        Assert.Contains("Entra users with a collected AD anchor match", diagnosticWorkbookText);
+        Assert.Contains("test.onmicrosoft.com", diagnosticWorkbookText);
     }
 
     [Fact]

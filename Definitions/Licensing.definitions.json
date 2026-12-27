@@ -1,10 +1,10 @@
 {
   "categories": [
-    {
-      "id": "Licensing",
-      "dashboardId": "Licensing",
-      "fallbackText": "Licensing"
-    }
+    { "id": "Licensing", "dashboardId": "Licensing", "fallbackText": "Licensing" },
+    { "id": "LicensingClassifications", "dashboardId": "Licensing", "sortOrder": 1, "fallbackText": "Observed identity classifications" },
+    { "id": "LicensingEstimate", "dashboardId": "Licensing", "sortOrder": 2, "fallbackText": "Observed-inventory estimate" },
+    { "id": "LicensingDiagnostics", "dashboardId": "Licensing", "sortOrder": 3, "fallbackText": "Correlation diagnostics" },
+    { "id": "LicensingSourceStatistics", "dashboardId": "Licensing", "sortOrder": 4, "fallbackText": "Source statistics" }
   ],
   "datasets": [
     {
@@ -14,31 +14,47 @@
         "base": "CN=Managed Object Statistics,CN=Server Configuration,CN=Configuration",
         "filter": "(objectClass=edsManagedObjectStatisticsData)"
       },
-      "attributes": [
-        "name",
-        "edsaStatisticsCountXML"
-      ]
+      "attributes": ["name", "edsaStatisticsCountXML"]
     }
   ],
   "kpis": [
     {
-      "kind": "Derived",
-      "id": "ManagedObjects",
-      "categoryId": "Licensing",
-      "dataSource": "Licensing",
-      "sourceDatasetId": "ManagedObjects",
-      "evaluation": {
-        "type": "Function",
-        "function": "managedObjectStatistics"
-      },
-      "display": {
-        "color": "slate",
-        "sectionId": "managedobjects"
-      },
-      "drilldown": {
-        "enabled": true
-      },
-      "fallbackText": "Managed Objects"
-    }
+      "kind": "Derived", "id": "ManagedObjects", "categoryId": "Licensing", "dataSource": "Licensing",
+      "sourceDatasetId": "ManagedObjects", "evaluation": { "type": "Function", "function": "managedObjectStatistics" },
+      "display": { "color": "slate", "sectionId": "managedobjects" }, "drilldown": { "enabled": true }, "fallbackText": "Managed Objects"
+    },
+    { "kind": "Derived", "id": "LicensingAdOnly", "categoryId": "LicensingClassifications", "dataSource": "Licensing", "sourceDatasetId": "ManagedObjects", "evaluation": { "type": "Function", "function": "Legacy" }, "display": { "color": "blue" }, "fallbackText": "AD only" },
+    { "kind": "Derived", "id": "LicensingHybrid", "categoryId": "LicensingClassifications", "dataSource": "Licensing", "sourceDatasetId": "ManagedObjects", "evaluation": { "type": "Function", "function": "Legacy" }, "display": { "color": "green" }, "fallbackText": "Hybrid" },
+    { "kind": "Derived", "id": "LicensingCloudOnly", "categoryId": "LicensingClassifications", "dataSource": "Licensing", "sourceDatasetId": "ManagedObjects", "evaluation": { "type": "Function", "function": "Legacy" }, "display": { "color": "purple" }, "fallbackText": "Cloud only" },
+    { "kind": "Derived", "id": "LicensingHybridOther", "categoryId": "LicensingClassifications", "dataSource": "Licensing", "sourceDatasetId": "ManagedObjects", "evaluation": { "type": "Function", "function": "Legacy" }, "display": { "color": "amber" }, "fallbackText": "Hybrid (other)" },
+    { "kind": "Derived", "id": "LicensingAmbiguous", "categoryId": "LicensingClassifications", "dataSource": "Licensing", "sourceDatasetId": "ManagedObjects", "evaluation": { "type": "Function", "function": "Legacy" }, "display": { "color": "pink" }, "fallbackText": "Ambiguous" },
+    { "kind": "Derived", "id": "LicensingPartition", "categoryId": "LicensingClassifications", "dataSource": "Licensing", "sourceDatasetId": "ManagedObjects", "evaluation": { "type": "Function", "function": "Legacy" }, "display": { "color": "indigo" }, "fallbackText": "AD LDS partition objects" },
+    { "kind": "Derived", "id": "LicensingMinimum", "categoryId": "LicensingEstimate", "dataSource": "Licensing", "sourceDatasetId": "ManagedObjects", "evaluation": { "type": "Function", "function": "Legacy" }, "display": { "color": "teal" }, "fallbackText": "Confirmed minimum" },
+    { "kind": "Derived", "id": "LicensingEstimate", "categoryId": "LicensingEstimate", "dataSource": "Licensing", "sourceDatasetId": "ManagedObjects", "evaluation": { "type": "Function", "function": "Legacy" }, "display": { "color": "blue" }, "fallbackText": "Conservative estimate" },
+    { "kind": "Derived", "id": "LicensingUncertain", "categoryId": "LicensingEstimate", "dataSource": "Licensing", "sourceDatasetId": "ManagedObjects", "evaluation": { "type": "Function", "function": "Legacy" }, "display": { "color": "amber" }, "drilldown": { "enabled": true }, "fallbackText": "Additional users with uncertain eligibility or overlap" },
+    { "kind": "Derived", "id": "LicensingDiagAdUsers", "categoryId": "LicensingDiagnostics", "dataSource": "Licensing", "sourceDatasetId": "ManagedObjects", "evaluation": { "type": "Function", "function": "Legacy" }, "display": { "color": "slate" }, "fallbackText": "Collected AD users" },
+    { "kind": "Derived", "id": "LicensingDiagEntraUsers", "categoryId": "LicensingDiagnostics", "dataSource": "Licensing", "sourceDatasetId": "ManagedObjects", "evaluation": { "type": "Function", "function": "Legacy" }, "display": { "color": "slate" }, "fallbackText": "Collected Entra users" },
+    { "kind": "Derived", "id": "LicensingDiagAdSource", "categoryId": "LicensingDiagnostics", "dataSource": "Licensing", "sourceDatasetId": "ManagedObjects", "evaluation": { "type": "Function", "function": "Legacy" }, "display": { "color": "amber" }, "fallbackText": "AD users without a unique source match" },
+    { "kind": "Derived", "id": "LicensingDiagEntraSource", "categoryId": "LicensingDiagnostics", "dataSource": "Licensing", "sourceDatasetId": "ManagedObjects", "evaluation": { "type": "Function", "function": "Legacy" }, "display": { "color": "amber" }, "fallbackText": "Entra users without a unique source match" },
+    { "kind": "Derived", "id": "LicensingDiagMissingDn", "categoryId": "LicensingDiagnostics", "dataSource": "Licensing", "sourceDatasetId": "ManagedObjects", "evaluation": { "type": "Function", "function": "Legacy" }, "display": { "color": "amber" }, "fallbackText": "AD and Entra sources without a statistics DN" },
+    { "kind": "Derived", "id": "LicensingDiagUnmapped", "categoryId": "LicensingDiagnostics", "dataSource": "Licensing", "sourceDatasetId": "ManagedObjects", "evaluation": { "type": "Function", "function": "Legacy" }, "display": { "color": "amber" }, "fallbackText": "Nonzero sources without mapped users" },
+    { "kind": "Derived", "id": "LicensingDiagInvalidId", "categoryId": "LicensingDiagnostics", "dataSource": "Licensing", "sourceDatasetId": "ManagedObjects", "evaluation": { "type": "Function", "function": "Legacy" }, "display": { "color": "red" }, "fallbackText": "Entra users with missing or invalid object IDs" },
+    { "kind": "Derived", "id": "LicensingDiagEnabled", "categoryId": "LicensingDiagnostics", "dataSource": "Licensing", "sourceDatasetId": "ManagedObjects", "evaluation": { "type": "Function", "function": "Legacy" }, "display": { "color": "amber" }, "fallbackText": "Entra users with unknown enabled state" },
+    { "kind": "Derived", "id": "LicensingDiagSyncInvalid", "categoryId": "LicensingDiagnostics", "dataSource": "Licensing", "sourceDatasetId": "ManagedObjects", "evaluation": { "type": "Function", "function": "Legacy" }, "display": { "color": "red" }, "fallbackText": "Entra users with invalid sync state" },
+    { "kind": "Derived", "id": "LicensingDiagSyncAnchorMissing", "categoryId": "LicensingDiagnostics", "dataSource": "Licensing", "sourceDatasetId": "ManagedObjects", "evaluation": { "type": "Function", "function": "Legacy" }, "display": { "color": "amber" }, "fallbackText": "Entra users missing both sync state and immutable ID" },
+    { "kind": "Derived", "id": "LicensingDiagSyncedNoAnchor", "categoryId": "LicensingDiagnostics", "dataSource": "Licensing", "sourceDatasetId": "ManagedObjects", "evaluation": { "type": "Function", "function": "Legacy" }, "display": { "color": "red" }, "fallbackText": "Synced Entra users without an immutable ID" },
+    { "kind": "Derived", "id": "LicensingDiagMatchedAnchor", "categoryId": "LicensingDiagnostics", "dataSource": "Licensing", "sourceDatasetId": "ManagedObjects", "evaluation": { "type": "Function", "function": "Legacy" }, "display": { "color": "green" }, "fallbackText": "Entra users with a collected AD anchor match" },
+    { "kind": "Derived", "id": "LicensingDiagInvalidAnchor", "categoryId": "LicensingDiagnostics", "dataSource": "Licensing", "sourceDatasetId": "ManagedObjects", "evaluation": { "type": "Function", "function": "Legacy" }, "display": { "color": "red" }, "fallbackText": "Entra users with invalid immutable IDs" },
+    { "kind": "Derived", "id": "LicensingDiagUnmatched", "categoryId": "LicensingDiagnostics", "dataSource": "Licensing", "sourceDatasetId": "ManagedObjects", "evaluation": { "type": "Function", "function": "Legacy" }, "display": { "color": "amber" }, "fallbackText": "Entra users with valid object IDs and no collected AD anchor match" },
+    { "kind": "Derived", "id": "LicensingProdDomain", "categoryId": "LicensingSourceStatistics", "dataSource": "Licensing", "sourceDatasetId": "ManagedObjects", "evaluation": { "type": "Function", "function": "Legacy" }, "display": { "color": "blue" }, "fallbackText": "Production AD domain objects" },
+    { "kind": "Derived", "id": "LicensingTestDomain", "categoryId": "LicensingSourceStatistics", "dataSource": "Licensing", "sourceDatasetId": "ManagedObjects", "evaluation": { "type": "Function", "function": "Legacy" }, "display": { "color": "slate" }, "fallbackText": "Test AD domain objects" },
+    { "kind": "Derived", "id": "LicensingProdPartition", "categoryId": "LicensingSourceStatistics", "dataSource": "Licensing", "sourceDatasetId": "ManagedObjects", "evaluation": { "type": "Function", "function": "Legacy" }, "display": { "color": "indigo" }, "fallbackText": "Production AD LDS partition objects" },
+    { "kind": "Derived", "id": "LicensingTestPartition", "categoryId": "LicensingSourceStatistics", "dataSource": "Licensing", "sourceDatasetId": "ManagedObjects", "evaluation": { "type": "Function", "function": "Legacy" }, "display": { "color": "slate" }, "fallbackText": "Test AD LDS partition objects" },
+    { "kind": "Derived", "id": "LicensingProdCloud", "categoryId": "LicensingSourceStatistics", "dataSource": "Licensing", "sourceDatasetId": "ManagedObjects", "evaluation": { "type": "Function", "function": "Legacy" }, "display": { "color": "purple" }, "fallbackText": "Production Entra cloud-only" },
+    { "kind": "Derived", "id": "LicensingTestCloud", "categoryId": "LicensingSourceStatistics", "dataSource": "Licensing", "sourceDatasetId": "ManagedObjects", "evaluation": { "type": "Function", "function": "Legacy" }, "display": { "color": "slate" }, "fallbackText": "Test Entra cloud-only" },
+    { "kind": "Derived", "id": "LicensingProdHybrid", "categoryId": "LicensingSourceStatistics", "dataSource": "Licensing", "sourceDatasetId": "ManagedObjects", "evaluation": { "type": "Function", "function": "Legacy" }, "display": { "color": "green" }, "fallbackText": "Production Entra hybrid" },
+    { "kind": "Derived", "id": "LicensingTestHybrid", "categoryId": "LicensingSourceStatistics", "dataSource": "Licensing", "sourceDatasetId": "ManagedObjects", "evaluation": { "type": "Function", "function": "Legacy" }, "display": { "color": "slate" }, "fallbackText": "Test Entra hybrid" },
+    { "kind": "Derived", "id": "LicensingProdGuest", "categoryId": "LicensingSourceStatistics", "dataSource": "Licensing", "sourceDatasetId": "ManagedObjects", "evaluation": { "type": "Function", "function": "Legacy" }, "display": { "color": "orange" }, "fallbackText": "Production Entra guest" },
+    { "kind": "Derived", "id": "LicensingTestGuest", "categoryId": "LicensingSourceStatistics", "dataSource": "Licensing", "sourceDatasetId": "ManagedObjects", "evaluation": { "type": "Function", "function": "Legacy" }, "display": { "color": "slate" }, "fallbackText": "Test Entra guest" }
   ]
 }
