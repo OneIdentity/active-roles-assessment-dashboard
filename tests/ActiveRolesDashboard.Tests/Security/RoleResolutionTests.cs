@@ -321,6 +321,62 @@ public class RoleResolutionTests : IDisposable
         Assert.DoesNotContain(DashboardPermission.ManageAssessmentUpdates, CreateRoleService().GetPermissions(DashboardRole.Auditor));
     }
 
+    [Theory]
+    [InlineData(DashboardRole.DashboardAdministrator, true, true)]
+    [InlineData(DashboardRole.Auditor, true, false)]
+    [InlineData(DashboardRole.PowerUser, false, false)]
+    [InlineData(DashboardRole.User, false, false)]
+    public void AdLds_permissions_have_independent_role_defaults(DashboardRole role, bool view, bool performance)
+    {
+        var permissions = CreateRoleService().GetPermissions(role);
+        Assert.Equal(view, permissions.Contains(DashboardPermission.ViewAdLdsDashboard));
+        Assert.Equal(performance, permissions.Contains(DashboardPermission.RunAdLdsPerformanceTests));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Old_role_matrices_receive_new_defaults_without_changing_other_grants(bool hasKnownPermissions)
+    {
+        var old = new Dictionary<string, List<string>>
+        {
+            ["Auditor"] = ["ViewAssessments"],
+            ["User"] = ["ManageUserSettings"]
+        };
+        if (hasKnownPermissions)
+            old["_knownPermissions"] = RolePermissionRegistry.AllPermissions
+                .Where(p => p != DashboardPermission.ViewAdLdsDashboard && p != DashboardPermission.RunAdLdsPerformanceTests)
+                .Select(p => p.ToString()).ToList();
+        _config.Roles.ProtectedMatrix = _protector.Protect(JsonSerializer.Serialize(old));
+
+        var service = CreateRoleService();
+        var auditor = service.GetPermissions(DashboardRole.Auditor);
+        Assert.Contains(DashboardPermission.ViewAssessments, auditor);
+        Assert.Contains(DashboardPermission.ViewAdLdsDashboard, auditor);
+        Assert.DoesNotContain(DashboardPermission.RunAdLdsPerformanceTests, auditor);
+        var user = service.GetPermissions(DashboardRole.User);
+        Assert.Contains(DashboardPermission.ManageUserSettings, user);
+        Assert.DoesNotContain(DashboardPermission.ViewAdLdsDashboard, user);
+        Assert.DoesNotContain(DashboardPermission.RunAdLdsPerformanceTests, user);
+    }
+
+    [Fact]
+    public void Saved_AdLds_permission_changes_are_preserved_independently()
+    {
+        var service = CreateRoleService();
+        var edited = service.GetMatrix().ToDictionary(k => k.Key, v => v.Value);
+        edited[DashboardRole.Auditor] = edited[DashboardRole.Auditor]
+            .Where(p => p != DashboardPermission.ViewAdLdsDashboard).ToHashSet();
+        edited[DashboardRole.PowerUser] = edited[DashboardRole.PowerUser]
+            .Append(DashboardPermission.RunAdLdsPerformanceTests).ToHashSet();
+        _config.Roles.ProtectedMatrix = service.ProtectMatrix(edited);
+
+        var reloaded = CreateRoleService();
+        Assert.DoesNotContain(DashboardPermission.ViewAdLdsDashboard, reloaded.GetPermissions(DashboardRole.Auditor));
+        Assert.Contains(DashboardPermission.RunAdLdsPerformanceTests, reloaded.GetPermissions(DashboardRole.PowerUser));
+        Assert.DoesNotContain(DashboardPermission.ViewAdLdsDashboard, reloaded.GetPermissions(DashboardRole.PowerUser));
+    }
+
     // ---------------------------------------------------------------- directory facts cache
 
     private int RoleGroupQueries() => _server.Requests.Count(r =>

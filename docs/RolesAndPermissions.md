@@ -44,6 +44,8 @@ For the **Active Directory**, **Entra ID**, **Exchange**, and **Licensing** dash
 
 Permissions are a **closed enum set**. Each one gates a specific view or action and is enforced **server-side** (not just hidden in the UI).
 
+The AD LDS dashboard and performance permissions are registered in preparation for that dashboard; its views, diagnostics and server-side enforcement are not yet implemented.
+
 | Permission | Governs | Enforced at |
 |------------|---------|-------------|
 | **Manage User settings** | View and change the *User settings* category (language, KPI visibility, auto-refresh). | `Settings` page (view + POST). |
@@ -51,6 +53,7 @@ Permissions are a **closed enum set**. Each one gates a specific view or action 
 | **Manage System settings** | Modify the *System settings* category (REST API, filters, licensing, thresholds). | `Settings` page (POST). |
 | **View Active Roles dashboard** | See the Active Roles configuration dashboard. | Tile visibility + direct-URL guard. |
 | **View Active Directory dashboard** | See the AD dashboard (or delegated AD data). | Tile visibility + direct-URL guard. |
+| **View AD LDS dashboard** | Reserved for access to the planned AD LDS dashboard. | Not yet implemented. |
 | **View Entra Id dashboard** | See the Entra ID dashboard (or delegated Entra data). | Tile visibility + direct-URL guard. |
 | **View Exchange dashboard** | See the Exchange dashboard (requires Exchange deployed + view/admin/delegated). | Tile visibility + direct-URL guard. |
 | **View Licensing dashboard** | See the Licensing dashboard (or delegated licensing data). | Tile visibility + direct-URL guard. |
@@ -69,6 +72,7 @@ Permissions are a **closed enum set**. Each one gates a specific view or action 
 | **Rebuild cache** | Trigger a manual rebuild of the shared service-account cache. | Rebuild button + `OnPostRefresh`. Active Roles admins always may. |
 | **Export Dashboard Data** | Export dashboard/category/KPI data. Export options are further filtered to the dashboards the user may view. | Export button + `/Export` controller (403 on violation). |
 | **Run performance tests** | Run diagnostics for the corresponding Active Roles, Active Directory, Entra ID or Exchange dashboard; each has its own permission. | Diagnostics controls and endpoints. |
+| **Run AD LDS performance tests** | Reserved for diagnostics on the planned AD LDS dashboard. | Not yet implemented. |
 | **Manage assessment updates** | Import and manage assessment update packs. | Settings > Updates. |
 | **Use Group Analyzer** | Explore visible group nesting and membership paths. | Tools menu and Group Analyzer page. |
 | **Use Permission Tracker** | Run the on-demand Permission Tracker and export its results. See [PermissionTracker.md](PermissionTracker.md). | Tools menu and Permission Tracker handlers. |
@@ -93,6 +97,7 @@ Legend: ● = granted by default, — = not granted.
 | Manage System settings | ● | — | — | — |
 | View Active Roles dashboard | ● | ● | — | — |
 | View Active Directory dashboard | ● | ● | — | — |
+| View AD LDS dashboard (planned) | ● | ● | — | — |
 | View Entra Id dashboard | ● | ● | — | — |
 | View Exchange dashboard | ● | ● | — | — |
 | View Licensing dashboard | ● | ● | — | — |
@@ -110,7 +115,8 @@ Legend: ● = granted by default, — = not granted.
 | Export assessments | ● | ● | — | — |
 | Rebuild cache | ● | ● | — | — |
 | Export Dashboard Data | ● | ● | ● | — |
-| Run performance tests (each dashboard) | ● | — | — | — |
+| Run performance tests (each existing dashboard) | ● | — | — | — |
+| Run AD LDS performance tests (planned) | ● | — | — | — |
 | Manage assessment updates | ● | ● | — | — |
 | Use Group Analyzer | ● | ● | — | — |
 | Use Permission Tracker | ● | ● | — | — |

@@ -60,7 +60,9 @@ public enum DashboardPermission
     UsePermissionTracker = 28,
     ManageScheduledTasks = 29,
     ManageScheduledAssessmentTasks = 30,
-    UseCertificateInspector = 31
+    UseCertificateInspector = 31,
+    ViewAdLdsDashboard = 32,
+    RunAdLdsPerformanceTests = 33
 }
 
 /// <summary>
@@ -134,6 +136,7 @@ public static class RolePermissionRegistry
                 DashboardPermission.ViewEntraIdDashboard,
                 DashboardPermission.ViewExchangeDashboard,
                 DashboardPermission.ViewLicensingDashboard,
+                DashboardPermission.ViewAdLdsDashboard,
                 DashboardPermission.ViewSnapshots,
                 DashboardPermission.CompareSnapshots,
                 DashboardPermission.RunAndSaveSnapshots,
@@ -187,7 +190,9 @@ public static class RolePermissionRegistry
         DashboardPermission.UsePermissionTracker,
         DashboardPermission.ManageScheduledTasks,
         DashboardPermission.ManageScheduledAssessmentTasks,
-        DashboardPermission.UseCertificateInspector
+        DashboardPermission.UseCertificateInspector,
+        DashboardPermission.ViewAdLdsDashboard,
+        DashboardPermission.RunAdLdsPerformanceTests
     };
 
     /// <summary>
@@ -293,7 +298,9 @@ public static class RolePermissionRegistry
             [DashboardPermission.UsePermissionTracker] = new("Perm_UsePermissionTracker", "Use Permission Tracker"),
             [DashboardPermission.ManageScheduledTasks] = new("Perm_ManageScheduledTasks", "Manage scheduled tasks"),
             [DashboardPermission.ManageScheduledAssessmentTasks] = new("Perm_ManageScheduledAssessmentTasks", "Manage scheduled assessment tasks"),
-            [DashboardPermission.UseCertificateInspector] = new("Perm_UseCertificateInspector", "Use Certificate Inspector")
+            [DashboardPermission.UseCertificateInspector] = new("Perm_UseCertificateInspector", "Use Certificate Inspector"),
+            [DashboardPermission.ViewAdLdsDashboard] = new("Perm_ViewAdLdsDashboard", "View AD LDS dashboard"),
+            [DashboardPermission.RunAdLdsPerformanceTests] = new("Perm_RunAdLdsPerformanceTests", "Run AD LDS performance tests")
         };
 
     /// <summary>
