@@ -39,6 +39,16 @@ const en = {
   total: 'Total',
   showAsBar: 'Show as bar chart', showAsDonut: 'Show as donut chart',
   actionRequired: 'Action Required',
+  adLds: {
+    title: 'AD LDS', preview: 'Preview: AD LDS export, KPI search, performance tests, and delegated access are not yet available.',
+    partitions: 'Application partitions', configuration: 'Configuration partition', all: 'All partitions', none: 'No managed application partitions found.',
+    discoveryFailed: 'AD LDS discovery failed. Refresh to retry.', queryFailed: 'AD LDS inventory could not be loaded. Refresh to retry.',
+    staleSelection: 'The selected partitions are no longer available. Reset the selection to continue.', resetSelection: 'Select all partitions',
+    overview: 'Overview', users: 'Users', groups: 'Groups', totalPartitions: 'Application partitions', totalUsers: 'Users', totalGroups: 'Groups',
+    infrastructure: 'Infrastructure', partitionInstances: 'Configured partition instances', nameUnavailable: 'Partition name unavailable',
+    governance: 'Governance and Risk', usersBySource: 'Users by partition', groupsBySource: 'Groups by partition', accountState: 'Users by account state', chartUnavailable: 'Chart unavailable because its data is incomplete.',
+    enabled: 'Enabled users', disabled: 'Disabled users', locked: 'Locked users', passwordNotRequired: 'Password not required', passwordNeverExpires: 'Password never expires',
+  },
   cert: {
     title: 'Certificates',
     monitored: 'Monitored endpoints', valid: 'Valid', expiring: 'Expiring', expired: 'Expired',
@@ -188,6 +198,16 @@ const merge = (o: Overrides): Strings => ({
 
 const de = merge({
   thresholdNotSet: 'Kein Schwellenwert festgelegt', warnNotReached: 'Warnschwellenwert {0} nicht erreicht', warnExceeded: 'Warnschwellenwert {0} überschritten', failExceeded: 'Fehlerschwellenwert {0} überschritten', kpiRiskIcon: 'Dieser KPI gilt als potenziell riskant', kpiNoRiskIcon: 'Dieser KPI gilt nicht als riskant',
+  adLds: {
+    title: 'AD LDS', preview: 'Vorschau: AD LDS-Export, KPI-Suche, Leistungstests und delegierter Zugriff sind noch nicht verfügbar.',
+    partitions: 'Anwendungspartitionen', configuration: 'Konfigurationspartition', all: 'Alle Partitionen', none: 'Keine verwalteten Anwendungspartitionen gefunden.',
+    discoveryFailed: 'AD LDS-Ermittlung fehlgeschlagen. Zum Wiederholen aktualisieren.', queryFailed: 'AD LDS-Inventar konnte nicht geladen werden. Zum Wiederholen aktualisieren.',
+    staleSelection: 'Die ausgewählten Partitionen sind nicht mehr verfügbar. Setzen Sie die Auswahl zurück.', resetSelection: 'Alle Partitionen auswählen',
+    overview: 'Übersicht', users: 'Benutzer', groups: 'Gruppen', totalPartitions: 'Anwendungspartitionen', totalUsers: 'Benutzer', totalGroups: 'Gruppen',
+    infrastructure: 'Infrastruktur', partitionInstances: 'Konfigurierte Partitionsinstanzen', nameUnavailable: 'Partitionsname nicht verfügbar',
+    governance: 'Governance und Risiko', usersBySource: 'Benutzer nach Partition', groupsBySource: 'Gruppen nach Partition', accountState: 'Benutzer nach Kontostatus', chartUnavailable: 'Diagramm wegen unvollständiger Daten nicht verfügbar.',
+    enabled: 'Aktivierte Benutzer', disabled: 'Deaktivierte Benutzer', locked: 'Gesperrte Benutzer', passwordNotRequired: 'Kennwort nicht erforderlich', passwordNeverExpires: 'Kennwort läuft nie ab',
+  },
   cert: {
     title: 'Zertifikate',
     monitored: 'Überwachte Endpunkte', valid: 'Gültig', expiring: 'Läuft ab', expired: 'Abgelaufen',
@@ -236,6 +256,16 @@ const de = merge({
 
 const es = merge({
   thresholdNotSet: 'No hay ningún umbral establecido', warnNotReached: 'Umbral de advertencia {0} no alcanzado', warnExceeded: 'Umbral de advertencia {0} superado', failExceeded: 'Umbral de error {0} superado', kpiRiskIcon: 'Este KPI se considera potencialmente arriesgado', kpiNoRiskIcon: 'Este KPI no se considera arriesgado',
+  adLds: {
+    title: 'AD LDS', preview: 'Vista previa: la exportación de AD LDS, la búsqueda de KPI, las pruebas de rendimiento y el acceso delegado aún no están disponibles.',
+    partitions: 'Particiones de aplicación', configuration: 'Partición de configuración', all: 'Todas las particiones', none: 'No se encontraron particiones de aplicación administradas.',
+    discoveryFailed: 'Error al detectar AD LDS. Actualice para reintentar.', queryFailed: 'No se pudo cargar el inventario de AD LDS. Actualice para reintentar.',
+    staleSelection: 'Las particiones seleccionadas ya no están disponibles. Restablezca la selección.', resetSelection: 'Seleccionar todas las particiones',
+    overview: 'Resumen', users: 'Usuarios', groups: 'Grupos', totalPartitions: 'Particiones de aplicación', totalUsers: 'Usuarios', totalGroups: 'Grupos',
+    infrastructure: 'Infraestructura', partitionInstances: 'Instancias de partición configuradas', nameUnavailable: 'Nombre de partición no disponible',
+    governance: 'Gobernanza y riesgo', usersBySource: 'Usuarios por partición', groupsBySource: 'Grupos por partición', accountState: 'Usuarios por estado de cuenta', chartUnavailable: 'Gráfico no disponible por datos incompletos.',
+    enabled: 'Usuarios habilitados', disabled: 'Usuarios deshabilitados', locked: 'Usuarios bloqueados', passwordNotRequired: 'Contraseña no requerida', passwordNeverExpires: 'La contraseña nunca expira',
+  },
   cert: {
     title: 'Certificados',
     monitored: 'Puntos de conexión supervisados', valid: 'Válidos', expiring: 'Próximos a expirar', expired: 'Expirados',
@@ -283,6 +313,16 @@ const es = merge({
 
 const fr = merge({
   thresholdNotSet: 'Aucun seuil défini', warnNotReached: 'Seuil d’avertissement {0} non atteint', warnExceeded: 'Seuil d’avertissement {0} dépassé', failExceeded: 'Seuil d’échec {0} dépassé', kpiRiskIcon: 'Ce KPI est considéré comme potentiellement risqué', kpiNoRiskIcon: 'Ce KPI n’est pas considéré comme risqué',
+  adLds: {
+    title: 'AD LDS', preview: 'Aperçu : l’export AD LDS, la recherche de KPI, les tests de performances et l’accès délégué ne sont pas encore disponibles.',
+    partitions: 'Partitions d’application', configuration: 'Partition de configuration', all: 'Toutes les partitions', none: 'Aucune partition d’application gérée trouvée.',
+    discoveryFailed: 'Échec de la découverte AD LDS. Actualisez pour réessayer.', queryFailed: 'Impossible de charger l’inventaire AD LDS. Actualisez pour réessayer.',
+    staleSelection: 'Les partitions sélectionnées ne sont plus disponibles. Réinitialisez la sélection.', resetSelection: 'Sélectionner toutes les partitions',
+    overview: 'Vue d’ensemble', users: 'Utilisateurs', groups: 'Groupes', totalPartitions: 'Partitions d’application', totalUsers: 'Utilisateurs', totalGroups: 'Groupes',
+    infrastructure: 'Infrastructure', partitionInstances: 'Instances de partition configurées', nameUnavailable: 'Nom de partition indisponible',
+    governance: 'Gouvernance et risque', usersBySource: 'Utilisateurs par partition', groupsBySource: 'Groupes par partition', accountState: 'Utilisateurs par état du compte', chartUnavailable: 'Graphique indisponible : données incomplètes.',
+    enabled: 'Utilisateurs activés', disabled: 'Utilisateurs désactivés', locked: 'Utilisateurs verrouillés', passwordNotRequired: 'Mot de passe non requis', passwordNeverExpires: 'Mot de passe sans expiration',
+  },
   cert: {
     title: 'Certificats',
     monitored: 'Points de terminaison surveillés', valid: 'Valides', expiring: 'Expirent bientôt', expired: 'Expirés',
@@ -329,6 +369,16 @@ const fr = merge({
 
 const hu = merge({
   thresholdNotSet: 'Nincs beállított küszöbérték', warnNotReached: 'A(z) {0} figyelmeztetési küszöbérték nincs elérve', warnExceeded: 'A(z) {0} figyelmeztetési küszöbérték túllépve', failExceeded: 'A(z) {0} hibaküszöbérték túllépve', kpiRiskIcon: 'Ez a KPI potenciálisan kockázatosnak minősül', kpiNoRiskIcon: 'Ez a KPI nem minősül kockázatosnak',
+  adLds: {
+    title: 'AD LDS', preview: 'Előzetes: az AD LDS-export, a KPI-keresés, a teljesítménytesztek és a delegált hozzáférés még nem érhető el.',
+    partitions: 'Alkalmazáspartíciók', configuration: 'Konfigurációs partíció', all: 'Összes partíció', none: 'Nem található kezelt alkalmazáspartíció.',
+    discoveryFailed: 'Az AD LDS-felderítés sikertelen. Frissítsen az újrapróbálkozáshoz.', queryFailed: 'Az AD LDS-leltár nem tölthető be. Frissítsen az újrapróbálkozáshoz.',
+    staleSelection: 'A kijelölt partíciók már nem érhetők el. Állítsa vissza a kijelölést.', resetSelection: 'Összes partíció kijelölése',
+    overview: 'Áttekintés', users: 'Felhasználók', groups: 'Csoportok', totalPartitions: 'Alkalmazáspartíciók', totalUsers: 'Felhasználók', totalGroups: 'Csoportok',
+    infrastructure: 'Infrastruktúra', partitionInstances: 'Konfigurált partíciópéldányok', nameUnavailable: 'A partíciónév nem érhető el',
+    governance: 'Irányítás és kockázat', usersBySource: 'Felhasználók partíciónként', groupsBySource: 'Csoportok partíciónként', accountState: 'Felhasználók fiókállapot szerint', chartUnavailable: 'A diagram hiányos adatok miatt nem érhető el.',
+    enabled: 'Engedélyezett felhasználók', disabled: 'Letiltott felhasználók', locked: 'Zárolt felhasználók', passwordNotRequired: 'Jelszó nem szükséges', passwordNeverExpires: 'A jelszó soha nem jár le',
+  },
   cert: {
     title: 'Tanúsítványok',
     monitored: 'Figyelt végpontok', valid: 'Érvényes', expiring: 'Hamarosan lejár', expired: 'Lejárt',
@@ -374,6 +424,16 @@ const hu = merge({
 
 const it = merge({
   thresholdNotSet: 'Nessuna soglia impostata', warnNotReached: 'Soglia di avviso {0} non raggiunta', warnExceeded: 'Soglia di avviso {0} superata', failExceeded: 'Soglia di errore {0} superata', kpiRiskIcon: 'Questo KPI è considerato potenzialmente rischioso', kpiNoRiskIcon: 'Questo KPI non è considerato rischioso',
+  adLds: {
+    title: 'AD LDS', preview: 'Anteprima: esportazione AD LDS, ricerca KPI, test delle prestazioni e accesso delegato non sono ancora disponibili.',
+    partitions: 'Partizioni applicative', configuration: 'Partizione di configurazione', all: 'Tutte le partizioni', none: 'Nessuna partizione applicativa gestita trovata.',
+    discoveryFailed: 'Rilevamento AD LDS non riuscito. Aggiornare per riprovare.', queryFailed: 'Impossibile caricare l’inventario AD LDS. Aggiornare per riprovare.',
+    staleSelection: 'Le partizioni selezionate non sono più disponibili. Reimpostare la selezione.', resetSelection: 'Seleziona tutte le partizioni',
+    overview: 'Panoramica', users: 'Utenti', groups: 'Gruppi', totalPartitions: 'Partizioni applicative', totalUsers: 'Utenti', totalGroups: 'Gruppi',
+    infrastructure: 'Infrastruttura', partitionInstances: 'Istanze di partizione configurate', nameUnavailable: 'Nome partizione non disponibile',
+    governance: 'Governance e rischio', usersBySource: 'Utenti per partizione', groupsBySource: 'Gruppi per partizione', accountState: 'Utenti per stato dell’account', chartUnavailable: 'Grafico non disponibile per dati incompleti.',
+    enabled: 'Utenti abilitati', disabled: 'Utenti disabilitati', locked: 'Utenti bloccati', passwordNotRequired: 'Password non richiesta', passwordNeverExpires: 'La password non scade mai',
+  },
   cert: {
     title: 'Certificati',
     monitored: 'Endpoint monitorati', valid: 'Validi', expiring: 'In scadenza', expired: 'Scaduti',

@@ -55,8 +55,11 @@ public class AdLdsQueryEndpointTests : IDisposable
         {
             ["distinguishedName"] = $"CN={name},CN=Partitions,{Config}", ["nCName"] = nc
         };
+        var app = Reference("App", Partition);
+        app["msDS-NC-Replica-Locations"] = $"CN=NTDS Settings,CN=server,CN=Servers,{Config}";
         _server.WithSearch("objectClass=crossRef",
-            [Reference("Config", Config), Reference("Schema", $"CN=Schema,{Config}"), Reference("App", Partition)]);
+            [Reference("Config", Config), Reference("Schema", $"CN=Schema,{Config}"), app]);
+        _server.WithSearch("objectClass=domainDNS", [new JsonObject { ["name"] = "app", ["distinguishedName"] = Partition }]);
         _server.WithSearch("objectClass=user", [new JsonObject
         {
             ["name"] = "Alice", ["distinguishedName"] = $"CN=Alice,{Partition}",
@@ -77,6 +80,8 @@ public class AdLdsQueryEndpointTests : IDisposable
         using var client = _app.CreateNonRedirectingClient();
         var response = await client.PostAsJsonAsync("/api/dashboard/adlds/query", new { });
         Assert.False(response.IsSuccessStatusCode);
+        var discovery = await client.GetAsync("/api/dashboard/adlds/partitions");
+        Assert.False(discovery.IsSuccessStatusCode);
         Assert.Equal(0, DirectoryRequests());
     }
 
@@ -89,7 +94,48 @@ public class AdLdsQueryEndpointTests : IDisposable
         var before = DirectoryRequests();
         var response = await client.PostAsJsonAsync("/api/dashboard/adlds/query", new { });
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        var discovery = await client.GetAsync("/api/dashboard/adlds/partitions");
+        Assert.Equal(HttpStatusCode.NotFound, discovery.StatusCode);
         Assert.Equal(before, DirectoryRequests());
+    }
+
+    [Fact]
+    public async Task Discovery_returns_partitions_without_collecting_users_or_groups()
+    {
+        WithPartition();
+        using var client = await SignedIn(true);
+        var before = DirectoryRequests();
+        var response = await client.GetAsync("/api/dashboard/adlds/partitions");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(response.Headers.CacheControl?.NoStore);
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var partition = Assert.Single(doc.RootElement.GetProperty("partitions").EnumerateArray());
+        Assert.Equal(Partition, partition.GetProperty("namingContext").GetString());
+        Assert.Equal(Config, partition.GetProperty("configurationNamingContext").GetString());
+        Assert.Equal(1, DirectoryRequests() - before);
+    }
+
+    [Fact]
+    public async Task Discovery_successfully_returns_an_empty_list_when_no_partitions_exist()
+    {
+        using var client = await SignedIn(true);
+        var response = await client.GetAsync("/api/dashboard/adlds/partitions");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Empty(doc.RootElement.GetProperty("partitions").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task Discovery_endpoint_reports_failure_instead_of_an_empty_list()
+    {
+        _server.WithSearchError("objectClass=crossRef", 500);
+        using var client = await SignedIn(true);
+        var before = DirectoryRequests();
+        var response = await client.GetAsync("/api/dashboard/adlds/partitions");
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.False(string.IsNullOrWhiteSpace(doc.RootElement.GetProperty("error").GetString()));
+        Assert.Equal(1, DirectoryRequests() - before);
     }
 
     [Fact]
@@ -108,12 +154,58 @@ public class AdLdsQueryEndpointTests : IDisposable
         using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         var root = doc.RootElement;
         Assert.Equal(Partition, root.GetProperty("availablePartitions")[0].GetProperty("namingContext").GetString());
+        Assert.Equal("app", root.GetProperty("availablePartitions")[0].GetProperty("displayName").GetString());
+        Assert.Equal(JsonValueKind.Null, root.GetProperty("availablePartitions")[0].GetProperty("nameError").ValueKind);
         var metrics = root.GetProperty("metrics");
         Assert.Equal(1, metrics.GetProperty("AdLdsTotalUsers").GetProperty("value").GetInt64());
         Assert.Equal(1, metrics.GetProperty("AdLdsTotalGroups").GetProperty("value").GetInt64());
+        Assert.Equal(1, metrics.GetProperty("AdLdsPartitionInstances").GetProperty("value").GetInt64());
+        var source = Assert.Single(root.GetProperty("partitionSummaries").EnumerateArray());
+        Assert.Equal(Partition, source.GetProperty("partition").GetProperty("namingContext").GetString());
+        Assert.Equal(1, source.GetProperty("users").GetProperty("value").GetInt64());
+        Assert.Equal(1, source.GetProperty("groups").GetProperty("value").GetInt64());
         var row = root.GetProperty("detail").GetProperty("rows")[0];
         Assert.Equal(new[] { Partition, Config, "Alice", $"CN=Alice,{Partition}" }, row.EnumerateArray().Select(e => e.GetString()).ToArray());
-        Assert.Equal(3, DirectoryRequests() - before);
+        Assert.Equal(4, DirectoryRequests() - before);
+    }
+
+    [Fact]
+    public async Task Missing_partition_root_name_is_reported_without_hiding_user_counts()
+    {
+        WithPartition();
+        _server.WithSearchError("objectClass=domainDNS", 500);
+        using var client = await SignedIn(true);
+        var response = await client.PostAsJsonAsync("/api/dashboard/adlds/query", new { });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var partition = Assert.Single(doc.RootElement.GetProperty("availablePartitions").EnumerateArray());
+        Assert.Equal(JsonValueKind.Null, partition.GetProperty("displayName").ValueKind);
+        Assert.False(string.IsNullOrWhiteSpace(partition.GetProperty("nameError").GetString()));
+        Assert.Equal(1, doc.RootElement.GetProperty("metrics").GetProperty("AdLdsTotalUsers").GetProperty("value").GetInt64());
+    }
+
+    [Fact]
+    public async Task Chart_sources_include_only_selected_partitions()
+    {
+        WithPartition();
+        const string other = "DC=other,DC=example";
+        static JsonNode Reference(string name, string nc) => new JsonObject
+        {
+            ["distinguishedName"] = $"CN={name},CN=Partitions,{Config}", ["nCName"] = nc
+        };
+        _server.WithSearch("objectClass=crossRef",
+            [Reference("Config", Config), Reference("Schema", $"CN=Schema,{Config}"), Reference("App", Partition), Reference("Other", other)]);
+        using var client = await SignedIn(true);
+        var response = await client.PostAsJsonAsync("/api/dashboard/adlds/query", new
+        {
+            selectedPartitions = new[] { new { configurationNamingContext = Config, namingContext = Partition } }
+        });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(2, doc.RootElement.GetProperty("availablePartitions").GetArrayLength());
+        var source = Assert.Single(doc.RootElement.GetProperty("partitionSummaries").EnumerateArray());
+        Assert.Equal(Partition, source.GetProperty("partition").GetProperty("namingContext").GetString());
+        Assert.Equal(1, source.GetProperty("users").GetProperty("value").GetInt64());
     }
 
     [Fact]
@@ -126,6 +218,7 @@ public class AdLdsQueryEndpointTests : IDisposable
         using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         Assert.Equal(1, doc.RootElement.GetProperty("availablePartitions").GetArrayLength());
         Assert.Equal(0, doc.RootElement.GetProperty("metrics").GetProperty("AdLdsTotalUsers").GetProperty("value").GetInt64());
+        Assert.Empty(doc.RootElement.GetProperty("partitionSummaries").EnumerateArray());
     }
 
     [Fact]
@@ -194,6 +287,10 @@ public class AdLdsQueryEndpointTests : IDisposable
         Assert.False(string.IsNullOrWhiteSpace(users.GetProperty("error").GetString()));
         Assert.Equal(0, doc.RootElement.GetProperty("detail").GetProperty("rows").GetArrayLength());
         Assert.Equal(1, doc.RootElement.GetProperty("metrics").GetProperty("AdLdsTotalGroups").GetProperty("value").GetInt64());
+        var source = Assert.Single(doc.RootElement.GetProperty("partitionSummaries").EnumerateArray());
+        Assert.Equal(JsonValueKind.Null, source.GetProperty("users").GetProperty("value").ValueKind);
+        Assert.False(string.IsNullOrWhiteSpace(source.GetProperty("users").GetProperty("error").GetString()));
+        Assert.Equal(1, source.GetProperty("groups").GetProperty("value").GetInt64());
     }
 
     public void Dispose()

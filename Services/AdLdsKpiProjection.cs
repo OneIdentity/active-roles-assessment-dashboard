@@ -36,6 +36,20 @@ public static class AdLdsKpiProjection
             [p.Partition.NamingContext, p.Partition.ConfigurationNamingContext]).ToList();
         result["AdLdsPartitions"] = FromRows(["Partition", "Configuration partition"], partitionRows);
 
+        var instanceRows = new List<IReadOnlyList<string>>();
+        string? instanceError = null;
+        foreach (var partition in inventory.Partitions)
+        {
+            var replicas = partition.Partition.ReplicaLocations;
+            if (replicas.Count == 0 || replicas.Any(string.IsNullOrWhiteSpace) || replicas.Distinct(StringComparer.OrdinalIgnoreCase).Count() != replicas.Count)
+            {
+                instanceError = $"AD LDS replica locations are missing or invalid for partition '{partition.Partition.NamingContext}'.";
+                break;
+            }
+            instanceRows.AddRange(replicas.Select(replica => (IReadOnlyList<string>)[partition.Partition.NamingContext, partition.Partition.ConfigurationNamingContext, replica]));
+        }
+        result["AdLdsPartitionInstances"] = instanceError is null ? FromRows(["Partition", "Configuration partition", "Replica location"], instanceRows) : Failed(instanceError);
+
         var (users, usersError) = CollectItems(inventory, p => p.Users, "users");
         var (groups, groupsError) = CollectItems(inventory, p => p.Groups, "groups");
         result["AdLdsTotalUsers"] = usersError is null ? FromItems(users) : Failed(usersError);
@@ -64,7 +78,7 @@ public static class AdLdsKpiProjection
     }
 
     private static IEnumerable<string> AllKeys() =>
-        new[] { "AdLdsPartitions", "AdLdsTotalUsers", "AdLdsTotalGroups" }.Concat(StateMetrics.Select(m => m.Key));
+        new[] { "AdLdsPartitions", "AdLdsPartitionInstances", "AdLdsTotalUsers", "AdLdsTotalGroups" }.Concat(StateMetrics.Select(m => m.Key));
 
     private static (List<SourceItem> Items, string? Error) CollectItems(AdLdsInventory inventory,
         Func<AdLdsPartitionInventory, DatasetResult> dataset, string label)

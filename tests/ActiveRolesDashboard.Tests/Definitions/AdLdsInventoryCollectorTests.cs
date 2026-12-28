@@ -22,6 +22,12 @@ public class AdLdsInventoryCollectorTests
         var collector = new AdLdsInventoryCollector(NullLogger.Instance);
         var result = await collector.CollectAsync((baseDn, filter, scope, attributes) =>
         {
+            if (filter == AdLdsInventoryCollector.RootFilter)
+            {
+                Assert.Equal("base", scope);
+                Assert.Contains("name", attributes);
+                return Task.FromResult(new List<JsonElement> { JsonSerializer.SerializeToElement(new { name = baseDn, distinguishedName = baseDn }) });
+            }
             Assert.Equal("sub", scope);
             if (filter == AdLdsPartitionDiscovery.Filter)
                 return Task.FromResult(new List<JsonElement> { Ref("Configuration", Config), Ref("Schema", $"CN=Schema,{Config}"), Ref("First", First), Ref("Second", Second) });
@@ -41,6 +47,19 @@ public class AdLdsInventoryCollectorTests
         Assert.Null(second.Groups.Error);
         Assert.Single(second.Users.Items);
         Assert.Single(second.Groups.Items);
+    }
+
+    [Fact]
+    public void Partition_name_requires_one_matching_root_with_a_name()
+    {
+        var partition = new AdLdsPartitionReference(First, Config, []);
+        var empty = new ActiveRolesDashboard.Models.Definitions.DatasetResult([], null);
+        var root = new ActiveRolesDashboard.Models.Definitions.DatasetResult([JsonSerializer.SerializeToElement(new { name = "Friendly", distinguishedName = First })], null);
+        Assert.Equal(("Friendly", (string?)null), AdLdsInventoryCollector.ReadPartitionName(new(partition, empty, empty, root)));
+        Assert.NotNull(AdLdsInventoryCollector.ReadPartitionName(new(partition, empty, empty, empty)).Error);
+        var wrong = new ActiveRolesDashboard.Models.Definitions.DatasetResult([JsonSerializer.SerializeToElement(new { name = "Wrong", distinguishedName = Second })], null);
+        Assert.NotNull(AdLdsInventoryCollector.ReadPartitionName(new(partition, empty, empty, wrong)).Error);
+        Assert.Contains("failed", AdLdsInventoryCollector.ReadPartitionName(new(partition, empty, empty, ActiveRolesDashboard.Models.Definitions.DatasetResult.Failed("failed"))).Error);
     }
 
     [Fact]

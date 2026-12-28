@@ -3188,10 +3188,20 @@ public class ActiveRolesService
     public Task<List<JsonElement>> SearchPermissionScopeAsync(string token, string baseDn, string filter, string scope, string attributes) =>
         SearchObjectsAsync(token, baseDn, filter, scope, attributes);
 
+    /// <summary>Discovers AD LDS application partitions without collecting their contents.</summary>
+    public Task<AdLdsDiscoveryResult> GetAdLdsPartitionsAsync(string token) =>
+        new AdLdsInventoryCollector(_logger).DiscoverAsync((baseDn, filter, scope, attributes) =>
+            SearchObjectsAsync(token, baseDn, filter, scope, attributes, "AdLdsDiscovery", strictResponse: true));
+
     /// <summary>Collects AD LDS inventory on demand using the supplied caller's Active Roles token.</summary>
     public Task<AdLdsInventory> GetAdLdsInventoryAsync(string token) =>
         new AdLdsInventoryCollector(_logger).CollectAsync((baseDn, filter, scope, attributes) =>
             SearchObjectsAsync(token, baseDn, filter, scope, attributes, "AdLdsInventory", strictResponse: true));
+
+    /// <summary>Resolves discovered AD LDS replica references using the supplied Active Roles token.</summary>
+    public Task<IReadOnlyList<AdLdsInstance>> GetAdLdsInstancesAsync(string token, IReadOnlyCollection<AdLdsPartitionReference> partitions) =>
+        AdLdsInstanceDiscovery.DiscoverAsync(partitions, (baseDn, filter, scope, attributes) =>
+            SearchObjectsAsync(token, baseDn, filter, scope, attributes, "AdLdsInstances", strictResponse: true));
 
     /// <summary>
     /// Reads one object's nTSecurityDescriptor through a per-object GET (the /objects search projection

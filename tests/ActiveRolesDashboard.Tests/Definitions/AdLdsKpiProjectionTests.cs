@@ -44,6 +44,22 @@ public class AdLdsKpiProjectionTests
     }
 
     [Fact]
+    public void Partition_instances_are_scoped_replica_references_and_missing_replicas_are_unavailable()
+    {
+        const string config = "CN=Configuration,CN=instance";
+        var first = Partition(First, [], []) with { Partition = new(First, config, ["CN=NTDS Settings,CN=server1", "CN=NTDS Settings,CN=server2"]) };
+        var second = Partition(Second, [], []);
+        var inventory = new AdLdsInventory([first, second], null);
+        var selected = AdLdsKpiProjection.Create(inventory, [new(config, First)])["AdLdsPartitionInstances"];
+        Assert.Null(selected.Result.Error);
+        Assert.Equal(2, selected.Result.Value);
+        Assert.Equal(new[] { First, config, "CN=NTDS Settings,CN=server1" }, selected.Table.Rows[0]);
+        Assert.NotNull(AdLdsKpiProjection.Create(inventory)["AdLdsPartitionInstances"].Result.Error);
+        var duplicated = first with { Partition = new(First, config, ["CN=one", "cn=ONE"]) };
+        Assert.NotNull(AdLdsKpiProjection.Create(new AdLdsInventory([duplicated], null))["AdLdsPartitionInstances"].Result.Error);
+    }
+
+    [Fact]
     public void Unknown_account_state_does_not_count_as_enabled_or_disabled()
     {
         var metrics = AdLdsKpiProjection.Create(new AdLdsInventory([Partition(First, [User("Unknown", null)], [])], null));

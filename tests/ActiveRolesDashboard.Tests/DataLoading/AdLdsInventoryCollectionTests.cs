@@ -40,6 +40,21 @@ public class AdLdsInventoryCollectionTests : IDisposable
     };
 
     [Fact]
+    public async Task Discovery_only_follows_all_pages_without_collecting_objects()
+    {
+        WithPartition();
+        var result = await Create().GetAdLdsPartitionsAsync(FakeActiveRolesServer.ValidToken);
+        Assert.Null(result.Error);
+        Assert.Equal(Partition, Assert.Single(result.Partitions).NamingContext);
+        var requests = _server.Requests.Select(r => r.RequestMessage).Where(r => r.Path == "/api/objects").ToList();
+        Assert.Equal(3, requests.Count);
+        Assert.Equal(2, requests.Count(r => r.Query!.ContainsKey("nextPage")));
+        var search = Assert.Single(requests.Where(r => r.Query!.ContainsKey("filter")));
+        Assert.Contains(AdLdsPartitionDiscovery.Filter, search.Query!["filter"]);
+        Assert.Contains("nCName", search.Query["attributes"]);
+    }
+
+    [Fact]
     public async Task Paged_discovery_and_partition_searches_request_explicit_attributes()
     {
         WithPartition();
@@ -58,7 +73,10 @@ public class AdLdsInventoryCollectionTests : IDisposable
         var requests = _server.Requests.Select(r => r.RequestMessage).Where(r => r.Path == "/api/objects").ToList();
         Assert.Equal(2, requests.Count(r => r.Query!.ContainsKey("nextPage")));
         var search = requests.Where(r => r.Query!.ContainsKey("filter")).ToList();
-        Assert.All(search, r => Assert.Contains("sub", r.Query!["scope"]));
+        var root = search.Single(r => r.Query!["filter"].Contains(AdLdsInventoryCollector.RootFilter));
+        Assert.Contains("base", root.Query!["scope"]);
+        Assert.Contains(Partition, root.Query["base"]);
+        Assert.Contains("name", root.Query["attributes"]);
         var user = search.Single(r => r.Query!["filter"].Contains(AdLdsInventoryCollector.UserFilter));
         Assert.Contains(Partition, user.Query!["base"]);
         Assert.Contains("msDS-UserAccountDisabled", user.Query["attributes"]);
@@ -75,6 +93,30 @@ public class AdLdsInventoryCollectionTests : IDisposable
         Assert.Null(result.DiscoveryError);
         Assert.Empty(result.Partitions);
         Assert.Single(_server.Requests.Where(r => r.RequestMessage.Path == "/api/objects"));
+    }
+
+    [Fact]
+    public async Task Instance_resolution_uses_base_scoped_strict_searches_and_configured_ports()
+    {
+        const string server = "CN=host$instance,CN=Servers,CN=site,CN=Sites," + Config;
+        const string settings = "CN=NTDS Settings," + server;
+        _server.WithSearch("objectClass=nTDSDSA", [new JsonObject
+        {
+            ["distinguishedName"] = settings, ["msDS-PortLDAP"] = 50389, ["msDS-PortSSL"] = 50636
+        }]);
+        _server.WithSearch("objectClass=server", [new JsonObject
+        {
+            ["distinguishedName"] = server, ["dNSHostName"] = "host.example.com"
+        }]);
+        var result = await Create().GetAdLdsInstancesAsync(FakeActiveRolesServer.ValidToken,
+            [new AdLdsPartitionReference(Partition, Config, [settings])]);
+        var instance = Assert.Single(result);
+        Assert.Equal(50389, instance.LdapPort);
+        Assert.Equal(50636, instance.SslPort);
+        Assert.Equal("host.example.com", instance.Host);
+        var requests = _server.Requests.Select(r => r.RequestMessage).Where(r => r.Path == "/api/objects").ToList();
+        Assert.Equal(2, requests.Count);
+        Assert.All(requests, r => Assert.Contains("base", r.Query!["scope"]));
     }
 
     [Theory]

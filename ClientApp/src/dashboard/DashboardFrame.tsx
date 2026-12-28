@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  getDashboard, getDashboardView, getRefreshStatus, HttpError, rebuildCache, setSegments,
-  type DashboardPayload, type DashboardView, type SearchKpi, type ViewKpi,
+  getAdLdsPartitions, getDashboard, getDashboardView, getRefreshStatus, HttpError, rebuildCache, setSegments,
+  type AdLdsPartitionKey, type DashboardPayload, type DashboardView, type SearchKpi, type ViewKpi,
   withBase,
 } from './api';
+import { AdLdsDashboard } from './AdLdsDashboard';
 import { DashboardContent } from './DashboardContent';
 import { ExportDialog } from './ExportDialog';
 import { KpiDetailModal } from './KpiDetailModal';
@@ -13,6 +14,7 @@ import { Sidebar } from './Sidebar';
 import { t } from './strings';
 
 const OVERVIEW = 'Overview';
+const AD_LDS = 'AdLds';
 const POLL_MS = 3000;
 
 type Toast = { id: number; kind: 'success' | 'error' | 'info'; text: string };
@@ -48,8 +50,12 @@ const readTabKey = () => {
 type ViewState =
   | { status: 'loading' }
   | { status: 'ready'; view: DashboardView }
+  | { status: 'adLds' }
+  | { status: 'adLdsError' }
   | { status: 'notFound' }
   | { status: 'error' };
+
+type DiscoveryState = 'loading' | 'available' | 'empty' | 'forbidden' | 'error';
 
 /** React port of the UX `_AdDashboardFrame.cshtml` shell. */
 export function DashboardFrame() {
@@ -63,10 +69,15 @@ export function DashboardFrame() {
   const [exportState, setExportState] = useState<{ kpi?: string } | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [pendingKpi, setPendingKpi] = useState<SearchKpi | null>(null);
+  const [discovery, setDiscovery] = useState<DiscoveryState>('loading');
+  const [adLdsRefresh, setAdLdsRefresh] = useState(0);
+  const [adLdsSelection, setAdLdsSelection] = useState<AdLdsPartitionKey[] | null>(null);
   const tabsRef = useRef<HTMLElement>(null);
   const indicatorRef = useRef<HTMLSpanElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const pollRef = useRef<number | null>(null);
+  const viewSequence = useRef(0);
+  const discoverySequence = useRef(0);
 
   const showToast = useCallback((kind: Toast['kind'], text: string) => {
     const id = Date.now() + Math.random();
@@ -111,6 +122,24 @@ export function DashboardFrame() {
     });
   }, [loadPayload, pollRebuild]);
 
+  const discoverAdLds = useCallback(() => {
+    const request = ++discoverySequence.current;
+    getAdLdsPartitions()
+      .then((response) => {
+        if (request === discoverySequence.current) setDiscovery(response.partitions.length ? 'available' : 'empty');
+      })
+      .catch((error) => {
+        if (request === discoverySequence.current)
+          setDiscovery(error instanceof HttpError && error.status === 404 ? 'forbidden' : 'error');
+      });
+  }, []);
+
+  useEffect(() => {
+    if (!payload) return;
+    discoverAdLds();
+    return () => { discoverySequence.current++; };
+  }, [payload, discoverAdLds]);
+
   useEffect(() => {
     try { sessionStorage.setItem(LAST_TAB_KEY, tabKey); } catch { /* storage unavailable */ }
   }, [tabKey]);
@@ -131,30 +160,52 @@ export function DashboardFrame() {
   }, [collapsed]);
 
   const loadView = useCallback((key: string) => {
+    const request = ++viewSequence.current;
     setViewState({ status: 'loading' });
     getDashboardView(key)
       .then((view) => {
+        if (request !== viewSequence.current) return;
         setViewState({ status: 'ready', view });
         if (scrollRef.current) scrollRef.current.scrollTop = 0;
       })
-      .catch((e) => setViewState({ status: e instanceof HttpError && e.status === 404 ? 'notFound' : 'error' }));
+      .catch((e) => {
+        if (request === viewSequence.current)
+          setViewState({ status: e instanceof HttpError && e.status === 404 ? 'notFound' : 'error' });
+      });
   }, []);
 
-  // Tabs the user may not see are never rendered; a key typed into the URL that is not
-  // in the permitted list shows the in-frame "not found" state without calling the API.
-  const tabAllowed = !!payload?.tabs.some((tab) => tab.key.toLowerCase() === tabKey.toLowerCase());
+  const isAdLds = tabKey.toLowerCase() === AD_LDS.toLowerCase();
+  const tabs = payload ? [...payload.tabs] : [];
+  if (discovery === 'available' || discovery === 'error') {
+    const overview = tabs.filter((tab) => tab.key === OVERVIEW);
+    const others = [...tabs.filter((tab) => tab.key !== OVERVIEW), { key: AD_LDS, title: t.adLds.title }];
+    others.sort((a, b) => a.title.localeCompare(b.title, document.documentElement.lang || undefined, { sensitivity: 'base' }));
+    tabs.splice(0, tabs.length, ...overview, ...others);
+  }
+  const tabAllowed = tabs.some((tab) => tab.key.toLowerCase() === tabKey.toLowerCase());
+  const activeDiscovery = isAdLds ? discovery : null;
 
   useEffect(() => {
     if (!payload) return;
-    if (tabAllowed) loadView(tabKey);
-    else setViewState({ status: 'notFound' });
-  }, [payload, tabKey, tabAllowed, loadView]);
+    if (isAdLds) {
+      viewSequence.current++;
+      setViewState({ status: activeDiscovery === 'loading' ? 'loading' : activeDiscovery === 'available' ? 'adLds' : activeDiscovery === 'error' ? 'adLdsError' : 'notFound' });
+    } else if (tabAllowed) loadView(tabKey);
+    else { viewSequence.current++; setViewState({ status: 'notFound' }); }
+    return () => { viewSequence.current++; };
+  }, [payload, tabKey, tabAllowed, isAdLds, activeDiscovery, loadView]);
+
+  const refreshView = useCallback(() => {
+    discoverAdLds();
+    if (isAdLds) setAdLdsRefresh((n) => n + 1);
+    else if (tabAllowed) loadView(tabKey);
+  }, [discoverAdLds, isAdLds, tabAllowed, tabKey, loadView]);
 
   useEffect(() => {
     if (!payload?.autoRefreshMinutes) return;
-    const id = window.setInterval(() => loadView(readTabKey()), payload.autoRefreshMinutes * 60_000);
+    const id = window.setInterval(refreshView, payload.autoRefreshMinutes * 60_000);
     return () => window.clearInterval(id);
-  }, [payload, loadView]);
+  }, [payload, refreshView]);
 
   const moveIndicator = useCallback((animate: boolean) => {
     const tabs = tabsRef.current;
@@ -173,7 +224,7 @@ export function DashboardFrame() {
   useLayoutEffect(() => {
     moveIndicator(!firstLayout.current);
     firstLayout.current = false;
-  }, [payload, tabKey, moveIndicator]);
+  }, [payload, tabKey, discovery, moveIndicator]);
 
   useEffect(() => {
     const onResize = () => moveIndicator(false);
@@ -236,7 +287,7 @@ export function DashboardFrame() {
       .catch(() => setViewState({ status: 'error' }));
   };
 
-  const currentTab = payload?.tabs.find((tab) => tab.key.toLowerCase() === tabKey.toLowerCase());
+  const currentTab = tabs.find((tab) => tab.key.toLowerCase() === tabKey.toLowerCase());
   const title = !currentTab || currentTab.key === OVERVIEW
     ? (currentTab ? t.overview : t.notFoundTitle)
     : `${currentTab.title} ${t.dashboardTitleSuffix}`;
@@ -292,21 +343,21 @@ export function DashboardFrame() {
                 <div className="ad-title-row">
                   <div className="ad-title-group">
                     <h1 id="ad-dashboard-title">{title}</h1>
-                    <span className="ad-info-tip iris-icon-info" title={t.environmentOverview} aria-label={t.environmentOverview} />
+                    {!isAdLds && <span className="ad-info-tip iris-icon-info" title={t.environmentOverview} aria-label={t.environmentOverview} />}
                   </div>
                   <div className="ad-page-actions">
-                    <button type="button" className="ad-action" title={t.refresh} onClick={() => tabAllowed && loadView(tabKey)}>
+                    <button type="button" className="ad-action" title={t.refresh} onClick={refreshView}>
                       <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /><path d="M5.6 9a7 7 0 0 1 11.8-2L20 9M4 15l2.6 2a7 7 0 0 0 11.8-2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
                       <span>{t.refresh}</span>
                     </button>
-                    {payload.capabilities.canRebuildCache && (
+                    {!isAdLds && payload.capabilities.canRebuildCache && (
                       <button type="button" className={`ad-action ${rebuilding ? 'is-spinning' : ''}`} disabled={rebuilding}
                         aria-disabled={rebuilding} onClick={onRebuild}>
                         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><ellipse cx="12" cy="5" rx="8.5" ry="3" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M3.5 5v14c0 1.7 3.8 3 8.5 3s8.5-1.3 8.5-3V5M3.5 12c0 1.7 3.8 3 8.5 3s8.5-1.3 8.5-3" fill="none" stroke="currentColor" strokeWidth="1.8" /></svg>
                         <span>{t.rebuildCache}</span>
                       </button>
                     )}
-                    {payload.capabilities.canExportDashboardData && (
+                    {!isAdLds && payload.capabilities.canExportDashboardData && (
                       <button type="button" className="ad-action" title={t.export}
                         disabled={viewState.status !== 'ready'} onClick={() => setExportState({})}>
                         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 16v4h14v-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -317,7 +368,7 @@ export function DashboardFrame() {
                 </div>
 
                 <nav className="ad-tabs" aria-label={t.dashboards} ref={tabsRef}>
-                  {payload.tabs.map((tab) => {
+                  {tabs.map((tab) => {
                     const active = tab.key.toLowerCase() === tabKey.toLowerCase();
                     const href = withBase(tab.key === OVERVIEW ? '/app/' : `/app/?dashboard=${encodeURIComponent(tab.key)}`);
                     return (
@@ -332,8 +383,10 @@ export function DashboardFrame() {
               </div>
 
               <div className="ad-content-scroll" ref={scrollRef} aria-busy={viewState.status === 'loading'}>
-                <SegmentFilter filter={payload.segmentFilter} onApply={onSegments} />
-                {viewState.status === 'ready' && <DashboardContent view={viewState.view} onKpi={onKpi} canExport={payload.capabilities.canExportDashboardData} perfDashboards={payload.capabilities.performanceTestDashboards} />}
+                {!isAdLds && <SegmentFilter filter={payload.segmentFilter} onApply={onSegments} />}
+                {viewState.status === 'ready' && !isAdLds && <DashboardContent view={viewState.view} onKpi={onKpi} canExport={payload.capabilities.canExportDashboardData} perfDashboards={payload.capabilities.performanceTestDashboards} />}
+                {viewState.status === 'adLds' && isAdLds && <AdLdsDashboard refresh={adLdsRefresh} selection={adLdsSelection} onSelection={setAdLdsSelection} />}
+                {viewState.status === 'adLdsError' && isAdLds && <p role="alert">{t.adLds.discoveryFailed}</p>}
                 {viewState.status === 'notFound' && (
                   <section className="ad-source-card" role="alert">
                     <div className="ad-section-heading">

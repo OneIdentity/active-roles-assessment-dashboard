@@ -253,6 +253,27 @@ export interface KpiDetail {
   webInterfaceUrl?: string;
 }
 
+export interface AdLdsPartitionKey {
+  configurationNamingContext: string;
+  namingContext: string;
+}
+
+export interface AdLdsPartitionDisplay extends AdLdsPartitionKey {
+  displayName: string | null;
+  nameError: string | null;
+}
+
+export interface AdLdsQueryResult {
+  availablePartitions: AdLdsPartitionDisplay[];
+  metrics: Record<string, { value: number | null; error: string | null }>;
+  partitionSummaries: {
+    partition: AdLdsPartitionKey;
+    users: { value: number | null; error: string | null };
+    groups: { value: number | null; error: string | null };
+  }[];
+  detail: { columns: string[]; rows: string[][]; error: string | null } | null;
+}
+
 export interface RefreshStatus {
   sequence: number;
   refreshing: boolean;
@@ -300,6 +321,16 @@ export const getDashboard = () => request<DashboardPayload>('/api/dashboard');
 
 export const getDashboardView = (key: string) =>
   request<DashboardView>(`/api/dashboard/view/${encodeURIComponent(key)}`);
+
+export const getAdLdsPartitions = () =>
+  request<{ partitions: AdLdsPartitionKey[] }>('/api/dashboard/adlds/partitions');
+
+export const queryAdLds = (selectedPartitions: AdLdsPartitionKey[] | null, detailKpiKey?: string) =>
+  request<AdLdsQueryResult>('/api/dashboard/adlds/query', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ selectedPartitions, detailKpiKey }),
+  });
 
 export const rebuildCache = () =>
   request<{ refreshFrom: number }>('/api/dashboard/rebuild', { method: 'POST' });

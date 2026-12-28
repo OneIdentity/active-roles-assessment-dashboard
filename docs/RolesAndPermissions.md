@@ -44,7 +44,7 @@ For the **Active Directory**, **Entra ID**, **Exchange**, and **Licensing** dash
 
 Permissions are a **closed enum set**. Each one gates a specific view or action and is enforced **server-side** (not just hidden in the UI).
 
-The AD LDS dashboard and performance permissions are registered in preparation for that dashboard; its tab, exports and diagnostics are not yet implemented. The preparatory `POST /api/dashboard/adlds/query` endpoint requires both Active Roles administrator status and the AD LDS view permission, uses the caller's session token, and does not fall back to the shared cache. This temporary restriction does not yet provide Auditor or delegated access. Each query recollects the inventory; its optional partition selection and KPI detail use the same collected data. Discovery errors return HTTP 503 rather than an empty result, and failed metric values are null with an error.
+The AD LDS tab is an inventory preview; exports, KPI search, diagnostics and privileged reporting are not yet implemented. Its `GET /api/dashboard/adlds/partitions` and `POST /api/dashboard/adlds/query` endpoints require both Active Roles administrator status and the AD LDS view permission, use the caller's session token, and do not fall back to the shared cache. This temporary restriction does not yet provide Auditor or delegated access. Successful empty discovery hides the tab; discovery errors are shown instead. Partition discovery does not collect users or groups. Each inventory query recollects the inventory; its optional partition selection, per-partition source charts and KPI detail use the same collected data. Partition names come from the application root object; if unavailable, the full DN is shown with a warning. Configured partition instances count replica-location references per partition, not verified live servers; missing replica locations make the KPI unavailable. The user account-state chart is shown only when both state counts are available. Governance currently highlights locked accounts, passwords not required and passwords that never expire; it is not a complete risk assessment. Discovery errors return HTTP 503 rather than an empty result, and failed metric values are null with an error. AD LDS partition selection is separate from the domain and tenant filters.
 
 | Permission | Governs | Enforced at |
 |------------|---------|-------------|
@@ -53,7 +53,7 @@ The AD LDS dashboard and performance permissions are registered in preparation f
 | **Manage System settings** | Modify the *System settings* category (REST API, filters, licensing, thresholds). | `Settings` page (POST). |
 | **View Active Roles dashboard** | See the Active Roles configuration dashboard. | Tile visibility + direct-URL guard. |
 | **View Active Directory dashboard** | See the AD dashboard (or delegated AD data). | Tile visibility + direct-URL guard. |
-| **View AD LDS dashboard** | Reserved for access to the planned AD LDS dashboard. | Preparatory query endpoint only; also requires Active Roles administrator status. |
+| **View AD LDS dashboard** | See the AD LDS inventory preview. | Discovery and query endpoints; also requires Active Roles administrator status. |
 | **View Entra Id dashboard** | See the Entra ID dashboard (or delegated Entra data). | Tile visibility + direct-URL guard. |
 | **View Exchange dashboard** | See the Exchange dashboard (requires Exchange deployed + view/admin/delegated). | Tile visibility + direct-URL guard. |
 | **View Licensing dashboard** | See the Licensing dashboard (or delegated licensing data). | Tile visibility + direct-URL guard. |
@@ -97,7 +97,7 @@ Legend: ● = granted by default, — = not granted.
 | Manage System settings | ● | — | — | — |
 | View Active Roles dashboard | ● | ● | — | — |
 | View Active Directory dashboard | ● | ● | — | — |
-| View AD LDS dashboard (planned) | ● | ● | — | — |
+| View AD LDS dashboard (preview; Active Roles admin only) | ● | ● | — | — |
 | View Entra Id dashboard | ● | ● | — | — |
 | View Exchange dashboard | ● | ● | — | — |
 | View Licensing dashboard | ● | ● | — | — |
