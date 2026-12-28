@@ -353,6 +353,7 @@ public static class RolePermissionRegistry
         DiagnosticsDashboard.ActiveDirectory => DashboardPermission.RunActiveDirectoryPerformanceTests,
         DiagnosticsDashboard.EntraId => DashboardPermission.RunEntraIdPerformanceTests,
         DiagnosticsDashboard.Exchange => DashboardPermission.RunExchangePerformanceTests,
+        DiagnosticsDashboard.AdLds => DashboardPermission.RunAdLdsPerformanceTests,
         _ => DashboardPermission.RunActiveRolesPerformanceTests
     };
 

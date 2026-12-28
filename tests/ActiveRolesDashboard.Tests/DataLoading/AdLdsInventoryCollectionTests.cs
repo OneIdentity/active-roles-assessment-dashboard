@@ -81,6 +81,9 @@ public class AdLdsInventoryCollectionTests : IDisposable
         Assert.Contains(Partition, user.Query!["base"]);
         Assert.Contains("msDS-UserAccountDisabled", user.Query["attributes"]);
         Assert.Contains("edsvaATLinksEffective", user.Query["attributes"]);
+        var passwordUsers = search.Single(r => r.Query!["filter"].Contains(AdLdsInventoryCollector.PasswordUserFilter));
+        Assert.Contains("(!(objectClass=msDS-BindProxy))", passwordUsers.Query!["filter"].ToString());
+        Assert.Contains("msDS-UserPasswordExpired", passwordUsers.Query["attributes"]);
         var group = search.Single(r => r.Query!["filter"].Contains(AdLdsInventoryCollector.GroupFilter));
         Assert.Contains("member", group.Query!["attributes"]);
         Assert.Contains("groupType", group.Query["attributes"]);

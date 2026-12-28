@@ -74,11 +74,38 @@ public static class AdLdsKpiProjection
                 ? Failed($"AD LDS account state is unavailable or inconsistent for {unknown} user(s).")
                 : FromItems(matching);
         }
+
+        var (passwordUsers, passwordError) = CollectItems(inventory,
+            p => p.PasswordUsers ?? DatasetResult.Failed("AD LDS password chart users were not collected."), "password chart users");
+        foreach (var (key, attribute, flag) in new[]
+        {
+            ("AdLdsAppPasswordNotRequired", "ms-DS-UserPasswordNotRequired", (uint?)0x20),
+            ("AdLdsAppPasswordNeverExpires", "msDS-UserDontExpirePassword", (uint?)0x10000),
+            ("AdLdsAppPasswordExpired", "msDS-UserPasswordExpired", (uint?)null)
+        })
+        {
+            if (passwordError is not null)
+            {
+                result[key] = Failed(passwordError);
+                continue;
+            }
+            var matching = new List<SourceItem>();
+            var unknown = 0;
+            foreach (var user in passwordUsers)
+            {
+                var value = flag is uint mask ? ReadState(user.Item, attribute, mask) : ReadBoolean(user.Item, attribute);
+                if (value is null) unknown++;
+                else if (value.Value) matching.Add(user);
+            }
+            result[key] = unknown > 0
+                ? Failed($"AD LDS password state is unavailable or invalid for {unknown} user(s).")
+                : FromItems(matching);
+        }
         return result;
     }
 
     private static IEnumerable<string> AllKeys() =>
-        new[] { "AdLdsPartitions", "AdLdsPartitionInstances", "AdLdsTotalUsers", "AdLdsTotalGroups" }.Concat(StateMetrics.Select(m => m.Key));
+        new[] { "AdLdsPartitions", "AdLdsPartitionInstances", "AdLdsTotalUsers", "AdLdsTotalGroups", "AdLdsAppPasswordNotRequired", "AdLdsAppPasswordNeverExpires", "AdLdsAppPasswordExpired" }.Concat(StateMetrics.Select(m => m.Key));
 
     private static (List<SourceItem> Items, string? Error) CollectItems(AdLdsInventory inventory,
         Func<AdLdsPartitionInventory, DatasetResult> dataset, string label)

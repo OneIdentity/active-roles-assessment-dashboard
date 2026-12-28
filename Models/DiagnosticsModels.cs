@@ -12,7 +12,8 @@ public enum DiagnosticsDashboard
     ActiveRoles,
     ActiveDirectory,
     EntraId,
-    Exchange
+    Exchange,
+    AdLds
 }
 
 /// <summary>
@@ -29,7 +30,8 @@ public enum DiagnosticsServerType
     GlobalCatalog,
     EntraId,
     ExchangeServer,
-    SqlServer
+    SqlServer,
+    AdLdsInstance
 }
 
 /// <summary>
@@ -51,7 +53,9 @@ public enum DiagnosticsTestType
     /// <summary>HTTP GET of the Entra OpenID Connect discovery (well-known) document.</summary>
     EntraOpenId,
     /// <summary>SQL connect + SELECT against the ARServices table of the Active Roles config database.</summary>
-    SqlQuery
+    SqlQuery,
+    /// <summary>TCP connect to the target's configured port.</summary>
+    TcpConnect
 }
 
 /// <summary>Outcome classification for a single probe result.</summary>
@@ -85,6 +89,9 @@ public class DiagnosticsTarget
 
     /// <summary>Primary TCP port used for the ping TCP fallback (e.g. 636/389/3268/443).</summary>
     public int PrimaryPort { get; set; }
+
+    /// <summary>Explicit LDAP transport; null retains legacy standard-port detection.</summary>
+    public bool? LdapUseTls { get; set; }
 
     /// <summary>Test types applicable to this target.</summary>
     public List<DiagnosticsTestType> ApplicableTests { get; set; } = new();

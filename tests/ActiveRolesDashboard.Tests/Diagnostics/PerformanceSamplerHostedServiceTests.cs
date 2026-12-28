@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using ActiveRolesDashboard.Models;
 using ActiveRolesDashboard.Services;
 using ActiveRolesDashboard.Tests.Infrastructure;
@@ -47,9 +48,10 @@ public class PerformanceSamplerHostedServiceTests : IDisposable
         var rsts = new RstsAuthService(config, factory);
         var tokens = new ServiceAccountTokenProvider(rsts, _protector, config, NullLogger<ServiceAccountTokenProvider>.Instance);
         var diagnostics = new DiagnosticsService(factory, rsts, tokens, _protector, config, NullLogger<DiagnosticsService>.Instance);
+        var activeRoles = new ActiveRolesService(factory, config, NullLogger<ActiveRolesService>.Instance, tokens);
 
         return new PerformanceSamplerHostedService(_cache, tokens, new DiagnosticsTargetProvider(config), diagnostics,
-            _store, config, NullLogger<PerformanceSamplerHostedService>.Instance, clock);
+            activeRoles, _store, config, NullLogger<PerformanceSamplerHostedService>.Instance, clock);
     }
 
     private int AuthSampleCount() =>
@@ -144,6 +146,74 @@ public class PerformanceSamplerHostedServiceTests : IDisposable
         });
         var auth = Assert.Single(series, s => s.TestType == DiagnosticsTestType.RstsAuth);
         Assert.Equal(DiagnosticsStatus.Ok, auth.Samples[0].Status);
+    }
+
+    [Fact]
+    public async Task Ad_lds_instances_are_discovered_and_sampled_in_the_background()
+    {
+        const string configDn = "CN=Configuration,CN={11111111-1111-1111-1111-111111111111}";
+        const string partitionDn = "DC=app,DC=example";
+        var serverDn = $"CN=server,CN=Servers,{configDn}";
+        var settingsDn = $"CN=NTDS Settings,{serverDn}";
+        using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+        listener.Stop();
+        _server.WithSearch("objectClass=crossRef", [
+            new JsonObject { ["distinguishedName"] = $"CN=Config,CN=Partitions,{configDn}", ["nCName"] = configDn },
+            new JsonObject { ["distinguishedName"] = $"CN=Schema,CN=Partitions,{configDn}", ["nCName"] = $"CN=Schema,{configDn}" },
+            new JsonObject { ["distinguishedName"] = $"CN=App,CN=Partitions,{configDn}", ["nCName"] = partitionDn, ["msDS-NC-Replica-Locations"] = settingsDn }
+        ]);
+        _server.WithSearch("objectClass=nTDSDSA", [new JsonObject { ["distinguishedName"] = settingsDn, ["msDS-PortLDAP"] = port, ["msDS-PortSSL"] = port }]);
+        _server.WithSearch("objectClass=server", [new JsonObject { ["distinguishedName"] = serverDn, ["dNSHostName"] = "127.0.0.1" }]);
+        PublishSuperset();
+        var clock = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var sampler = Create(clock: clock, intervalMinutes: 10);
+        await RunFor(sampler, async () =>
+        {
+            var deadline = DateTimeOffset.UtcNow.AddSeconds(20);
+            while (DateTimeOffset.UtcNow < deadline && _store.GetSeries(DiagnosticsDashboard.AdLds, Window).Count == 0)
+                await Task.Delay(50);
+            Assert.Equal(4, _store.GetSeries(DiagnosticsDashboard.AdLds, Window).Count);
+            for (var attempt = 0; attempt < 10; attempt++)
+            {
+                clock.Advance(TimeSpan.FromMinutes(10));
+                var until = DateTimeOffset.UtcNow.AddSeconds(2);
+                while (DateTimeOffset.UtcNow < until && _store.GetSeries(DiagnosticsDashboard.AdLds, Window).Any(s => s.Samples.Count < 2))
+                    await Task.Delay(50);
+                if (_store.GetSeries(DiagnosticsDashboard.AdLds, Window).All(s => s.Samples.Count >= 2)) return;
+            }
+            Assert.Fail("AD LDS trend samples did not repeat at the configured interval.");
+        });
+
+        var series = _store.GetSeries(DiagnosticsDashboard.AdLds, Window);
+        Assert.Equal(4, series.Count);
+        var tcp = series.Where(s => s.TestType == DiagnosticsTestType.TcpConnect).ToList();
+        Assert.Equal(2, tcp.Count);
+        Assert.All(tcp, s =>
+        {
+            Assert.True(s.Samples.Count >= 2);
+            Assert.All(s.Samples, sample => Assert.Equal(DiagnosticsStatus.Fail, sample.Status));
+        });
+        Assert.False(_store.AdLdsSamplingFailed);
+        Assert.Contains(tcp, s => s.TargetName.EndsWith("(LDAP)", StringComparison.Ordinal));
+        Assert.Contains(tcp, s => s.TargetName.EndsWith("(LDAPS)", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Ad_lds_discovery_failure_is_reported()
+    {
+        _server.WithSearchError("objectClass=crossRef", 500);
+        PublishSuperset();
+        var sampler = Create();
+        await RunFor(sampler, async () =>
+        {
+            var deadline = DateTimeOffset.UtcNow.AddSeconds(15);
+            while (DateTimeOffset.UtcNow < deadline && !_store.AdLdsSamplingFailed)
+                await Task.Delay(50);
+        });
+        Assert.True(_store.AdLdsSamplingFailed);
+        Assert.Empty(_store.GetSeries(DiagnosticsDashboard.AdLds, Window));
     }
 
     [Fact]

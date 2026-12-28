@@ -43,6 +43,10 @@ public sealed class PerformanceTrendStore
     }
 
     private readonly ConcurrentDictionary<SeriesKey, SeriesBucket> _series = new();
+    private volatile bool _adLdsSamplingFailed;
+
+    public bool AdLdsSamplingFailed => _adLdsSamplingFailed;
+    public void SetAdLdsSamplingFailed(bool failed) => _adLdsSamplingFailed = failed;
 
     /// <summary>
     /// Appends the probes from a completed diagnostics run to the store, pruning each affected
@@ -82,12 +86,13 @@ public sealed class PerformanceTrendStore
     }
 
     /// <summary>
-    /// Returns all series for a dashboard whose samples fall within <paramref name="window"/>
-    /// (clamped to what is retained). Empty series are omitted.
+    /// Returns all series for a dashboard whose samples fall within <paramref name="window"/>.
+    /// Empty series are omitted; pruning uses <paramref name="retention"/> when supplied.
     /// </summary>
-    public IReadOnlyList<PerformanceTrendSeries> GetSeries(DiagnosticsDashboard dashboard, TimeSpan window)
+    public IReadOnlyList<PerformanceTrendSeries> GetSeries(DiagnosticsDashboard dashboard, TimeSpan window, TimeSpan? retention = null)
     {
         var cutoff = DateTimeOffset.UtcNow - window;
+        var retentionCutoff = DateTimeOffset.UtcNow - (retention ?? window);
         var results = new List<PerformanceTrendSeries>();
 
         foreach (var kvp in _series)
@@ -99,7 +104,7 @@ public sealed class PerformanceTrendStore
             List<PerformanceSample> samples;
             lock (bucket.Samples)
             {
-                Prune(bucket.Samples, DateTimeOffset.UtcNow - window);
+                Prune(bucket.Samples, retentionCutoff);
                 samples = bucket.Samples
                     .Where(s => s.TimestampUtc >= cutoff)
                     .Select(s => new PerformanceSample

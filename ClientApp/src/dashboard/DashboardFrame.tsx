@@ -78,6 +78,7 @@ export function DashboardFrame() {
   const pollRef = useRef<number | null>(null);
   const viewSequence = useRef(0);
   const discoverySequence = useRef(0);
+  const adLdsVisited = useRef(false);
 
   const showToast = useCallback((kind: Toast['kind'], text: string) => {
     const id = Date.now() + Math.random();
@@ -175,6 +176,7 @@ export function DashboardFrame() {
   }, []);
 
   const isAdLds = tabKey.toLowerCase() === AD_LDS.toLowerCase();
+  if (isAdLds && viewState.status === 'adLds') adLdsVisited.current = true;
   const tabs = payload ? [...payload.tabs] : [];
   if (discovery === 'available' || discovery === 'error') {
     const overview = tabs.filter((tab) => tab.key === OVERVIEW);
@@ -385,7 +387,9 @@ export function DashboardFrame() {
               <div className="ad-content-scroll" ref={scrollRef} aria-busy={viewState.status === 'loading'}>
                 {!isAdLds && <SegmentFilter filter={payload.segmentFilter} onApply={onSegments} />}
                 {viewState.status === 'ready' && !isAdLds && <DashboardContent view={viewState.view} onKpi={onKpi} canExport={payload.capabilities.canExportDashboardData} perfDashboards={payload.capabilities.performanceTestDashboards} />}
-                {viewState.status === 'adLds' && isAdLds && <AdLdsDashboard refresh={adLdsRefresh} selection={adLdsSelection} onSelection={setAdLdsSelection} />}
+                {adLdsVisited.current && discovery === 'available' && <div hidden={!isAdLds || viewState.status !== 'adLds'}>
+                  <AdLdsDashboard refresh={adLdsRefresh} selection={adLdsSelection} onSelection={setAdLdsSelection} canRunPerformance={payload.capabilities.isActiveRolesAdmin && payload.capabilities.performanceTestDashboards.includes(AD_LDS)} active={isAdLds && viewState.status === 'adLds'} />
+                </div>}
                 {viewState.status === 'adLdsError' && isAdLds && <p role="alert">{t.adLds.discoveryFailed}</p>}
                 {viewState.status === 'notFound' && (
                   <section className="ad-source-card" role="alert">

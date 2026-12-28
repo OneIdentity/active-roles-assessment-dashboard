@@ -129,6 +129,9 @@ public class DiagnosticsService
                 case DiagnosticsTestType.LdapBind:
                     await LdapBindAsync(target, probe).ConfigureAwait(false);
                     break;
+                case DiagnosticsTestType.TcpConnect:
+                    await TcpConnectAsync(target, probe, cts.Token).ConfigureAwait(false);
+                    break;
                 case DiagnosticsTestType.RestGet:
                     await RestGetAsync(target, probe, cts.Token).ConfigureAwait(false);
                     break;
@@ -226,6 +229,18 @@ public class DiagnosticsService
         }
     }
 
+    private static async Task TcpConnectAsync(DiagnosticsTarget target, DiagnosticsProbeResult probe, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(target.Host) || target.PrimaryPort is < 1 or > 65535)
+            throw new InvalidDataException("TCP target host or port is invalid.");
+        var sw = Stopwatch.StartNew();
+        using var tcp = new TcpClient();
+        await tcp.ConnectAsync(target.Host, target.PrimaryPort, ct).ConfigureAwait(false);
+        probe.Status = DiagnosticsStatus.Ok;
+        probe.LatencyMs = sw.ElapsedMilliseconds;
+        probe.Message = $"TCP {target.PrimaryPort} reachable in {sw.ElapsedMilliseconds} ms.";
+    }
+
     /// <summary>
     /// Binds to the target host's RootDSE using the configured service account. A successful
     /// bind confirms both LDAP reachability and that the service account can authenticate.
@@ -283,7 +298,7 @@ public class DiagnosticsService
                 Timeout = ProbeTimeout
             };
             connection.SessionOptions.ProtocolVersion = 3;
-            if (port == 636 || port == 3269)
+            if (target.LdapUseTls ?? (port == 636 || port == 3269))
             {
                 connection.SessionOptions.SecureSocketLayer = true;
                 if (_config.CurrentValue.IgnoreSslErrors)

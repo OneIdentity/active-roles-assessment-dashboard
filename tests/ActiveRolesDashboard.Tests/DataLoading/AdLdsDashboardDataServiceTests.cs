@@ -131,7 +131,7 @@ public class AdLdsDashboardDataServiceTests : IDisposable
         Assert.Equal(1, metrics["AdLdsEnabledUsers"].Result.Value);
         Assert.Equal(1, metrics["AdLdsTotalGroups"].Result.Value);
         Assert.Equal(new[] { Partition, Config, "Alice", $"CN=Alice,{Partition}" }, Assert.Single(metrics["AdLdsTotalUsers"].Table.Rows));
-        Assert.Equal(6, _server.Requests.Count(r => r.RequestMessage.Path == "/api/objects"));
+        Assert.Equal(7, _server.Requests.Count(r => r.RequestMessage.Path == "/api/objects"));
         Assert.Null(Cache.Current);
         Assert.Null(UserCache.GetSummary("TEST\\alice"));
     }

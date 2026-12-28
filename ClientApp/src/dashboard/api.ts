@@ -386,13 +386,30 @@ export interface PerfTrendResponse {
   intervalMinutes: number;
   retentionHours: number;
   series: PerfTrendSeries[];
+  samplingEnabled?: boolean;
+  samplingFailed?: boolean;
 }
 
 export const getPerfTargets = (dashboard: string) =>
   request<PerfTarget[] | { error: string }>(`/api/diagnostics/targets?dashboard=${encodeURIComponent(dashboard)}`);
 
+export const getAdLdsPerfTargets = (selectedPartitions: AdLdsPartitionKey[] | null) =>
+  request<PerfTarget[]>('/api/diagnostics/adlds/targets', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ selectedPartitions }),
+  });
+
+export const runAdLdsPerfTests = (selectedPartitions: AdLdsPartitionKey[] | null, testType: string | null, targetIds: string[]) =>
+  request<PerfRunResult>('/api/diagnostics/adlds/run', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ selectedPartitions, testType, targetIds }),
+  });
+
 export const getPerfTrends = (dashboard: string, periodHours: number) =>
   request<PerfTrendResponse>(`/api/diagnostics/trends?dashboard=${encodeURIComponent(dashboard)}&periodHours=${periodHours}`);
+
+export const getAdLdsPerfTrends = (selectedPartitions: AdLdsPartitionKey[] | null, periodHours: number) =>
+  request<PerfTrendResponse>('/api/diagnostics/adlds/trends', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ selectedPartitions, periodHours }),
+  });
 
 export const runPerfTests = (dashboard: string, testType: string | null, targetIds: string[]) =>
   request<PerfRunResult>('/api/diagnostics/run', {

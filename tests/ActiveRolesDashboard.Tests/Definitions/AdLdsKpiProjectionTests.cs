@@ -44,6 +44,68 @@ public class AdLdsKpiProjectionTests
     }
 
     [Fact]
+    public void Password_chart_metrics_use_proxy_excluding_dataset_and_selected_partitions()
+    {
+        const string config = "CN=Configuration,CN=instance";
+        var first = JsonSerializer.SerializeToElement(new Dictionary<string, object?>
+        {
+            ["name"] = "App", ["distinguishedName"] = $"CN=App,{First}",
+            ["msDS-User-Account-Control-Computed"] = 0x10020, ["msDS-UserPasswordExpired"] = true
+        });
+        var second = JsonSerializer.SerializeToElement(new Dictionary<string, object?>
+        {
+            ["name"] = "Other", ["distinguishedName"] = $"CN=Other,{Second}",
+            ["msDS-User-Account-Control-Computed"] = 0, ["msDS-UserPasswordExpired"] = "FALSE"
+        });
+        var proxy = User("Proxy", 0);
+        var inventory = new AdLdsInventory([
+            Partition(First, [first, proxy], []) with { PasswordUsers = new DatasetResult([first], null) },
+            Partition(Second, [second], []) with { PasswordUsers = new DatasetResult([second], null) }
+        ], null);
+        var all = AdLdsKpiProjection.Create(inventory);
+        Assert.Equal(3, all["AdLdsTotalUsers"].Result.Value);
+        Assert.Equal(1, all["AdLdsAppPasswordNeverExpires"].Result.Value);
+        Assert.Equal(1, all["AdLdsAppPasswordNotRequired"].Result.Value);
+        Assert.Equal(1, all["AdLdsAppPasswordExpired"].Result.Value);
+        Assert.Equal("App", Assert.Single(all["AdLdsAppPasswordExpired"].Table.Rows)[2]);
+        var selected = AdLdsKpiProjection.Create(inventory, [new(config, Second)]);
+        Assert.Equal(0, selected["AdLdsAppPasswordExpired"].Result.Value);
+        Assert.Null(selected["AdLdsAppPasswordExpired"].Result.Error);
+        Assert.Equal(0, selected["AdLdsAppPasswordNotRequired"].Result.Value);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("invalid")]
+    public void Unknown_expiration_is_not_reported_as_zero(object? expired)
+    {
+        var user = JsonSerializer.SerializeToElement(new Dictionary<string, object?>
+        {
+            ["name"] = "App", ["distinguishedName"] = $"CN=App,{First}",
+            ["msDS-User-Account-Control-Computed"] = 0, ["msDS-UserPasswordExpired"] = expired
+        });
+        var inventory = new AdLdsInventory([Partition(First, [user], []) with { PasswordUsers = new DatasetResult([user], null) }], null);
+        var metrics = AdLdsKpiProjection.Create(inventory);
+        Assert.NotNull(metrics["AdLdsAppPasswordExpired"].Result.Error);
+        Assert.Empty(metrics["AdLdsAppPasswordExpired"].Table.Rows);
+        Assert.Null(metrics["AdLdsAppPasswordNeverExpires"].Result.Error);
+    }
+
+    [Fact]
+    public void Missing_or_failed_password_population_does_not_hide_existing_metrics()
+    {
+        var user = User("User", 0);
+        foreach (var passwordUsers in new DatasetResult?[] { null, DatasetResult.Failed("unavailable") })
+        {
+            var inventory = new AdLdsInventory([Partition(First, [user], []) with { PasswordUsers = passwordUsers }], null);
+            var metrics = AdLdsKpiProjection.Create(inventory);
+            Assert.Equal(1, metrics["AdLdsTotalUsers"].Result.Value);
+            Assert.NotNull(metrics["AdLdsAppPasswordNotRequired"].Result.Error);
+            Assert.NotNull(metrics["AdLdsAppPasswordExpired"].Result.Error);
+        }
+    }
+
+    [Fact]
     public void Partition_instances_are_scoped_replica_references_and_missing_replicas_are_unavailable()
     {
         const string config = "CN=Configuration,CN=instance";

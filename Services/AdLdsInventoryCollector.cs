@@ -3,7 +3,7 @@ using ActiveRolesDashboard.Models.Definitions;
 
 namespace ActiveRolesDashboard.Services;
 
-public sealed record AdLdsPartitionInventory(AdLdsPartitionReference Partition, DatasetResult Users, DatasetResult Groups, DatasetResult? Root = null);
+public sealed record AdLdsPartitionInventory(AdLdsPartitionReference Partition, DatasetResult Users, DatasetResult Groups, DatasetResult? Root = null, DatasetResult? PasswordUsers = null);
 
 public sealed record AdLdsInventory(IReadOnlyList<AdLdsPartitionInventory> Partitions, string? DiscoveryError);
 
@@ -13,6 +13,7 @@ public sealed record AdLdsDiscoveryResult(IReadOnlyList<AdLdsPartitionReference>
 public sealed class AdLdsInventoryCollector(ILogger logger)
 {
     public const string UserFilter = "(&(objectClass=user)(!(objectClass=computer)))";
+    public const string PasswordUserFilter = "(&(objectClass=user)(!(objectClass=computer))(!(objectClass=msDS-BindProxy)))";
     public const string GroupFilter = "(objectClass=group)";
     public const string RootFilter = "(objectClass=domainDNS)";
     public const string UserAttributes = "name,displayName,distinguishedName,objectGUID,objectSid,msDS-UserAccountDisabled,ms-DS-UserAccountAutoLocked,ms-DS-UserPasswordNotRequired,msDS-UserDontExpirePassword,msDS-UserPasswordExpired,msDS-User-Account-Control-Computed,pwdLastSet,accountExpires,manager";
@@ -42,8 +43,9 @@ public sealed class AdLdsInventoryCollector(ILogger logger)
         {
             var root = await CollectDatasetAsync(partition.NamingContext, RootFilter, "name,distinguishedName", "partition root", search, "base").ConfigureAwait(false);
             var users = await CollectDatasetAsync(partition.NamingContext, UserFilter, UserAttributes, "users", search).ConfigureAwait(false);
+            var passwordUsers = await CollectDatasetAsync(partition.NamingContext, PasswordUserFilter, UserAttributes, "password chart users", search).ConfigureAwait(false);
             var groups = await CollectDatasetAsync(partition.NamingContext, GroupFilter, GroupAttributes, "groups", search).ConfigureAwait(false);
-            result.Add(new AdLdsPartitionInventory(partition, users, groups, root));
+            result.Add(new AdLdsPartitionInventory(partition, users, groups, root, passwordUsers));
         }
         return new AdLdsInventory(result, null);
     }

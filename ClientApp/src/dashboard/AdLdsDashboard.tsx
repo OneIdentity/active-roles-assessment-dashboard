@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { HttpError, queryAdLds, type AdLdsPartitionKey, type AdLdsQueryResult, type ChartDataset, type KpiDetail, type ViewCategory, type ViewKpi } from './api';
 import { CategoryAccordion, Governance, SummaryMetrics } from './DashboardContent';
 import { KpiDetailModal } from './KpiDetailModal';
+import { PerformanceTests } from './PerformanceTests';
 import { RingChart } from './RingChart';
 import { SegmentSelector } from './SegmentFilter';
 import { t } from './strings';
@@ -42,8 +43,9 @@ function toKpi(key: string, result: AdLdsQueryResult): ViewKpi {
   };
 }
 
-export function AdLdsDashboard({ refresh, selection, onSelection }: {
+export function AdLdsDashboard({ refresh, selection, onSelection, canRunPerformance, active }: {
   refresh: number; selection: AdLdsPartitionKey[] | null; onSelection: (selection: AdLdsPartitionKey[] | null) => void;
+  canRunPerformance: boolean; active: boolean;
 }) {
   const [result, setResult] = useState<AdLdsQueryResult | null>(null);
   const [busy, setBusy] = useState(true);
@@ -101,6 +103,21 @@ export function AdLdsDashboard({ refresh, selection, onSelection }: {
   const disabled = result?.metrics.AdLdsDisabledUsers;
   const accountChart = enabled?.value != null && !enabled.error && disabled?.value != null && !disabled.error
     ? chart('state', t.adLds.accountState, [t.adLds.enabled, t.adLds.disabled], [enabled.value, disabled.value], ['green', 'red']) : null;
+  const passwordChart = (key: string, title: string, series: { metric: string; label: string; color: string }[]): ChartDataset | null => {
+    if (!result || series.some((s) => result.metrics[s.metric]?.value == null || result.metrics[s.metric]?.error)) return null;
+    return { ...chart(key, title, series.map((s) => s.label), series.map((s) => result.metrics[s.metric].value!), series.map((s) => s.color)), type: 'bar', disableTypeToggle: true };
+  };
+  const neverExpires = { metric: 'AdLdsAppPasswordNeverExpires', label: t.adLds.passwordNeverExpires, color: 'purple' };
+  const notRequired = { metric: 'AdLdsAppPasswordNotRequired', label: t.adLds.passwordNotRequired, color: 'amber' };
+  const optionsChart = passwordChart('options', t.adLds.accountOptions, [neverExpires, notRequired]);
+  const hygieneChart = passwordChart('hygiene', t.adLds.passwordHygiene, [neverExpires, notRequired,
+    { metric: 'AdLdsAppPasswordExpired', label: t.adLds.passwordExpired, color: 'red' }]);
+  const unavailableCharts = result ? [
+    !accountChart && t.adLds.accountState,
+    !optionsChart && t.adLds.accountOptions,
+    !hygieneChart && t.adLds.passwordHygiene,
+  ].filter((value): value is string => !!value) : [];
+  const userCharts = [accountChart, optionsChart, hygieneChart].filter((value): value is ChartDataset => value !== null);
 
   return (
     <div className="ad-sections" aria-busy={busy}>
@@ -139,10 +156,11 @@ export function AdLdsDashboard({ refresh, selection, onSelection }: {
             onKpi={(kpi) => void load(selection, kpi.key)} defaultOpen={false} />
           {categories.map((item) => (
             <CategoryAccordion key={item.title}
-              category={category(item.title, item.keys.map((key) => toKpi(key, result)), item.title === t.adLds.users && accountChart ? [accountChart] : [])}
-              chartError={item.title === t.adLds.users && !accountChart ? t.adLds.chartUnavailable : undefined}
+              category={category(item.title, item.keys.map((key) => toKpi(key, result)), item.title === t.adLds.users ? userCharts : [])}
+              chartError={item.title === t.adLds.users && unavailableCharts.length ? `${unavailableCharts.join(', ')}: ${t.adLds.chartUnavailable}` : undefined}
               onKpi={(kpi) => void load(selection, kpi.key)} />
           ))}
+          {canRunPerformance && <PerformanceTests dashboard="AdLds" selectedPartitions={selection} active={active} />}
         </>
       )}
       {detail && <KpiDetailModal kpi={detail.kpi} suppliedDetail={detail.data} canExport={false} showObjectActions={false} onClose={closeDetail} onExport={() => {}} />}

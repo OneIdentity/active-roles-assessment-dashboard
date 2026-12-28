@@ -71,6 +71,21 @@ public class AdLdsQueryEndpointTests : IDisposable
         }]);
     }
 
+    private void WithInstance(int ldapPort = 50389)
+    {
+        WithPartition();
+        var server = $"CN=server,CN=Servers,{Config}";
+        var settings = $"CN=NTDS Settings,{server}";
+        _server.WithSearch("objectClass=nTDSDSA", [new JsonObject
+        {
+            ["distinguishedName"] = settings, ["msDS-PortLDAP"] = ldapPort, ["msDS-PortSSL"] = 50636
+        }]);
+        _server.WithSearch("objectClass=server", [new JsonObject
+        {
+            ["distinguishedName"] = server, ["dNSHostName"] = "127.0.0.1"
+        }]);
+    }
+
     private int DirectoryRequests() => _server.Requests.Count(r => r.RequestMessage.Path == "/api/objects");
 
     [Fact]
@@ -82,6 +97,9 @@ public class AdLdsQueryEndpointTests : IDisposable
         Assert.False(response.IsSuccessStatusCode);
         var discovery = await client.GetAsync("/api/dashboard/adlds/partitions");
         Assert.False(discovery.IsSuccessStatusCode);
+        Assert.False((await client.PostAsJsonAsync("/api/diagnostics/adlds/targets", new { })).IsSuccessStatusCode);
+        Assert.False((await client.PostAsJsonAsync("/api/diagnostics/adlds/run", new { })).IsSuccessStatusCode);
+        Assert.False((await client.PostAsJsonAsync("/api/diagnostics/adlds/trends", new { })).IsSuccessStatusCode);
         Assert.Equal(0, DirectoryRequests());
     }
 
@@ -96,6 +114,9 @@ public class AdLdsQueryEndpointTests : IDisposable
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         var discovery = await client.GetAsync("/api/dashboard/adlds/partitions");
         Assert.Equal(HttpStatusCode.NotFound, discovery.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync("/api/diagnostics/adlds/targets", new { })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync("/api/diagnostics/adlds/run", new { })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync("/api/diagnostics/adlds/trends", new { })).StatusCode);
         Assert.Equal(before, DirectoryRequests());
     }
 
@@ -166,7 +187,33 @@ public class AdLdsQueryEndpointTests : IDisposable
         Assert.Equal(1, source.GetProperty("groups").GetProperty("value").GetInt64());
         var row = root.GetProperty("detail").GetProperty("rows")[0];
         Assert.Equal(new[] { Partition, Config, "Alice", $"CN=Alice,{Partition}" }, row.EnumerateArray().Select(e => e.GetString()).ToArray());
-        Assert.Equal(4, DirectoryRequests() - before);
+        Assert.Equal(5, DirectoryRequests() - before);
+    }
+
+    [Fact]
+    public async Task Password_chart_metrics_use_the_filtered_search_and_report_unknown_values()
+    {
+        WithPartition();
+        _server.WithSearch("objectClass=msDS-BindProxy", [new JsonObject
+        {
+            ["name"] = "App", ["distinguishedName"] = $"CN=App,{Partition}",
+            ["msDS-User-Account-Control-Computed"] = 0x10020, ["msDS-UserPasswordExpired"] = true
+        }], priority: 30);
+        using var client = await SignedIn(true);
+        var response = await client.PostAsJsonAsync("/api/dashboard/adlds/query", new { detailKpiKey = "AdLdsAppPasswordExpired" });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var metrics = doc.RootElement.GetProperty("metrics");
+        Assert.Equal(1, metrics.GetProperty("AdLdsAppPasswordExpired").GetProperty("value").GetInt64());
+        Assert.Equal(1, metrics.GetProperty("AdLdsAppPasswordNeverExpires").GetProperty("value").GetInt64());
+        Assert.Equal("App", doc.RootElement.GetProperty("detail").GetProperty("rows")[0][2].GetString());
+        _server.WithSearchError("objectClass=msDS-BindProxy", 500, priority: 20);
+        response = await client.PostAsJsonAsync("/api/dashboard/adlds/query", new { });
+        using var failed = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        metrics = failed.RootElement.GetProperty("metrics");
+        Assert.Equal(JsonValueKind.Null, metrics.GetProperty("AdLdsAppPasswordExpired").GetProperty("value").ValueKind);
+        Assert.False(string.IsNullOrEmpty(metrics.GetProperty("AdLdsAppPasswordExpired").GetProperty("error").GetString()));
+        Assert.Equal(1, metrics.GetProperty("AdLdsTotalUsers").GetProperty("value").GetInt64());
     }
 
     [Fact]
@@ -230,6 +277,133 @@ public class AdLdsQueryEndpointTests : IDisposable
         using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         Assert.Equal(0, doc.RootElement.GetProperty("availablePartitions").GetArrayLength());
         Assert.Equal(0, doc.RootElement.GetProperty("metrics").GetProperty("AdLdsPartitions").GetProperty("value").GetInt64());
+    }
+
+    [Fact]
+    public async Task Diagnostics_discover_scoped_targets_and_reject_stale_or_arbitrary_requests()
+    {
+        WithInstance();
+        using var client = await SignedIn(true);
+        var targets = await client.PostAsJsonAsync("/api/diagnostics/adlds/targets", new { });
+        Assert.Equal(HttpStatusCode.OK, targets.StatusCode);
+        Assert.True(targets.Headers.CacheControl?.NoStore);
+        using var json = JsonDocument.Parse(await targets.Content.ReadAsStringAsync());
+        Assert.Equal(2, json.RootElement.GetArrayLength());
+        Assert.Equal("127.0.0.1:50389 (LDAP)", json.RootElement[0].GetProperty("name").GetString());
+        Assert.Equal("127.0.0.1:50636 (LDAPS)", json.RootElement[1].GetProperty("name").GetString());
+        var id = json.RootElement[0].GetProperty("id").GetString();
+        var empty = await client.PostAsJsonAsync("/api/diagnostics/adlds/targets", new { selectedPartitions = Array.Empty<object>() });
+        Assert.Equal("[]", await empty.Content.ReadAsStringAsync());
+        var stale = await client.PostAsJsonAsync("/api/diagnostics/adlds/targets", new { selectedPartitions = new[] { new { configurationNamingContext = Config, namingContext = "DC=missing" } } });
+        Assert.Equal(HttpStatusCode.BadRequest, stale.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/diagnostics/adlds/run", new { targetIds = Array.Empty<string>() })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/diagnostics/adlds/run", new { targetIds = new[] { "arbitrary" } })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/diagnostics/adlds/run", new { targetIds = new[] { id }, testType = "Ping" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/diagnostics/targets?dashboard=AdLds")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/diagnostics/trends?dashboard=AdLds")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync("/api/diagnostics/run", new { dashboard = "AdLds" })).StatusCode);
+    }
+
+    [Fact]
+    public async Task Trends_return_only_currently_authorized_selected_targets_and_preserve_retention()
+    {
+        WithInstance();
+        using var client = await SignedIn(true);
+        using var targets = JsonDocument.Parse(await (await client.PostAsJsonAsync("/api/diagnostics/adlds/targets", new { })).Content.ReadAsStringAsync());
+        var id = targets.RootElement[0].GetProperty("id").GetString()!;
+        var store = _app!.Services.GetRequiredService<PerformanceTrendStore>();
+        void Record(string target, DateTimeOffset timestamp, long latency) => store.Record(DiagnosticsDashboard.AdLds, new DiagnosticsResult
+        {
+            CompletedUtc = timestamp,
+            Probes = [new DiagnosticsProbeResult { TargetId = target, TargetName = target, ServerType = DiagnosticsServerType.AdLdsInstance, TestType = DiagnosticsTestType.TcpConnect, Status = DiagnosticsStatus.Ok, LatencyMs = latency }]
+        }, TimeSpan.FromDays(1));
+        Record(id, DateTimeOffset.UtcNow.AddHours(-2), 1);
+        Record(id, DateTimeOffset.UtcNow, 2);
+        Record("not-authorized", DateTimeOffset.UtcNow, 3);
+        store.SetAdLdsSamplingFailed(true);
+
+        var shortResponse = await client.PostAsJsonAsync("/api/diagnostics/adlds/trends", new { periodHours = 1 });
+        Assert.Equal(HttpStatusCode.OK, shortResponse.StatusCode);
+        Assert.True(shortResponse.Headers.CacheControl?.NoStore);
+        using var shortResult = JsonDocument.Parse(await shortResponse.Content.ReadAsStringAsync());
+        Assert.True(shortResult.RootElement.GetProperty("samplingFailed").GetBoolean());
+        var shortSeries = Assert.Single(shortResult.RootElement.GetProperty("series").EnumerateArray());
+        Assert.Equal(id, shortSeries.GetProperty("targetId").GetString());
+        Assert.Equal(2, Assert.Single(shortSeries.GetProperty("samples").EnumerateArray()).GetProperty("latencyMs").GetInt64());
+
+        var longResponse = await client.PostAsJsonAsync("/api/diagnostics/adlds/trends", new { periodHours = 24 });
+        using var longResult = JsonDocument.Parse(await longResponse.Content.ReadAsStringAsync());
+        Assert.Equal(2, Assert.Single(longResult.RootElement.GetProperty("series").EnumerateArray()).GetProperty("samples").GetArrayLength());
+        var empty = await client.PostAsJsonAsync("/api/diagnostics/adlds/trends", new { selectedPartitions = Array.Empty<object>() });
+        using var emptyResult = JsonDocument.Parse(await empty.Content.ReadAsStringAsync());
+        Assert.Equal(0, emptyResult.RootElement.GetProperty("series").GetArrayLength());
+        var stale = await client.PostAsJsonAsync("/api/diagnostics/adlds/trends", new { selectedPartitions = new[] { new { configurationNamingContext = Config, namingContext = "DC=missing" } } });
+        Assert.Equal(HttpStatusCode.BadRequest, stale.StatusCode);
+    }
+
+    [Fact]
+    public async Task Diagnostics_resolves_only_replicas_of_selected_partitions()
+    {
+        WithInstance();
+        const string other = "DC=other,DC=example";
+        static JsonObject Reference(string name, string nc) => new()
+        {
+            ["distinguishedName"] = $"CN={name},CN=Partitions,{Config}", ["nCName"] = nc
+        };
+        var app = Reference("App", Partition);
+        app["msDS-NC-Replica-Locations"] = $"CN=NTDS Settings,CN=server,CN=Servers,{Config}";
+        _server.WithSearch("objectClass=crossRef",
+            [Reference("Config", Config), Reference("Schema", $"CN=Schema,{Config}"), app, Reference("Other", other)]);
+        using var client = await SignedIn(true);
+        var first = await client.PostAsJsonAsync("/api/diagnostics/adlds/targets", new
+        {
+            selectedPartitions = new[] { new { configurationNamingContext = Config, namingContext = Partition } }
+        });
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        using var json = JsonDocument.Parse(await first.Content.ReadAsStringAsync());
+        Assert.Equal(2, json.RootElement.GetArrayLength());
+        var invalid = await client.PostAsJsonAsync("/api/diagnostics/adlds/targets", new
+        {
+            selectedPartitions = new[] { new { configurationNamingContext = Config, namingContext = other } }
+        });
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, invalid.StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await client.PostAsJsonAsync("/api/diagnostics/adlds/targets", new { })).StatusCode);
+    }
+
+    [Fact]
+    public async Task Diagnostics_runs_a_selected_tcp_target()
+    {
+        var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        try
+        {
+            var port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+            WithInstance(port);
+            using var client = await SignedIn(true);
+            var targets = await client.PostAsJsonAsync("/api/diagnostics/adlds/targets", new { });
+            using var body = JsonDocument.Parse(await targets.Content.ReadAsStringAsync());
+            var id = body.RootElement[0].GetProperty("id").GetString();
+            var response = await client.PostAsJsonAsync("/api/diagnostics/adlds/run", new { targetIds = new[] { id }, testType = "TcpConnect" });
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            using var result = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            var probe = Assert.Single(result.RootElement.GetProperty("probes").EnumerateArray());
+            Assert.Equal("Ok", probe.GetProperty("status").GetString());
+            Assert.Equal("TcpConnect", probe.GetProperty("testType").GetString());
+            Assert.Equal($"127.0.0.1:{port} (LDAP)", probe.GetProperty("targetName").GetString());
+            Assert.Equal(id, probe.GetProperty("targetId").GetString());
+            Assert.Contains(port.ToString(), probe.GetProperty("message").GetString());
+        }
+        finally { listener.Stop(); }
+    }
+
+    [Fact]
+    public async Task Diagnostics_reports_instance_search_failures()
+    {
+        WithInstance();
+        _server.WithSearchError("objectClass=nTDSDSA", 500);
+        using var client = await SignedIn(true);
+        var response = await client.PostAsJsonAsync("/api/diagnostics/adlds/targets", new { });
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
     }
 
     [Fact]

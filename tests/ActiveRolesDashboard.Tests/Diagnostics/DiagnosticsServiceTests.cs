@@ -72,6 +72,47 @@ public class DiagnosticsServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Tcp_probe_connects_to_the_selected_port()
+    {
+        var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        try
+        {
+            var port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+            var target = Target("endpoint", DiagnosticsServerType.AdLdsInstance, host: "127.0.0.1", tests: [DiagnosticsTestType.TcpConnect]);
+            target.PrimaryPort = port;
+            var probe = Assert.Single((await Run(Create(), new DiagnosticsRequest(), target)).Probes);
+            Assert.Equal(DiagnosticsStatus.Ok, probe.Status);
+            Assert.Contains($"TCP {port} reachable", probe.Message);
+            Assert.NotNull(probe.LatencyMs);
+        }
+        finally { listener.Stop(); }
+    }
+
+    [Fact]
+    public async Task Explicit_tls_sends_a_tls_handshake_on_a_custom_port()
+    {
+        var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        try
+        {
+            var port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+            var target = Target("ldaps", DiagnosticsServerType.AdLdsInstance, host: "127.0.0.1", tests: [DiagnosticsTestType.LdapBind]);
+            target.PrimaryPort = port;
+            target.LdapUseTls = true;
+            var run = Task.Run(() => Run(Create(), new DiagnosticsRequest(), target));
+            using var peer = await listener.AcceptTcpClientAsync().WaitAsync(TimeSpan.FromSeconds(10));
+            var buffer = new byte[1];
+            Assert.Equal(1, await peer.GetStream().ReadAsync(buffer).AsTask().WaitAsync(TimeSpan.FromSeconds(10)));
+            Assert.Equal(0x16, buffer[0]);
+            peer.Close();
+            var probe = Assert.Single((await run.WaitAsync(TimeSpan.FromSeconds(10))).Probes);
+            Assert.Equal(DiagnosticsStatus.Fail, probe.Status);
+        }
+        finally { listener.Stop(); }
+    }
+
+    [Fact]
     public async Task Filters_by_server_type_test_type_and_target_ids()
     {
         WithPath("/web", 200);

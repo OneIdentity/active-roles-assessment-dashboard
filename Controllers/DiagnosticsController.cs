@@ -45,6 +45,8 @@ public class DiagnosticsController : ControllerBase
     /// </summary>
     private bool CallerCanRunPerformanceTests(DiagnosticsDashboard dashboard)
     {
+        // AD LDS uses caller-scoped discovery and must not use the shared-summary endpoints.
+        if (dashboard == DiagnosticsDashboard.AdLds) return false;
         var isActiveRolesAdmin = string.Equals(HttpContext.Session.GetString("IsActiveRolesAdmin"), "True", StringComparison.OrdinalIgnoreCase);
         var role = Enum.TryParse<DashboardRole>(HttpContext.Session.GetString("DashboardRole"), out var parsedRole)
             ? parsedRole
@@ -99,7 +101,7 @@ public class DiagnosticsController : ControllerBase
                 window = requested;
         }
 
-        var series = _trendStore.GetSeries(dashboard, window);
+        var series = _trendStore.GetSeries(dashboard, window, retention);
 
         var response = new PerformanceTrendResponse
         {

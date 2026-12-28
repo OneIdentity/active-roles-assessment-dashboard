@@ -41,6 +41,34 @@ public class DiagnosticsTargetProvider
         };
     }
 
+    /// <summary>Builds separate LDAP and LDAPS targets from caller-scoped instance discovery.</summary>
+    public IReadOnlyList<DiagnosticsTarget> BuildAdLdsTargets(IReadOnlyCollection<AdLdsInstance> instances)
+    {
+        ArgumentNullException.ThrowIfNull(instances);
+        var targets = new List<DiagnosticsTarget>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var instance in instances)
+        {
+            if (string.IsNullOrWhiteSpace(instance.SettingsDn) || string.IsNullOrWhiteSpace(instance.Host)
+                || instance.LdapPort is < 1 or > 65535 || instance.SslPort is < 1 or > 65535
+                || !seen.Add(instance.SettingsDn))
+                throw new InvalidDataException("AD LDS instance discovery returned an invalid or duplicate target.");
+            foreach (var (port, tls, protocol) in new[] { (instance.LdapPort, false, "LDAP"), (instance.SslPort, true, "LDAPS") })
+                targets.Add(new DiagnosticsTarget
+                {
+                    Id = $"adlds:{instance.SettingsDn}:{protocol}:{instance.Host}:{port}",
+                    Name = $"{instance.Host}:{port} ({protocol})",
+                    Host = instance.Host,
+                    Dn = instance.SettingsDn,
+                    ServerType = DiagnosticsServerType.AdLdsInstance,
+                    PrimaryPort = port,
+                    LdapUseTls = tls,
+                    ApplicableTests = [DiagnosticsTestType.TcpConnect, DiagnosticsTestType.LdapBind]
+                });
+        }
+        return targets;
+    }
+
     private List<DiagnosticsTarget> BuildActiveRolesTargets(DashboardSummary summary)
     {
         var config = _config.CurrentValue;

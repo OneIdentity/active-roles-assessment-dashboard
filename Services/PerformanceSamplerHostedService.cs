@@ -21,6 +21,7 @@ public class PerformanceSamplerHostedService : BackgroundService
     private readonly ServiceAccountTokenProvider _tokenProvider;
     private readonly DiagnosticsTargetProvider _targetProvider;
     private readonly DiagnosticsService _diagnostics;
+    private readonly ActiveRolesService _activeRoles;
     private readonly PerformanceTrendStore _store;
     private readonly IOptionsMonitor<ActiveRolesConfig> _config;
     private readonly ILogger<PerformanceSamplerHostedService> _logger;
@@ -31,6 +32,7 @@ public class PerformanceSamplerHostedService : BackgroundService
         ServiceAccountTokenProvider tokenProvider,
         DiagnosticsTargetProvider targetProvider,
         DiagnosticsService diagnostics,
+        ActiveRolesService activeRoles,
         PerformanceTrendStore store,
         IOptionsMonitor<ActiveRolesConfig> config,
         ILogger<PerformanceSamplerHostedService> logger,
@@ -41,6 +43,7 @@ public class PerformanceSamplerHostedService : BackgroundService
         _tokenProvider = tokenProvider;
         _targetProvider = targetProvider;
         _diagnostics = diagnostics;
+        _activeRoles = activeRoles;
         _store = store;
         _config = config;
         _logger = logger;
@@ -136,10 +139,9 @@ public class PerformanceSamplerHostedService : BackgroundService
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Performance sampling skipped: could not acquire service-account token.");
+            _store.SetAdLdsSamplingFailed(true);
             return;
         }
-        _ = token; // Token acquisition validates the service-account session; probes authenticate internally.
-
         var retention = options.RetentionWindow;
 
         foreach (DiagnosticsDashboard dashboard in Enum.GetValues<DiagnosticsDashboard>())
@@ -149,17 +151,33 @@ public class PerformanceSamplerHostedService : BackgroundService
 
             try
             {
-                var targets = _targetProvider.BuildTargets(dashboard, summary);
+                IReadOnlyList<DiagnosticsTarget> targets;
+                if (dashboard == DiagnosticsDashboard.AdLds)
+                {
+                    var discovery = await _activeRoles.GetAdLdsPartitionsAsync(token).ConfigureAwait(false);
+                    if (discovery.Error is not null)
+                        throw new InvalidDataException(discovery.Error);
+                    var instances = await _activeRoles.GetAdLdsInstancesAsync(token, discovery.Partitions).ConfigureAwait(false);
+                    targets = _targetProvider.BuildAdLdsTargets(instances);
+                }
+                else
+                    targets = _targetProvider.BuildTargets(dashboard, summary);
                 if (targets.Count == 0)
+                {
+                    if (dashboard == DiagnosticsDashboard.AdLds) _store.SetAdLdsSamplingFailed(false);
                     continue;
+                }
 
                 var request = new DiagnosticsRequest { Dashboard = dashboard };
                 var result = await _diagnostics.RunAsync(request, targets, ct).ConfigureAwait(false);
                 _store.Record(dashboard, result, retention);
+                if (dashboard == DiagnosticsDashboard.AdLds) _store.SetAdLdsSamplingFailed(false);
             }
             catch (Exception ex)
             {
                 // Isolate per-dashboard failures so one bad scope does not stop the others.
+                if (dashboard == DiagnosticsDashboard.AdLds)
+                    _store.SetAdLdsSamplingFailed(true);
                 _logger.LogWarning(ex, "Performance sampling failed for dashboard {Dashboard}.", dashboard);
             }
         }
