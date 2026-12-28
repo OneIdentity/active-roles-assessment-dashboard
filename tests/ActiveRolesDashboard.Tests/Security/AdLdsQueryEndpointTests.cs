@@ -160,6 +160,28 @@ public class AdLdsQueryEndpointTests : IDisposable
     }
 
     [Fact]
+    public async Task Inventory_errors_follow_the_signed_in_users_language_on_each_request()
+    {
+        WithPartition();
+        _server.WithSearchError("objectClass=domainDNS", 500);
+        using var client = await SignedIn(true);
+        var settings = _app!.Services.GetRequiredService<UserSettingsService>();
+        settings.Save(FakeActiveRolesServer.ValidUser, new UserSettings { Language = "fr" });
+        var response = await client.PostAsJsonAsync("/api/dashboard/adlds/query", new { });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var french = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var error = french.RootElement.GetProperty("availablePartitions")[0].GetProperty("nameError").GetString();
+        Assert.Contains("Échec de la collecte", error);
+
+        settings.Save(FakeActiveRolesServer.ValidUser, new UserSettings { Language = "en" });
+        response = await client.PostAsJsonAsync("/api/dashboard/adlds/query", new { });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var english = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        error = english.RootElement.GetProperty("availablePartitions")[0].GetProperty("nameError").GetString();
+        Assert.Contains("AD LDS partition root collection failed", error);
+    }
+
+    [Fact]
     public async Task Admin_receives_selected_counts_and_detail_from_one_inventory()
     {
         WithPartition();

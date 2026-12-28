@@ -90,6 +90,43 @@ public class DiagnosticsServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Ad_lds_probe_messages_use_request_culture_without_changing_other_targets()
+    {
+        var previous = System.Globalization.CultureInfo.CurrentUICulture;
+        System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
+        var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        try
+        {
+            var port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+            var lds = Target("lds", DiagnosticsServerType.AdLdsInstance, host: "127.0.0.1", tests: [DiagnosticsTestType.TcpConnect, DiagnosticsTestType.LdapBind]);
+            lds.PrimaryPort = port;
+            var other = Target("other", DiagnosticsServerType.SqlServer, host: "127.0.0.1", tests: [DiagnosticsTestType.LdapBind]);
+            var result = await Run(Create(withServiceAccount: false), new DiagnosticsRequest(), lds, other);
+            var tcp = Assert.Single(result.Probes, p => p.TargetId == "lds" && p.TestType == DiagnosticsTestType.TcpConnect);
+            Assert.Equal(DiagnosticsStatus.Ok, tcp.Status);
+            Assert.Contains($"TCP {port} accessible en", tcp.Message);
+            Assert.Contains("ms.", tcp.Message);
+            var skipped = Assert.Single(result.Probes, p => p.TargetId == "lds" && p.TestType == DiagnosticsTestType.LdapBind);
+            Assert.Equal(DiagnosticsStatus.Skipped, skipped.Status);
+            Assert.Equal("Le compte de service n'est pas configuré.", skipped.Message);
+            Assert.Equal("Service account is not configured.", Assert.Single(result.Probes, p => p.TargetId == "other").Message);
+
+            var invalid = Target("invalid", DiagnosticsServerType.AdLdsInstance, host: "127.0.0.1", tests: [DiagnosticsTestType.TcpConnect]);
+            invalid.PrimaryPort = -1;
+            var failure = Assert.Single((await Run(Create(), new DiagnosticsRequest(), invalid)).Probes);
+            Assert.Equal(DiagnosticsStatus.Fail, failure.Status);
+            Assert.StartsWith("Échec de la connexion TCP au port -1 : ", failure.Message);
+            Assert.True(failure.Message.Length > "Échec de la connexion TCP au port -1 : ".Length);
+        }
+        finally
+        {
+            listener.Stop();
+            System.Globalization.CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    [Fact]
     public async Task Explicit_tls_sends_a_tls_handshake_on_a_custom_port()
     {
         var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);

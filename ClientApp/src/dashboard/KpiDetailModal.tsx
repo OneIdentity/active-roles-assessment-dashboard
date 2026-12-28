@@ -35,10 +35,11 @@ interface Props {
   onClose: () => void;
   suppliedDetail?: KpiDetail;
   showObjectActions?: boolean;
+  columnLabels?: Record<string, string>;
 }
 
 /** React port of the UX `_KpiDetailModal.cshtml`. */
-export function KpiDetailModal({ kpi, canExport, onExport, onClose, suppliedDetail, showObjectActions = true }: Props) {
+export function KpiDetailModal({ kpi, canExport, onExport, onClose, suppliedDetail, showObjectActions = true, columnLabels }: Props) {
   const [detail, setDetail] = useState<KpiDetail | null>(null);
   const [failed, setFailed] = useState(false);
   const dialogRef = useRef<HTMLElement>(null);
@@ -146,7 +147,7 @@ export function KpiDetailModal({ kpi, canExport, onExport, onClose, suppliedDeta
                 <div className="kpi-detail-scroll" tabIndex={0} role="region" aria-label={t.detailTableRegion(kpi.label)}>
                 <table className="kpi-detail-table">
                   <thead><tr>{detail.columns.map((c, j) => {
-                                      const label = j === excludedCol ? t.excluded : c;
+                                      const label = j === excludedCol ? t.excluded : columnLabels?.[c] ?? c;
                                       const dir = sort?.col === j ? sort.dir : null;
                                       return (
                                         <th key={c} scope="col" className={colClass(j)} aria-sort={dir === 'asc' ? 'ascending' : dir === 'desc' ? 'descending' : 'none'}>

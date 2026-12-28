@@ -163,7 +163,9 @@ export function AdLdsDashboard({ refresh, selection, onSelection, canRunPerforma
           {canRunPerformance && <PerformanceTests dashboard="AdLds" selectedPartitions={selection} active={active} />}
         </>
       )}
-      {detail && <KpiDetailModal kpi={detail.kpi} suppliedDetail={detail.data} canExport={false} showObjectActions={false} onClose={closeDetail} onExport={() => {}} />}
+      {detail && <KpiDetailModal kpi={detail.kpi} suppliedDetail={detail.data} canExport={false} showObjectActions={false}
+        columnLabels={{ 'Partition': t.adLds.detailPartition, 'Configuration partition': t.adLds.configuration, 'Replica location': t.adLds.detailReplica, 'Name': t.adLds.detailName, 'Distinguished Name': t.adLds.detailDn }}
+        onClose={closeDetail} onExport={() => {}} />}
     </div>
   );
 }

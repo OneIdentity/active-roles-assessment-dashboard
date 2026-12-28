@@ -43,15 +43,15 @@ public static class AdLdsKpiProjection
             var replicas = partition.Partition.ReplicaLocations;
             if (replicas.Count == 0 || replicas.Any(string.IsNullOrWhiteSpace) || replicas.Distinct(StringComparer.OrdinalIgnoreCase).Count() != replicas.Count)
             {
-                instanceError = $"AD LDS replica locations are missing or invalid for partition '{partition.Partition.NamingContext}'.";
+                instanceError = AdLdsLocalizer.Text("ReplicaInvalid", partition.Partition.NamingContext);
                 break;
             }
             instanceRows.AddRange(replicas.Select(replica => (IReadOnlyList<string>)[partition.Partition.NamingContext, partition.Partition.ConfigurationNamingContext, replica]));
         }
         result["AdLdsPartitionInstances"] = instanceError is null ? FromRows(["Partition", "Configuration partition", "Replica location"], instanceRows) : Failed(instanceError);
 
-        var (users, usersError) = CollectItems(inventory, p => p.Users, "users");
-        var (groups, groupsError) = CollectItems(inventory, p => p.Groups, "groups");
+        var (users, usersError) = CollectItems(inventory, p => p.Users, "Users");
+        var (groups, groupsError) = CollectItems(inventory, p => p.Groups, "Groups");
         result["AdLdsTotalUsers"] = usersError is null ? FromItems(users) : Failed(usersError);
         result["AdLdsTotalGroups"] = groupsError is null ? FromItems(groups) : Failed(groupsError);
 
@@ -71,12 +71,12 @@ public static class AdLdsKpiProjection
                 else if (value == metric.Expected) matching.Add(user);
             }
             result[metric.Key] = unknown > 0
-                ? Failed($"AD LDS account state is unavailable or inconsistent for {unknown} user(s).")
+                ? Failed(AdLdsLocalizer.Text("AccountUnknown", unknown))
                 : FromItems(matching);
         }
 
         var (passwordUsers, passwordError) = CollectItems(inventory,
-            p => p.PasswordUsers ?? DatasetResult.Failed("AD LDS password chart users were not collected."), "password chart users");
+            p => p.PasswordUsers ?? DatasetResult.Failed(AdLdsLocalizer.Text("PasswordNotCollected")), "PasswordUsers");
         foreach (var (key, attribute, flag) in new[]
         {
             ("AdLdsAppPasswordNotRequired", "ms-DS-UserPasswordNotRequired", (uint?)0x20),
@@ -98,7 +98,7 @@ public static class AdLdsKpiProjection
                 else if (value.Value) matching.Add(user);
             }
             result[key] = unknown > 0
-                ? Failed($"AD LDS password state is unavailable or invalid for {unknown} user(s).")
+                ? Failed(AdLdsLocalizer.Text("PasswordUnknown", unknown))
                 : FromItems(matching);
         }
         return result;
@@ -115,15 +115,15 @@ public static class AdLdsKpiProjection
         {
             var data = dataset(partition);
             if (data.Error is not null)
-                return ([], $"AD LDS {label} are unavailable for partition '{partition.Partition.NamingContext}': {data.Error}");
+                return ([], AdLdsLocalizer.Text("DatasetUnavailable", AdLdsLocalizer.Text(label), partition.Partition.NamingContext, data.Error));
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var item in data.Items)
             {
                 var dn = ReadText(item, "distinguishedName");
                 if (string.IsNullOrWhiteSpace(dn) || !seen.Add(dn))
-                    return ([], $"AD LDS {label} contain a missing or duplicate distinguished name in partition '{partition.Partition.NamingContext}'.");
+                    return ([], AdLdsLocalizer.Text("DatasetDuplicate", AdLdsLocalizer.Text(label), partition.Partition.NamingContext));
                 if (!IsWithinPartition(dn, partition.Partition.NamingContext))
-                    return ([], $"AD LDS {label} contain an object outside partition '{partition.Partition.NamingContext}'.");
+                    return ([], AdLdsLocalizer.Text("DatasetOutside", AdLdsLocalizer.Text(label), partition.Partition.NamingContext));
                 items.Add(new SourceItem(partition.Partition.NamingContext, partition.Partition.ConfigurationNamingContext, item));
             }
         }
