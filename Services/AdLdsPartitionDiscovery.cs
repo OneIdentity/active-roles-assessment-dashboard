@@ -60,7 +60,7 @@ public static class AdLdsPartitionDiscovery
         return result;
     }
 
-    private static string? ParentDn(string dn)
+    internal static string? ParentDn(string dn)
     {
         var escaped = false;
         var quoted = false;
