@@ -329,9 +329,53 @@ public class DashboardController : ControllerBase
         public List<string>? Segments { get; set; }
     }
 
+    public sealed class AdLdsQueryRequest
+    {
+        /// <summary>Null selects all discovered partitions; an empty list selects none.</summary>
+        public List<AdLdsPartitionKey>? SelectedPartitions { get; set; }
+        /// <summary>When provided, include the detail table for this KPI in the same response.</summary>
+        public string? DetailKpiKey { get; set; }
+    }
+
     // ---------------------------------------------------------------------
     // Endpoints
     // ---------------------------------------------------------------------
+
+    [HttpPost("adlds/query")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> QueryAdLds([FromBody] AdLdsQueryRequest request)
+    {
+        var token = DashboardDataService.GetAccessToken(HttpContext);
+        if (string.IsNullOrWhiteSpace(token)) return Unauthorized();
+        var access = await _data.ResolveAccessAsync(HttpContext, token);
+        if (!access.IsActiveRolesAdmin || !access.HasPermission(DashboardPermission.ViewAdLdsDashboard))
+            return NotFound();
+
+        var inventory = await _data.LoadAdLdsInventoryAsync(HttpContext, access);
+        if (inventory.DiscoveryError is not null)
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new { error = inventory.DiscoveryError });
+
+        var selected = AdLdsPartitionSelection.Apply(inventory, request.SelectedPartitions);
+        if (selected.DiscoveryError is not null)
+            return BadRequest(new { error = selected.DiscoveryError });
+
+        var metrics = AdLdsKpiProjection.Create(selected);
+        AdLdsKpiProjection.Metric? detail = null;
+        if (request.DetailKpiKey is not null && !metrics.TryGetValue(request.DetailKpiKey, out detail))
+            return BadRequest(new { error = "Unknown AD LDS KPI." });
+
+        return Ok(new
+        {
+            availablePartitions = inventory.Partitions.Select(p => new AdLdsPartitionKey(
+                p.Partition.ConfigurationNamingContext, p.Partition.NamingContext)),
+            metrics = metrics.ToDictionary(pair => pair.Key, pair => new
+            {
+                value = pair.Value.Result.Error is null ? (long?)pair.Value.Result.Value : null,
+                error = pair.Value.Result.Error
+            }),
+            detail = detail?.Table
+        });
+    }
 
     [HttpGet]
     public async Task<IActionResult> Get()

@@ -212,6 +212,25 @@ public sealed class DashboardDataService
     }
 
     /// <summary>
+    /// Loads AD LDS inventory using the current Active Roles administrator's token. Delegated and
+    /// dashboard-only administrators remain blocked until AD LDS object visibility can be verified.
+    /// This path deliberately does not use or populate the shared service-account cache.
+    /// </summary>
+    public async Task<AdLdsInventory> LoadAdLdsInventoryAsync(HttpContext http, DashboardAccess access)
+    {
+        ArgumentNullException.ThrowIfNull(http);
+        ArgumentNullException.ThrowIfNull(access);
+        if (!access.IsActiveRolesAdmin || !access.HasPermission(DashboardPermission.ViewAdLdsDashboard))
+            throw new UnauthorizedAccessException("AD LDS inventory requires an Active Roles administrator with dashboard permission.");
+
+        var token = GetAccessToken(http);
+        if (string.IsNullOrWhiteSpace(token))
+            throw new InvalidOperationException("An Active Roles session token is required to load AD LDS inventory.");
+
+        return await _arService.GetAdLdsInventoryAsync(token);
+    }
+
+    /// <summary>
     /// Loads the FULL (permission-scoped, UNFILTERED) dashboard summary from the shared superset
     /// (or a direct per-user query when the cache is cold), and caches it plus the derived overview
     /// totals per user. The caller applies the active segment filter afterwards.

@@ -44,7 +44,7 @@ For the **Active Directory**, **Entra ID**, **Exchange**, and **Licensing** dash
 
 Permissions are a **closed enum set**. Each one gates a specific view or action and is enforced **server-side** (not just hidden in the UI).
 
-The AD LDS dashboard and performance permissions are registered in preparation for that dashboard; its views, diagnostics and server-side enforcement are not yet implemented.
+The AD LDS dashboard and performance permissions are registered in preparation for that dashboard; its tab, exports and diagnostics are not yet implemented. The preparatory `POST /api/dashboard/adlds/query` endpoint requires both Active Roles administrator status and the AD LDS view permission, uses the caller's session token, and does not fall back to the shared cache. This temporary restriction does not yet provide Auditor or delegated access. Each query recollects the inventory; its optional partition selection and KPI detail use the same collected data. Discovery errors return HTTP 503 rather than an empty result, and failed metric values are null with an error.
 
 | Permission | Governs | Enforced at |
 |------------|---------|-------------|
@@ -53,7 +53,7 @@ The AD LDS dashboard and performance permissions are registered in preparation f
 | **Manage System settings** | Modify the *System settings* category (REST API, filters, licensing, thresholds). | `Settings` page (POST). |
 | **View Active Roles dashboard** | See the Active Roles configuration dashboard. | Tile visibility + direct-URL guard. |
 | **View Active Directory dashboard** | See the AD dashboard (or delegated AD data). | Tile visibility + direct-URL guard. |
-| **View AD LDS dashboard** | Reserved for access to the planned AD LDS dashboard. | Not yet implemented. |
+| **View AD LDS dashboard** | Reserved for access to the planned AD LDS dashboard. | Preparatory query endpoint only; also requires Active Roles administrator status. |
 | **View Entra Id dashboard** | See the Entra ID dashboard (or delegated Entra data). | Tile visibility + direct-URL guard. |
 | **View Exchange dashboard** | See the Exchange dashboard (requires Exchange deployed + view/admin/delegated). | Tile visibility + direct-URL guard. |
 | **View Licensing dashboard** | See the Licensing dashboard (or delegated licensing data). | Tile visibility + direct-URL guard. |
