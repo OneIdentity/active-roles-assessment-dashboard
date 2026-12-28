@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  getPerfTargets, getPerfTrends, runPerfTests,
-  type PerfProbe, type PerfStatus, type PerfTarget, type PerfTrendSeries,
+  getAdLdsPerfTargets, getAdLdsPerfTrends, getPerfTargets, getPerfTrends, runAdLdsPerfTests, runPerfTests,
+  type AdLdsPartitionKey, type PerfProbe, type PerfStatus, type PerfTarget, type PerfTrendSeries,
 } from './api';
 import { formatNumber } from './strings';
 import { pt } from './perfStrings';
@@ -15,7 +15,7 @@ const statusClass = (s: PerfStatus) =>
 const testLabel = (k: string) => pt.test[k] ?? k;
 const serverLabel = (k: string) => pt.server[k] ?? k;
 
-export function PerformanceTests({ dashboard }: { dashboard: string }) {
+export function PerformanceTests({ dashboard, selectedPartitions = null, active = true }: { dashboard: string; selectedPartitions?: AdLdsPartitionKey[] | null; active?: boolean }) {
   const [targets, setTargets] = useState<PerfTarget[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [testType, setTestType] = useState('');
@@ -29,7 +29,7 @@ export function PerformanceTests({ dashboard }: { dashboard: string }) {
     setTargets(null);
     setLoadError(null);
     setProbes(null);
-    getPerfTargets(dashboard)
+    (dashboard === 'AdLds' ? getAdLdsPerfTargets(selectedPartitions) : getPerfTargets(dashboard))
       .then((r) => {
         if (cancelled) return;
         if (!Array.isArray(r)) { setLoadError(r.error); setTargets([]); return; }
@@ -38,7 +38,7 @@ export function PerformanceTests({ dashboard }: { dashboard: string }) {
       })
       .catch(() => { if (!cancelled) { setLoadError(pt.loadFailed); setTargets([]); } });
     return () => { cancelled = true; };
-  }, [dashboard]);
+  }, [dashboard, selectedPartitions]);
 
   const testTypes = useMemo(
     () => Array.from(new Set((targets ?? []).flatMap((x) => x.applicableTests))),
@@ -64,19 +64,21 @@ export function PerformanceTests({ dashboard }: { dashboard: string }) {
     setRunning(true);
     setRunError(null);
     try {
-      const r = await runPerfTests(dashboard, testType || null, ids);
+      const r = dashboard === 'AdLds'
+        ? await runAdLdsPerfTests(selectedPartitions, testType || null, ids)
+        : await runPerfTests(dashboard, testType || null, ids);
       if (r.error) { setRunError(r.error); setProbes([]); } else setProbes(r.probes);
     } catch {
       setRunError(pt.loadFailed);
     } finally {
       setRunning(false);
     }
-  }, [dashboard, testType, selected, visibleTargets]);
+  }, [dashboard, selectedPartitions, testType, selected, visibleTargets]);
 
   const selectedCount = visibleTargets.filter((x) => selected.has(x.id)).length;
 
   return (
-    <details className="iris-accordion ad-category-accordion perf-tests">
+    <details className={`iris-accordion ad-category-accordion perf-tests${dashboard === 'AdLds' ? ' perf-tests-adlds' : ''}`}>
       <summary className="iris-accordion-header">
         <span className="iris-accordion-caret" aria-hidden="true" />
         <span>{pt.title}</span>
@@ -136,7 +138,7 @@ export function PerformanceTests({ dashboard }: { dashboard: string }) {
           </>
         )}
 
-        <PerfTrend dashboard={dashboard} />
+        <PerfTrend dashboard={dashboard} selectedPartitions={selectedPartitions} active={active} />
       </div>
     </details>
   );
@@ -206,19 +208,30 @@ const W = 640;
 const H = 200;
 const PAD = { top: 12, right: 16, bottom: 28, left: 48 };
 
-function PerfTrend({ dashboard }: { dashboard: string }) {
+function PerfTrend({ dashboard, selectedPartitions, active }: { dashboard: string; selectedPartitions: AdLdsPartitionKey[] | null; active: boolean }) {
   const [period, setPeriod] = useState(24);
   const [series, setSeries] = useState<PerfTrendSeries[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [sampling, setSampling] = useState<'disabled' | 'failed' | null>(null);
+  const [missingLatency, setMissingLatency] = useState(false);
 
   useEffect(() => {
+    if (!active) return;
     let cancelled = false;
     setFailed(false);
-    getPerfTrends(dashboard, period)
-      .then((r) => { if (!cancelled) setSeries(r.series.filter((s) => s.samples.some((x) => x.latencyMs != null))); })
+    setSampling(null);
+    setMissingLatency(false);
+    setSeries(null);
+    (dashboard === 'AdLds' ? getAdLdsPerfTrends(selectedPartitions, period) : getPerfTrends(dashboard, period))
+      .then((r) => {
+        if (cancelled) return;
+        setSampling(r.samplingEnabled === false ? 'disabled' : r.samplingFailed ? 'failed' : null);
+        setMissingLatency(dashboard === 'AdLds' && r.series.some((s) => s.samples.some((x) => x.latencyMs == null)));
+        setSeries(r.series.filter((s) => s.samples.some((x) => x.latencyMs != null)));
+      })
       .catch(() => { if (!cancelled) { setFailed(true); setSeries([]); } });
     return () => { cancelled = true; };
-  }, [dashboard, period]);
+  }, [dashboard, period, selectedPartitions, active]);
 
   // Group series by test type so each chart compares targets on a common scale.
   const groups = useMemo(() => {
@@ -242,7 +255,9 @@ function PerfTrend({ dashboard }: { dashboard: string }) {
       </div>
       <p className="muted">{pt.trendIntro}</p>
       {failed && <p className="perf-error" role="alert">{pt.loadFailed}</p>}
-      {series && !failed && groups.length === 0 && <p className="muted">{pt.trendEmpty}</p>}
+      {sampling && <p className="perf-error" role="alert">{sampling === 'disabled' ? pt.samplingDisabled : pt.samplingFailed}</p>}
+      {missingLatency && <p className="perf-error" role="alert">{pt.trendMissingLatency}</p>}
+      {series && !failed && !sampling && !missingLatency && groups.length === 0 && <p className="muted">{pt.trendEmpty}</p>}
       <div className="perf-trend-charts">
         {groups.map(([test, list]) => <TrendChart key={test} title={testLabel(test)} series={list} />)}
       </div>
@@ -279,10 +294,14 @@ function TrendChart({ title, series }: { title: string; series: PerfTrendSeries[
         ))}
         {series.map((s, si) => {
           const pts = s.samples.filter((p) => p.latencyMs != null);
+          const segments: string[][] = [[]];
+          for (const sample of s.samples) {
+            if (sample.latencyMs == null) segments.push([]);
+            else segments[segments.length - 1].push(`${x(Date.parse(sample.timestampUtc))},${y(sample.latencyMs)}`);
+          }
           return (
             <g key={s.targetId + s.testType}>
-              <polyline fill="none" stroke={seriesColor(si)} strokeWidth="2"
-                points={pts.map((p) => `${x(Date.parse(p.timestampUtc))},${y(p.latencyMs ?? 0)}`).join(' ')} />
+              {segments.map((points, i) => <polyline key={i} fill="none" stroke={seriesColor(si)} strokeWidth="2" points={points.join(' ')} />)}
               {pts.map((p, i) => (
                 <circle key={i} cx={x(Date.parse(p.timestampUtc))} cy={y(p.latencyMs ?? 0)} r="2.5" fill={seriesColor(si)}>
                   <title>{`${seriesLabel(s)}: ${formatNumber(p.latencyMs ?? 0)} ms – ${timeFmt(Date.parse(p.timestampUtc))}`}</title>

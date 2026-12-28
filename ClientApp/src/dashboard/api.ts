@@ -253,6 +253,27 @@ export interface KpiDetail {
   webInterfaceUrl?: string;
 }
 
+export interface AdLdsPartitionKey {
+  configurationNamingContext: string;
+  namingContext: string;
+}
+
+export interface AdLdsPartitionDisplay extends AdLdsPartitionKey {
+  displayName: string | null;
+  nameError: string | null;
+}
+
+export interface AdLdsQueryResult {
+  availablePartitions: AdLdsPartitionDisplay[];
+  metrics: Record<string, { value: number | null; error: string | null }>;
+  partitionSummaries: {
+    partition: AdLdsPartitionKey;
+    users: { value: number | null; error: string | null };
+    groups: { value: number | null; error: string | null };
+  }[];
+  detail: { columns: string[]; rows: string[][]; error: string | null } | null;
+}
+
 export interface RefreshStatus {
   sequence: number;
   refreshing: boolean;
@@ -300,6 +321,16 @@ export const getDashboard = () => request<DashboardPayload>('/api/dashboard');
 
 export const getDashboardView = (key: string) =>
   request<DashboardView>(`/api/dashboard/view/${encodeURIComponent(key)}`);
+
+export const getAdLdsPartitions = () =>
+  request<{ partitions: AdLdsPartitionKey[] }>('/api/dashboard/adlds/partitions');
+
+export const queryAdLds = (selectedPartitions: AdLdsPartitionKey[] | null, detailKpiKey?: string) =>
+  request<AdLdsQueryResult>('/api/dashboard/adlds/query', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ selectedPartitions, detailKpiKey }),
+  });
 
 export const rebuildCache = () =>
   request<{ refreshFrom: number }>('/api/dashboard/rebuild', { method: 'POST' });
@@ -355,13 +386,30 @@ export interface PerfTrendResponse {
   intervalMinutes: number;
   retentionHours: number;
   series: PerfTrendSeries[];
+  samplingEnabled?: boolean;
+  samplingFailed?: boolean;
 }
 
 export const getPerfTargets = (dashboard: string) =>
   request<PerfTarget[] | { error: string }>(`/api/diagnostics/targets?dashboard=${encodeURIComponent(dashboard)}`);
 
+export const getAdLdsPerfTargets = (selectedPartitions: AdLdsPartitionKey[] | null) =>
+  request<PerfTarget[]>('/api/diagnostics/adlds/targets', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ selectedPartitions }),
+  });
+
+export const runAdLdsPerfTests = (selectedPartitions: AdLdsPartitionKey[] | null, testType: string | null, targetIds: string[]) =>
+  request<PerfRunResult>('/api/diagnostics/adlds/run', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ selectedPartitions, testType, targetIds }),
+  });
+
 export const getPerfTrends = (dashboard: string, periodHours: number) =>
   request<PerfTrendResponse>(`/api/diagnostics/trends?dashboard=${encodeURIComponent(dashboard)}&periodHours=${periodHours}`);
+
+export const getAdLdsPerfTrends = (selectedPartitions: AdLdsPartitionKey[] | null, periodHours: number) =>
+  request<PerfTrendResponse>('/api/diagnostics/adlds/trends', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ selectedPartitions, periodHours }),
+  });
 
 export const runPerfTests = (dashboard: string, testType: string | null, targetIds: string[]) =>
   request<PerfRunResult>('/api/diagnostics/run', {

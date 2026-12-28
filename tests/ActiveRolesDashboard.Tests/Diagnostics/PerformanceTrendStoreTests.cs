@@ -89,6 +89,18 @@ public class PerformanceTrendStoreTests
     }
 
     [Fact]
+    public void Short_window_does_not_discard_samples_within_retention()
+    {
+        var store = new PerformanceTrendStore();
+        var now = DateTimeOffset.UtcNow;
+        store.Record(DiagnosticsDashboard.AdLds, Run(now.AddHours(-5), Probe("instance", ms: 1)), Day);
+        store.Record(DiagnosticsDashboard.AdLds, Run(now.AddMinutes(-5), Probe("instance", ms: 2)), Day);
+
+        Assert.Equal([2L], store.GetSeries(DiagnosticsDashboard.AdLds, TimeSpan.FromHours(1), Day).Single().Samples.Select(s => s.LatencyMs));
+        Assert.Equal([1L, 2L], store.GetSeries(DiagnosticsDashboard.AdLds, Day, Day).Single().Samples.Select(s => s.LatencyMs));
+    }
+
+    [Fact]
     public void Missing_completion_time_uses_now()
     {
         var store = new PerformanceTrendStore();

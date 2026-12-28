@@ -129,6 +129,9 @@ public class DiagnosticsService
                 case DiagnosticsTestType.LdapBind:
                     await LdapBindAsync(target, probe).ConfigureAwait(false);
                     break;
+                case DiagnosticsTestType.TcpConnect:
+                    await TcpConnectAsync(target, probe, cts.Token).ConfigureAwait(false);
+                    break;
                 case DiagnosticsTestType.RestGet:
                     await RestGetAsync(target, probe, cts.Token).ConfigureAwait(false);
                     break;
@@ -156,12 +159,17 @@ public class DiagnosticsService
         catch (OperationCanceledException)
         {
             probe.Status = DiagnosticsStatus.Fail;
-            probe.Message = $"Timed out after {budget.TotalSeconds:0}s.";
+            probe.Message = target.ServerType == DiagnosticsServerType.AdLdsInstance
+                ? AdLdsLocalizer.Text("Timeout", budget.TotalSeconds) : $"Timed out after {budget.TotalSeconds:0}s.";
         }
         catch (Exception ex)
         {
             probe.Status = DiagnosticsStatus.Fail;
-            probe.Message = ex.Message;
+            probe.Message = target.ServerType == DiagnosticsServerType.AdLdsInstance
+                ? test == DiagnosticsTestType.TcpConnect
+                    ? AdLdsLocalizer.Text("TcpFailed", target.PrimaryPort, ex.Message)
+                    : AdLdsLocalizer.Text("ProbeError", ex.Message)
+                : ex.Message;
         }
 
         return probe;
@@ -226,6 +234,20 @@ public class DiagnosticsService
         }
     }
 
+    private static async Task TcpConnectAsync(DiagnosticsTarget target, DiagnosticsProbeResult probe, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(target.Host) || target.PrimaryPort is < 1 or > 65535)
+            throw new InvalidDataException("TCP target host or port is invalid.");
+        var sw = Stopwatch.StartNew();
+        using var tcp = new TcpClient();
+        await tcp.ConnectAsync(target.Host, target.PrimaryPort, ct).ConfigureAwait(false);
+        probe.Status = DiagnosticsStatus.Ok;
+        probe.LatencyMs = sw.ElapsedMilliseconds;
+        probe.Message = target.ServerType == DiagnosticsServerType.AdLdsInstance
+            ? AdLdsLocalizer.Text("TcpOk", target.PrimaryPort, sw.ElapsedMilliseconds)
+            : $"TCP {target.PrimaryPort} reachable in {sw.ElapsedMilliseconds} ms.";
+    }
+
     /// <summary>
     /// Binds to the target host's RootDSE using the configured service account. A successful
     /// bind confirms both LDAP reachability and that the service account can authenticate.
@@ -238,7 +260,8 @@ public class DiagnosticsService
         if (string.IsNullOrWhiteSpace(sa.Username))
         {
             probe.Status = DiagnosticsStatus.Skipped;
-            probe.Message = "Service account is not configured.";
+            probe.Message = target.ServerType == DiagnosticsServerType.AdLdsInstance
+                ? AdLdsLocalizer.Text("NoAccount") : "Service account is not configured.";
             return Task.CompletedTask;
         }
 
@@ -250,7 +273,8 @@ public class DiagnosticsService
         catch (Exception ex)
         {
             probe.Status = DiagnosticsStatus.Fail;
-            probe.Message = $"Could not read service-account password: {ex.Message}";
+            probe.Message = target.ServerType == DiagnosticsServerType.AdLdsInstance
+                ? AdLdsLocalizer.Text("SecretError", ex.Message) : $"Could not read service-account password: {ex.Message}";
             return Task.CompletedTask;
         }
 
@@ -283,7 +307,7 @@ public class DiagnosticsService
                 Timeout = ProbeTimeout
             };
             connection.SessionOptions.ProtocolVersion = 3;
-            if (port == 636 || port == 3269)
+            if (target.LdapUseTls ?? (port == 636 || port == 3269))
             {
                 connection.SessionOptions.SecureSocketLayer = true;
                 if (_config.CurrentValue.IgnoreSslErrors)
@@ -298,19 +322,23 @@ public class DiagnosticsService
 
             probe.Status = DiagnosticsStatus.Ok;
             probe.LatencyMs = sw.ElapsedMilliseconds;
-            probe.Message = response.Entries.Count > 0
-                ? $"LDAP bind + RootDSE read on port {port} in {sw.ElapsedMilliseconds} ms."
-                : $"LDAP bind on port {port} succeeded in {sw.ElapsedMilliseconds} ms.";
+            probe.Message = target.ServerType == DiagnosticsServerType.AdLdsInstance
+                ? AdLdsLocalizer.Text(response.Entries.Count > 0 ? "LdapRootOk" : "LdapOk", port, sw.ElapsedMilliseconds)
+                : response.Entries.Count > 0
+                    ? $"LDAP bind + RootDSE read on port {port} in {sw.ElapsedMilliseconds} ms."
+                    : $"LDAP bind on port {port} succeeded in {sw.ElapsedMilliseconds} ms.";
         }
         catch (LdapException ex)
         {
             probe.Status = DiagnosticsStatus.Fail;
-            probe.Message = $"LDAP bind failed on port {port}: {ex.Message}";
+            probe.Message = target.ServerType == DiagnosticsServerType.AdLdsInstance
+                ? AdLdsLocalizer.Text("LdapFailed", port, ex.Message) : $"LDAP bind failed on port {port}: {ex.Message}";
         }
         catch (Exception ex)
         {
             probe.Status = DiagnosticsStatus.Fail;
-            probe.Message = $"LDAP error on port {port}: {ex.Message}";
+            probe.Message = target.ServerType == DiagnosticsServerType.AdLdsInstance
+                ? AdLdsLocalizer.Text("LdapError", port, ex.Message) : $"LDAP error on port {port}: {ex.Message}";
         }
 
         return Task.CompletedTask;

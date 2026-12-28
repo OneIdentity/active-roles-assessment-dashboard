@@ -4,27 +4,28 @@ import { t } from './strings';
 
 type Dimension = 'Domain' | 'Tenant';
 
-interface DimensionProps {
-  dimension: Dimension;
+interface SelectorProps {
   label: string;
   available: string[];
   selected: string[];
-  onApply: (dimension: Dimension, segments: string[]) => void;
+  displayLabel?: (value: string) => string;
+  onApply: (segments: string[]) => void;
 }
 
-function SegmentDimension({ dimension, label, available, selected, onApply }: DimensionProps) {
+export function SegmentSelector({ label, available, selected, displayLabel, onApply }: SelectorProps) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<Set<string>>(() => new Set(selected));
   const ref = useRef<HTMLDivElement>(null);
+  const selectedKey = JSON.stringify(selected);
 
-  useEffect(() => { setDraft(new Set(selected)); }, [selected]);
+  useEffect(() => { setDraft(new Set(JSON.parse(selectedKey) as string[])); }, [selectedKey]);
 
   const close = (apply: boolean) => {
     setOpen(false);
     if (!apply) return;
     const next = available.filter((s) => draft.has(s));
     const unchanged = next.length === selected.length && next.every((s) => selected.includes(s));
-    if (!unchanged) onApply(dimension, next);
+    if (!unchanged) onApply(next);
   };
 
   useEffect(() => {
@@ -65,7 +66,7 @@ function SegmentDimension({ dimension, label, available, selected, onApply }: Di
               <li className="segment-filter-item" key={s}>
                 <label>
                   <input type="checkbox" checked={draft.has(s)} onChange={() => toggle(s)} />
-                  <span>{s}</span>
+                  <span>{displayLabel ? displayLabel(s) : s}</span>
                 </label>
               </li>
             ))}
@@ -77,17 +78,17 @@ function SegmentDimension({ dimension, label, available, selected, onApply }: Di
 }
 
 /** React port of `Pages/Shared/_SegmentFilter.cshtml`. */
-export function SegmentFilter({ filter, onApply }: { filter: SegmentFilterView; onApply: DimensionProps['onApply'] }) {
+export function SegmentFilter({ filter, onApply }: { filter: SegmentFilterView; onApply: (dimension: Dimension, segments: string[]) => void }) {
   if (!filter.enabled) return null;
   return (
     <div className="segment-filter react-segment-bar">
       {filter.availableDomains.length > 0 && (
-        <SegmentDimension dimension="Domain" label={t.domains} available={filter.availableDomains}
-          selected={filter.selectedDomains} onApply={onApply} />
+        <SegmentSelector label={t.domains} available={filter.availableDomains}
+          selected={filter.selectedDomains} onApply={(segments) => onApply('Domain', segments)} />
       )}
       {filter.availableTenants.length > 0 && (
-        <SegmentDimension dimension="Tenant" label={t.tenants} available={filter.availableTenants}
-          selected={filter.selectedTenants} onApply={onApply} />
+        <SegmentSelector label={t.tenants} available={filter.availableTenants}
+          selected={filter.selectedTenants} onApply={(segments) => onApply('Tenant', segments)} />
       )}
     </div>
   );

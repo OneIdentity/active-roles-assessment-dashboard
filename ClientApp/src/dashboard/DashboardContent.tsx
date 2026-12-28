@@ -5,9 +5,12 @@ import { PerformanceTests } from './PerformanceTests';
 import { RingChart } from './RingChart';
 import { formatNumber, t } from './strings';
 
-const SUMMARY_KEYS: Record<string, { icon: string; capacity: string }> = {
+const SUMMARY_KEYS: Record<string, { icon?: string; capacity?: string }> = {
   ADUserAccounts: { icon: 'users', capacity: '28.4%' },
   AdOverviewUsers: { icon: 'users', capacity: '28.4%' },
+  AdLdsTotalUsers: { icon: 'users' },
+  AdLdsTotalGroups: { icon: 'groups' },
+  AdLdsPartitions: {},
   ADGroups: { icon: 'groups', capacity: '84.1%' },
   AdOverviewGroups: { icon: 'groups', capacity: '84.1%' },
   Computers: { icon: 'computers', capacity: '68.2%' },
@@ -30,7 +33,7 @@ const kpiTitle = (kpi: ViewKpi) => [severityLabel(kpi) && t.riskLevel.replace('{
 const ExclusionMark = ({ kpi }: { kpi: ViewKpi }) =>
   kpi.exclusionsNotApplied ? <span className="kpi-exclusion-na" aria-hidden="true">*</span> : null;
 
-function SummaryMetrics({ category }: { category: ViewCategory }) {
+export function SummaryMetrics({ category }: { category: ViewCategory }) {
   const kpis = category.kpis.filter((k) => SUMMARY_KEYS[k.key]);
   if (kpis.length === 0) return null;
   return (
@@ -41,11 +44,11 @@ function SummaryMetrics({ category }: { category: ViewCategory }) {
           return (
             <div className="ad-summary-metric" key={kpi.key}>
               <div className="ad-summary-label">
-                <span className={`ad-summary-icon ad-summary-icon-${meta.icon}`} aria-hidden="true" />
+                {meta.icon && <span className={`ad-summary-icon ad-summary-icon-${meta.icon}`} aria-hidden="true" />}
                 <span>{kpi.label}</span>
               </div>
               <div className="ad-summary-value" title={kpiTitle(kpi)}>{kpiValue(kpi)}<ExclusionMark kpi={kpi} /></div>
-              <div className="ad-capacity-track" aria-hidden="true"><span style={{ width: meta.capacity }} /></div>
+              {meta.capacity && <div className="ad-capacity-track" aria-hidden="true"><span style={{ width: meta.capacity }} /></div>}
             </div>
           );
         })}
@@ -82,7 +85,7 @@ function SourceDistribution({ category, view }: { category: ViewCategory; view: 
   );
 }
 
-function Governance({ category, onKpi, defaultOpen }: { category: ViewCategory; onKpi: (kpi: ViewKpi) => void; defaultOpen: boolean }) {
+export function Governance({ category, onKpi, defaultOpen }: { category: ViewCategory; onKpi: (kpi: ViewKpi) => void; defaultOpen: boolean }) {
   const actionRequired = category.kpis.filter(hasRisk).length;
 
   return (
@@ -147,7 +150,7 @@ function KpiTiles({ category, onKpi, sortAz = false, describe = false }: { categ
 }
 
 /** One collapsible accordion per category; any category charts sit directly under the header. */
-function CategoryAccordion({ category, onKpi }: { category: ViewCategory; onKpi: (kpi: ViewKpi) => void }) {
+export function CategoryAccordion({ category, onKpi, chartError }: { category: ViewCategory; onKpi: (kpi: ViewKpi) => void; chartError?: string }) {
   return (
     <details className="iris-accordion ad-category-accordion">
       <summary className="iris-accordion-header">
@@ -156,6 +159,7 @@ function CategoryAccordion({ category, onKpi }: { category: ViewCategory; onKpi:
       </summary>
       <div className="iris-accordion-content ad-category-content">
         <CategoryCharts category={category} />
+        {chartError && <p role="alert">{chartError}</p>}
         <KpiTiles category={category} onKpi={onKpi} />
       </div>
     </details>

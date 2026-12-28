@@ -53,6 +53,7 @@
 .perf-target-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--oi-spacing-xs) var(--oi-spacing-l); max-height: 220px; overflow-y: auto; }
 .perf-check { display: flex; align-items: center; gap: var(--oi-spacing-s); min-width: 0; font-size: .875rem; cursor: pointer; }
 .perf-check > span:first-of-type { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.perf-tests-adlds .perf-check > span:first-of-type { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
 .perf-check-all { margin-bottom: var(--oi-spacing-xs); font-weight: 600; }
 .perf-chip { flex: 0 0 auto; padding: 1px 6px; border-radius: 10px; background: var(--oi-background-color-tertiary); color: var(--oi-content-color-secondary); font-size: .75rem; white-space: nowrap; }
 .perf-run-row { display: flex; align-items: center; gap: var(--oi-spacing-m); flex-wrap: wrap; }
@@ -72,6 +73,7 @@
 .perf-bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--oi-spacing-xs); }
 .perf-bars li { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 64px; align-items: center; gap: var(--oi-spacing-m); font-size: .8125rem; }
 .perf-bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.perf-tests-adlds .perf-bar-label { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
 .perf-bar-track { height: 10px; border-radius: 5px; background: var(--oi-background-color-tertiary); overflow: hidden; }
 .perf-bar-fill { display: block; height: 100%; min-width: 2px; border-radius: 5px; background: var(--oi-content-color-success); }
 .perf-bar-fill.is-warn { background: var(--oi-content-color-warning); }

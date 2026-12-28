@@ -33,10 +33,13 @@ interface Props {
   canExport: boolean;
   onExport: (kpi: ViewKpi) => void;
   onClose: () => void;
+  suppliedDetail?: KpiDetail;
+  showObjectActions?: boolean;
+  columnLabels?: Record<string, string>;
 }
 
 /** React port of the UX `_KpiDetailModal.cshtml`. */
-export function KpiDetailModal({ kpi, canExport, onExport, onClose }: Props) {
+export function KpiDetailModal({ kpi, canExport, onExport, onClose, suppliedDetail, showObjectActions = true, columnLabels }: Props) {
   const [detail, setDetail] = useState<KpiDetail | null>(null);
   const [failed, setFailed] = useState(false);
   const dialogRef = useRef<HTMLElement>(null);
@@ -49,9 +52,10 @@ export function KpiDetailModal({ kpi, canExport, onExport, onClose }: Props) {
     setFailed(false);
     setSort(null);
     setFilters({});
-    getKpiDetail(kpi.key).then((d) => alive && setDetail(d)).catch(() => alive && setFailed(true));
+    if (suppliedDetail) setDetail(suppliedDetail);
+    else getKpiDetail(kpi.key).then((d) => alive && setDetail(d)).catch(() => alive && setFailed(true));
     return () => { alive = false; };
-  }, [kpi.key]);
+  }, [kpi.key, suppliedDetail]);
 
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
@@ -99,7 +103,7 @@ export function KpiDetailModal({ kpi, canExport, onExport, onClose }: Props) {
   const colClass = (j: number) => `kpi-col-${columnKinds[j] ?? 'wrap'}`;
   const dnCol = detail ? detail.columns.indexOf('Distinguished Name') : -1;
   const webUrl = detail?.webInterfaceUrl?.trim() ?? '';
-  const hasActions = !!rowDns || dnCol >= 0;
+  const hasActions = showObjectActions && (!!rowDns || dnCol >= 0);
 
   return (
     <div className="iris-kpi-modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -143,7 +147,7 @@ export function KpiDetailModal({ kpi, canExport, onExport, onClose }: Props) {
                 <div className="kpi-detail-scroll" tabIndex={0} role="region" aria-label={t.detailTableRegion(kpi.label)}>
                 <table className="kpi-detail-table">
                   <thead><tr>{detail.columns.map((c, j) => {
-                                      const label = j === excludedCol ? t.excluded : c;
+                                      const label = j === excludedCol ? t.excluded : columnLabels?.[c] ?? c;
                                       const dir = sort?.col === j ? sort.dir : null;
                                       return (
                                         <th key={c} scope="col" className={colClass(j)} aria-sort={dir === 'asc' ? 'ascending' : dir === 'desc' ? 'descending' : 'none'}>

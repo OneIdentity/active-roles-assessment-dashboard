@@ -3188,6 +3188,21 @@ public class ActiveRolesService
     public Task<List<JsonElement>> SearchPermissionScopeAsync(string token, string baseDn, string filter, string scope, string attributes) =>
         SearchObjectsAsync(token, baseDn, filter, scope, attributes);
 
+    /// <summary>Discovers AD LDS application partitions without collecting their contents.</summary>
+    public Task<AdLdsDiscoveryResult> GetAdLdsPartitionsAsync(string token) =>
+        new AdLdsInventoryCollector(_logger).DiscoverAsync((baseDn, filter, scope, attributes) =>
+            SearchObjectsAsync(token, baseDn, filter, scope, attributes, "AdLdsDiscovery", strictResponse: true));
+
+    /// <summary>Collects AD LDS inventory on demand using the supplied caller's Active Roles token.</summary>
+    public Task<AdLdsInventory> GetAdLdsInventoryAsync(string token) =>
+        new AdLdsInventoryCollector(_logger).CollectAsync((baseDn, filter, scope, attributes) =>
+            SearchObjectsAsync(token, baseDn, filter, scope, attributes, "AdLdsInventory", strictResponse: true));
+
+    /// <summary>Resolves discovered AD LDS replica references using the supplied Active Roles token.</summary>
+    public Task<IReadOnlyList<AdLdsInstance>> GetAdLdsInstancesAsync(string token, IReadOnlyCollection<AdLdsPartitionReference> partitions) =>
+        AdLdsInstanceDiscovery.DiscoverAsync(partitions, (baseDn, filter, scope, attributes) =>
+            SearchObjectsAsync(token, baseDn, filter, scope, attributes, "AdLdsInstances", strictResponse: true));
+
     /// <summary>
     /// Reads one object's nTSecurityDescriptor through a per-object GET (the /objects search projection
     /// does not return it). The REST API returns it as a base64 self-relative binary descriptor.
@@ -3372,7 +3387,7 @@ public class ActiveRolesService
     }
 
     private async Task<List<JsonElement>> SearchObjectsAsync(string token, string baseDn, string filter, string scope, string attributes,
-        [System.Runtime.CompilerServices.CallerMemberName] string queryLabel = "")
+        [System.Runtime.CompilerServices.CallerMemberName] string queryLabel = "", bool strictResponse = false)
     {
         var client = CreateClient(token);
         var query = QueryLogInfo.From(queryLabel, baseDn, filter, scope);
@@ -3453,6 +3468,14 @@ public class ActiveRolesService
 
             using (doc)
             {
+            if (strictResponse && (doc.RootElement.ValueKind != JsonValueKind.Object
+                || !doc.RootElement.TryGetProperty("items", out var strictItems)
+                || strictItems.ValueKind != JsonValueKind.Array
+                || strictItems.EnumerateArray().Any(item => item.ValueKind != JsonValueKind.Object)
+                || (doc.RootElement.TryGetProperty("nextPage", out var strictNext)
+                    && strictNext.ValueKind != JsonValueKind.Null
+                    && (strictNext.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(strictNext.GetString())))))
+                throw new InvalidDataException($"Active Roles returned an invalid search response on page {pageNumber}.");
 
             var pageItemCount = 0;
             if (doc.RootElement.TryGetProperty("items", out var items) && items.ValueKind == JsonValueKind.Array)

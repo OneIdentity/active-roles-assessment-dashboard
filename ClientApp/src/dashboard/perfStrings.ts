@@ -14,6 +14,9 @@ const en = {
   chartTitle: 'Latency by test (ms)',
   trendTitle: 'Performance trend',
   trendIntro: 'Latency is captured automatically in the background while the dashboard is running.',
+  samplingDisabled: 'Background performance sampling is disabled.',
+  samplingFailed: 'The latest AD LDS background sampling attempt failed. Check the application logs.',
+  trendMissingLatency: 'Some AD LDS checks returned no latency and cannot be plotted. Run the tests for details.',
   period: 'Period',
   last1h: 'Last hour',
   last6h: 'Last 6 hours',
@@ -34,6 +37,7 @@ const en = {
     WebHttp: 'Web Interface',
     EntraOpenId: 'Entra OpenID',
     SqlQuery: 'SQL query',
+    TcpConnect: 'TCP connect',
   } as Record<string, string>,
   server: {
     ActiveRolesServer: 'Active Roles Server',
@@ -44,6 +48,7 @@ const en = {
     EntraId: 'Entra ID',
     ExchangeServer: 'Exchange Server',
     SqlServer: 'SQL Server',
+    AdLdsInstance: 'AD LDS instance',
   } as Record<string, string>,
 };
 
@@ -77,6 +82,9 @@ const de = merge({
   chartTitle: 'Latenz pro Test (ms)',
   trendTitle: 'Leistungstrend',
   trendIntro: 'Die Latenz wird automatisch im Hintergrund erfasst, während das Dashboard ausgeführt wird.',
+  samplingDisabled: 'Die Leistungsmessung im Hintergrund ist deaktiviert.',
+  samplingFailed: 'Die letzte AD LDS-Hintergrundmessung ist fehlgeschlagen. Prüfen Sie die Anwendungsprotokolle.',
+  trendMissingLatency: 'Für einige AD LDS-Tests liegt keine Latenz vor. Führen Sie die Tests für Details aus.',
   period: 'Zeitraum',
   last1h: 'Letzte Stunde',
   last6h: 'Letzte 6 Stunden',
@@ -89,8 +97,8 @@ const de = merge({
   colLatency: 'Latenz',
   colDetail: 'Detail',
   status: { Ok: 'OK', Warn: 'Warnung', Fail: 'Fehler', Skipped: 'Übersprungen' },
-  test: { LdapBind: 'LDAP-Bindung', RestGet: 'REST-API', RstsAuth: 'STS-Authentifizierung', WebHttp: 'Webinterface', SqlQuery: 'SQL-Abfrage' },
-  server: { DomainController: 'Domänencontroller', GlobalCatalog: 'Globaler Katalog', WebInterface: 'Webinterface' },
+  test: { LdapBind: 'LDAP-Bindung', RestGet: 'REST-API', RstsAuth: 'STS-Authentifizierung', WebHttp: 'Webinterface', SqlQuery: 'SQL-Abfrage', TcpConnect: 'TCP-Verbindung' },
+  server: { DomainController: 'Domänencontroller', GlobalCatalog: 'Globaler Katalog', WebInterface: 'Webinterface', AdLdsInstance: 'AD LDS-Instanz' },
 });
 
 const es = merge({
@@ -107,6 +115,9 @@ const es = merge({
   chartTitle: 'Latencia por prueba (ms)',
   trendTitle: 'Tendencia de rendimiento',
   trendIntro: 'La latencia se captura automáticamente en segundo plano mientras el panel está en ejecución.',
+  samplingDisabled: 'El muestreo de rendimiento en segundo plano está deshabilitado.',
+  samplingFailed: 'Falló el último muestreo de AD LDS en segundo plano. Revise los registros de la aplicación.',
+  trendMissingLatency: 'Algunas pruebas de AD LDS no devolvieron latencia. Ejecute las pruebas para ver los detalles.',
   period: 'Período',
   last1h: 'Última hora',
   last6h: 'Últimas 6 horas',
@@ -119,8 +130,8 @@ const es = merge({
   colLatency: 'Latencia',
   colDetail: 'Detalle',
   status: { Ok: 'Correcto', Warn: 'Advertencia', Fail: 'Error', Skipped: 'Omitido' },
-  test: { LdapBind: 'Enlace LDAP', RestGet: 'API REST', RstsAuth: 'Autenticación STS', WebHttp: 'Interfaz web', SqlQuery: 'Consulta SQL' },
-  server: { DomainController: 'Controlador de dominio', GlobalCatalog: 'Catálogo global', WebInterface: 'Interfaz web' },
+  test: { LdapBind: 'Enlace LDAP', RestGet: 'API REST', RstsAuth: 'Autenticación STS', WebHttp: 'Interfaz web', SqlQuery: 'Consulta SQL', TcpConnect: 'Conexión TCP' },
+  server: { DomainController: 'Controlador de dominio', GlobalCatalog: 'Catálogo global', WebInterface: 'Interfaz web', AdLdsInstance: 'Instancia de AD LDS' },
 });
 
 const fr = merge({
@@ -137,6 +148,9 @@ const fr = merge({
   chartTitle: 'Latence par test (ms)',
   trendTitle: 'Tendance des performances',
   trendIntro: 'La latence est capturée automatiquement en arrière-plan pendant l\'exécution du tableau de bord.',
+  samplingDisabled: 'L\'échantillonnage des performances en arrière-plan est désactivé.',
+  samplingFailed: 'Le dernier échantillonnage AD LDS en arrière-plan a échoué. Consultez les journaux de l\'application.',
+  trendMissingLatency: 'Certains tests AD LDS n\'ont pas renvoyé de latence. Exécutez les tests pour plus de détails.',
   period: 'Période',
   last1h: 'Dernière heure',
   last6h: '6 dernières heures',
@@ -149,8 +163,8 @@ const fr = merge({
   colLatency: 'Latence',
   colDetail: 'Détail',
   status: { Ok: 'OK', Warn: 'Avertissement', Fail: 'Échec', Skipped: 'Ignoré' },
-  test: { LdapBind: 'Liaison LDAP', RestGet: 'API REST', RstsAuth: 'Authentification STS', WebHttp: 'Interface Web', SqlQuery: 'Requête SQL' },
-  server: { DomainController: 'Contrôleur de domaine', GlobalCatalog: 'Catalogue global', WebInterface: 'Interface Web' },
+  test: { LdapBind: 'Liaison LDAP', RestGet: 'API REST', RstsAuth: 'Authentification STS', WebHttp: 'Interface Web', SqlQuery: 'Requête SQL', TcpConnect: 'Connexion TCP' },
+  server: { DomainController: 'Contrôleur de domaine', GlobalCatalog: 'Catalogue global', WebInterface: 'Interface Web', AdLdsInstance: 'Instance AD LDS' },
 });
 
 const hu = merge({
@@ -167,6 +181,9 @@ const hu = merge({
   chartTitle: 'Késleltetés tesztenként (ms)',
   trendTitle: 'Teljesítménytrend',
   trendIntro: 'A késleltetést a rendszer automatikusan rögzíti a háttérben, amíg az irányítópult fut.',
+  samplingDisabled: 'A háttérben történő teljesítménymintavétel le van tiltva.',
+  samplingFailed: 'A legutóbbi AD LDS-háttérmintavétel sikertelen volt. Ellenőrizze az alkalmazásnaplókat.',
+  trendMissingLatency: 'Egyes AD LDS-vizsgálatok nem adtak késleltetési értéket. A részletekhez futtassa a teszteket.',
   period: 'Időszak',
   last1h: 'Utolsó óra',
   last6h: 'Utolsó 6 óra',
@@ -179,8 +196,8 @@ const hu = merge({
   colLatency: 'Késleltetés',
   colDetail: 'Részlet',
   status: { Ok: 'OK', Warn: 'Figyelmeztetés', Fail: 'Sikertelen', Skipped: 'Kihagyva' },
-  test: { LdapBind: 'LDAP-kötés', RstsAuth: 'STS-hitelesítés', WebHttp: 'Webes felület', SqlQuery: 'SQL-lekérdezés' },
-  server: { DomainController: 'Tartományvezérlő', GlobalCatalog: 'Globális katalógus', WebInterface: 'Webes felület' },
+  test: { LdapBind: 'LDAP-kötés', RstsAuth: 'STS-hitelesítés', WebHttp: 'Webes felület', SqlQuery: 'SQL-lekérdezés', TcpConnect: 'TCP-kapcsolat' },
+  server: { DomainController: 'Tartományvezérlő', GlobalCatalog: 'Globális katalógus', WebInterface: 'Webes felület', AdLdsInstance: 'AD LDS-példány' },
 });
 
 const it = merge({
@@ -197,6 +214,9 @@ const it = merge({
   chartTitle: 'Latenza per test (ms)',
   trendTitle: 'Tendenza delle prestazioni',
   trendIntro: 'La latenza viene acquisita automaticamente in background mentre la dashboard è in esecuzione.',
+  samplingDisabled: 'Il campionamento delle prestazioni in background è disabilitato.',
+  samplingFailed: 'L\'ultimo campionamento AD LDS in background non è riuscito. Controlla i log dell\'applicazione.',
+  trendMissingLatency: 'Alcuni controlli AD LDS non hanno restituito una latenza. Esegui i test per i dettagli.',
   period: 'Periodo',
   last1h: 'Ultima ora',
   last6h: 'Ultime 6 ore',
@@ -209,8 +229,8 @@ const it = merge({
   colLatency: 'Latenza',
   colDetail: 'Dettaglio',
   status: { Ok: 'OK', Warn: 'Avviso', Fail: 'Non riuscito', Skipped: 'Ignorato' },
-  test: { LdapBind: 'Bind LDAP', RestGet: 'API REST', RstsAuth: 'Autenticazione STS', WebHttp: 'Interfaccia Web', SqlQuery: 'Query SQL' },
-  server: { DomainController: 'Controller di dominio', GlobalCatalog: 'Catalogo globale', WebInterface: 'Interfaccia Web' },
+  test: { LdapBind: 'Bind LDAP', RestGet: 'API REST', RstsAuth: 'Autenticazione STS', WebHttp: 'Interfaccia Web', SqlQuery: 'Query SQL', TcpConnect: 'Connessione TCP' },
+  server: { DomainController: 'Controller di dominio', GlobalCatalog: 'Catalogo globale', WebInterface: 'Interfaccia Web', AdLdsInstance: 'Istanza AD LDS' },
 });
 
 const cultures: Record<string, PerfStrings> = { en, de, es, fr, hu, it };

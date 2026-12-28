@@ -315,7 +315,7 @@ public class DashboardDataServiceTests : IDisposable
         _server.Dispose();
     }
 
-    private sealed class InMemorySession : ISession
+    internal sealed class InMemorySession : ISession
     {
         private readonly Dictionary<string, byte[]> _store = new();
         public bool IsAvailable => true;

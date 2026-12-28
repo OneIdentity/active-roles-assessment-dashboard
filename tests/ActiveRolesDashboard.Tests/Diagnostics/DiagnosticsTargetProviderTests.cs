@@ -207,6 +207,39 @@ public class DiagnosticsTargetProviderTests
         Assert.Empty(Create().BuildTargets(DiagnosticsDashboard.Exchange, new DashboardSummary { ExchangeKpis = null! }));
     }
 
+    [Fact]
+    public void Ad_lds_targets_preserve_distinct_ports_and_explicit_transport()
+    {
+        var instance = new AdLdsInstance("CN=NTDS Settings,CN=instance", "CN=instance", "host.example.com", 50389, 50636, []);
+        var targets = Create().BuildAdLdsTargets([instance]);
+        Assert.Equal(2, targets.Count);
+        Assert.Equal("host.example.com:50389 (LDAP)", targets[0].Name);
+        Assert.Equal("host.example.com:50636 (LDAPS)", targets[1].Name);
+        Assert.Equal(50389, targets[0].PrimaryPort);
+        Assert.False(targets[0].LdapUseTls);
+        Assert.Equal(50636, targets[1].PrimaryPort);
+        Assert.True(targets[1].LdapUseTls);
+        Assert.All(targets, t => Assert.Equal(instance.SettingsDn, t.Dn));
+        Assert.NotEqual(targets[0].Id, targets[1].Id);
+        Assert.NotEqual(targets[0].Id, Create().BuildAdLdsTargets([instance with { LdapPort = 50390 }])[0].Id);
+        Assert.NotEqual(targets[0].Id, Create().BuildAdLdsTargets([instance with { Host = "other.example.com" }])[0].Id);
+        Assert.All(targets, t =>
+        {
+            Assert.Equal(DiagnosticsServerType.AdLdsInstance, t.ServerType);
+            Assert.Equal([DiagnosticsTestType.TcpConnect, DiagnosticsTestType.LdapBind], t.ApplicableTests);
+        });
+        Assert.Empty(Create().BuildTargets(DiagnosticsDashboard.AdLds, new DashboardSummary()));
+    }
+
+    [Fact]
+    public void Ad_lds_invalid_or_duplicate_instances_are_rejected()
+    {
+        var valid = new AdLdsInstance("CN=settings", "CN=server", "host", 389, 636, []);
+        Assert.Throws<InvalidDataException>(() => Create().BuildAdLdsTargets([valid, valid]));
+        Assert.Throws<InvalidDataException>(() => Create().BuildAdLdsTargets([valid with { SslPort = 0 }]));
+        Assert.Throws<InvalidDataException>(() => Create().BuildAdLdsTargets([valid with { Host = "" }]));
+    }
+
     // ------------------------------------------------------------------ general
 
     [Theory]
