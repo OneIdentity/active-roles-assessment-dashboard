@@ -10,7 +10,7 @@ public static class AdLdsKpiProjection
 {
     public sealed record Metric(KpiResult Result, ReportTable Table);
 
-    private sealed record SourceItem(string Partition, JsonElement Item);
+    private sealed record SourceItem(string Partition, string Configuration, JsonElement Item);
     private sealed record StateMetric(string Key, string Attribute, uint Flag, bool Expected);
 
     private static readonly StateMetric[] StateMetrics =
@@ -22,9 +22,9 @@ public static class AdLdsKpiProjection
         new("AdLdsPasswordNeverExpires", "msDS-UserDontExpirePassword", 0x10000, true)
     ];
 
-    public static IReadOnlyDictionary<string, Metric> Create(AdLdsInventory inventory)
+    public static IReadOnlyDictionary<string, Metric> Create(AdLdsInventory inventory, IReadOnlyCollection<AdLdsPartitionKey>? selectedPartitions = null)
     {
-        ArgumentNullException.ThrowIfNull(inventory);
+        inventory = AdLdsPartitionSelection.Apply(inventory, selectedPartitions);
         var result = new Dictionary<string, Metric>(StringComparer.OrdinalIgnoreCase);
         if (inventory.DiscoveryError is { } discoveryError)
         {
@@ -83,7 +83,7 @@ public static class AdLdsKpiProjection
                     return ([], $"AD LDS {label} contain a missing or duplicate distinguished name in partition '{partition.Partition.NamingContext}'.");
                 if (!IsWithinPartition(dn, partition.Partition.NamingContext))
                     return ([], $"AD LDS {label} contain an object outside partition '{partition.Partition.NamingContext}'.");
-                items.Add(new SourceItem(partition.Partition.NamingContext, item));
+                items.Add(new SourceItem(partition.Partition.NamingContext, partition.Partition.ConfigurationNamingContext, item));
             }
         }
         return (items, null);
@@ -97,8 +97,8 @@ public static class AdLdsKpiProjection
     }
 
     private static Metric FromItems(IEnumerable<SourceItem> items) => FromRows(
-        ["Partition", "Name", "Distinguished Name"],
-        items.Select(i => (IReadOnlyList<string>)[i.Partition, ReadText(i.Item, "name") ?? string.Empty,
+        ["Partition", "Configuration partition", "Name", "Distinguished Name"],
+        items.Select(i => (IReadOnlyList<string>)[i.Partition, i.Configuration, ReadText(i.Item, "name") ?? string.Empty,
             ReadText(i.Item, "distinguishedName")!]).ToList());
 
     private static Metric FromRows(IReadOnlyList<string> columns, List<IReadOnlyList<string>> rows) =>

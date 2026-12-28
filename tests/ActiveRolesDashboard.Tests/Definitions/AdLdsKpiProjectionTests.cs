@@ -38,8 +38,8 @@ public class AdLdsKpiProjectionTests
         Assert.Equal(1, metrics["AdLdsLockedUsers"].Result.Value);
         Assert.Equal(1, metrics["AdLdsPasswordNotRequired"].Result.Value);
         Assert.Equal(1, metrics["AdLdsPasswordNeverExpires"].Result.Value);
-        Assert.Equal(new[] { First, "Disabled", $"CN=Disabled,{First}" }, Assert.Single(metrics["AdLdsDisabledUsers"].Table.Rows));
-        Assert.Equal(new[] { Second, "Team", $"CN=Team,{Second}" }, Assert.Single(metrics["AdLdsTotalGroups"].Table.Rows));
+        Assert.Equal(new[] { First, "CN=Configuration,CN=instance", "Disabled", $"CN=Disabled,{First}" }, Assert.Single(metrics["AdLdsDisabledUsers"].Table.Rows));
+        Assert.Equal(new[] { Second, "CN=Configuration,CN=instance", "Team", $"CN=Team,{Second}" }, Assert.Single(metrics["AdLdsTotalGroups"].Table.Rows));
         Assert.All(metrics.Values, metric => Assert.Equal(metric.Result.Value, metric.Table.Rows.Count));
     }
 
