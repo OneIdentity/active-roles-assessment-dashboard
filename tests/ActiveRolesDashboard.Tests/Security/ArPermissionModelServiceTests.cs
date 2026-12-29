@@ -4,6 +4,8 @@ using ActiveRolesDashboard.Models;
 using ActiveRolesDashboard.Services;
 using ActiveRolesDashboard.Tests.Infrastructure;
 using Microsoft.Extensions.Logging.Abstractions;
+using WireMock.RequestBuilders;
+using WireMock.ResponseBuilders;
 
 namespace ActiveRolesDashboard.Tests.Security;
 
@@ -62,6 +64,81 @@ public class ArPermissionModelServiceTests : IDisposable
         && v.Any(x => x.Contains(contains, StringComparison.OrdinalIgnoreCase)));
 
     // ------------------------------------------------------------------ BuildAsync
+
+    [Fact]
+    public async Task Build_marks_empty_and_multipage_link_searches_complete()
+    {
+        var empty = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
+        Assert.True(empty.AccessTemplateLinkPagesComplete);
+        Assert.False(ArPermissionModel.Empty.AccessTemplateLinkPagesComplete);
+
+        _server.WithSearch(LinkFilter, [LinkItem("L1", "", TrusteeSid), LinkItem("L2", "", TrusteeSid)], pageSize: 1);
+        WithTemplate("[A;;LO;;]");
+        var model = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
+
+        Assert.True(model.AccessTemplateLinkPagesComplete);
+        Assert.Equal(2, model.LinksByGuid.Count);
+    }
+
+    [Fact]
+    public async Task Build_preserves_reserved_characters_in_link_page_token()
+    {
+        const string token = "page+1/2=&value";
+        var firstPage = new JsonObject { ["items"] = new JsonArray(), ["nextPage"] = token };
+        _server.WithSearchRawBody(LinkFilter, firstPage.ToJsonString());
+        _server.Server.Given(Request.Create().WithPath("/api/objects").UsingGet().WithParam("nextPage", token))
+            .AtPriority(1).RespondWith(Response.Create().WithStatusCode(200).WithHeader("Content-Type", "application/json")
+                .WithBody("{\"items\":[]}"));
+
+        var model = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
+
+        Assert.True(model.AccessTemplateLinkPagesComplete);
+        Assert.Equal(1, RequestsWithParam("nextPage", token));
+    }
+
+    [Fact]
+    public async Task Build_marks_failed_later_link_page_incomplete_even_when_earlier_links_exist()
+    {
+        var firstPage = new JsonObject { ["items"] = new JsonArray(LinkItem("L1", "", TrusteeSid)), ["nextPage"] = "failed-page" };
+        _server.WithSearchRawBody(LinkFilter, firstPage.ToJsonString());
+        _server.Server.Given(Request.Create().WithPath("/api/objects").UsingGet().WithParam("nextPage", "failed-page"))
+            .AtPriority(1).RespondWith(Response.Create().WithStatusCode(500));
+        WithTemplate("[A;;LO;;]");
+
+        var model = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
+
+        Assert.False(model.AccessTemplateLinkPagesComplete);
+        Assert.Contains("L1", model.LinksByGuid.Keys);
+        Assert.Equal(4, RequestsWithParam("nextPage", "failed-page"));
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("{\"items\":null}")]
+    [InlineData("{\"items\":[],\"nextPage\":42}")]
+    [InlineData("{\"items\":[],\"nextPage\":\"\"}")]
+    public async Task Build_marks_malformed_link_page_incomplete(string response)
+    {
+        _server.WithSearchRawBody(LinkFilter, response);
+
+        var model = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
+
+        Assert.False(model.AccessTemplateLinkPagesComplete);
+    }
+
+    [Fact]
+    public async Task Build_stops_and_marks_repeated_link_page_token_incomplete()
+    {
+        _server.WithSearchRawBody(LinkFilter, "{\"items\":[],\"nextPage\":\"loop\"}");
+        _server.Server.Given(Request.Create().WithPath("/api/objects").UsingGet().WithParam("nextPage", "loop"))
+            .AtPriority(1).RespondWith(Response.Create().WithStatusCode(200).WithHeader("Content-Type", "application/json")
+                .WithBody("{\"items\":[],\"nextPage\":\"loop\"}"));
+
+        var model = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
+
+        Assert.False(model.AccessTemplateLinkPagesComplete);
+        Assert.Equal(1, RequestsWithParam("nextPage", "loop"));
+    }
 
     [Fact]
     public async Task Build_indexes_links_by_name_and_object_guid_with_decoded_sid()
@@ -204,6 +281,7 @@ public class ArPermissionModelServiceTests : IDisposable
         var model = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
 
         Assert.Empty(model.LinksByGuid);
+        Assert.False(model.AccessTemplateLinkPagesComplete);
     }
 
     [Fact]

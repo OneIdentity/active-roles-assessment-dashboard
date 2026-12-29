@@ -55,6 +55,12 @@ public sealed class ArPermissionModel
     public DateTimeOffset BuiltAtUtc { get; init; } = DateTimeOffset.UtcNow;
 
     /// <summary>
+    /// Whether the link search returned all its pages with valid response envelopes. This does not
+    /// verify link contents, template parsing, trustee resolution, or authorization completeness.
+    /// </summary>
+    public bool AccessTemplateLinkPagesComplete { get; init; }
+
+    /// <summary>
     /// A single real <c>edsManagedObjectStatisticsData</c> object captured with the service account,
     /// reduced to the two things the visibility engine needs: the Access Template Link GUIDs
     /// effective on it and its structural class. Used to decide whether a viewer may see the
@@ -172,9 +178,11 @@ public class ArPermissionModelService
         //   edsvaAccessTemplateDN - the DN of the linked Access Template
         //   edsaAccessTemplateGUID- the GUID of the linked Access Template (alternative to the DN)
         //   edsvaSecObjectDN      - the directory object the template is linked to
+        var linkPagesComplete = true;
         var linkItems = await SearchAsync(
             serviceToken, ConfigDn, "(edsaTrusteeSID=*)", "sub",
-            new[] { "name", "objectGUID", "edsaTrusteeSID", "edsvaAccessTemplateDN", "edsaAccessTemplateGUID", "edsvaSecObjectDN" }, ct);
+            new[] { "name", "objectGUID", "edsaTrusteeSID", "edsvaAccessTemplateDN", "edsaAccessTemplateGUID", "edsvaSecObjectDN" }, ct,
+            onIncomplete: () => linkPagesComplete = false);
 
         // 2. Cache Access Template read models on demand (many links share a template).
         var templateCache = new Dictionary<string, AccessTemplateReadModel?>(StringComparer.OrdinalIgnoreCase);
@@ -236,7 +244,12 @@ public class ArPermissionModelService
 
         var licensingProbe = await BuildLicensingProbeAsync(serviceToken, ct);
 
-        return new ArPermissionModel { LinksByGuid = linksByGuid, LicensingProbe = licensingProbe };
+        return new ArPermissionModel
+        {
+            LinksByGuid = linksByGuid,
+            LicensingProbe = licensingProbe,
+            AccessTemplateLinkPagesComplete = linkPagesComplete
+        };
     }
 
     /// <summary>
@@ -655,7 +668,7 @@ public class ArPermissionModelService
 
     private async Task<List<JsonElement>> SearchAsync(
         string token, string baseDn, string filter, string scope, IEnumerable<string> attributes, CancellationToken ct,
-        [System.Runtime.CompilerServices.CallerMemberName] string queryLabel = "")
+        [System.Runtime.CompilerServices.CallerMemberName] string queryLabel = "", Action? onIncomplete = null)
     {
         var client = CreateClient(token);
         var query = QueryLogInfo.From(queryLabel, baseDn, filter, scope);
@@ -673,6 +686,7 @@ public class ArPermissionModelService
         var url = $"{BaseUrl}/objects?base={EscapeAmp(baseDn)}&filter={EscapeAmp(filter)}&scope={scope}&pageSize={pageSize}&{attrQuery}";
         var all = new List<JsonElement>();
         var pageNumber = 0;
+        var continuationTokens = onIncomplete is null ? null : new HashSet<string>(StringComparer.Ordinal);
 
         while (url != null)
         {
@@ -706,6 +720,7 @@ public class ArPermissionModelService
                         _logger.LogWarning(ex,
                             "[q:{QueryId}] Query failed {QueryLabel}: page {Page} HTTP {StatusCode} after {Attempts} attempts, {Total} items, {ElapsedMs} ms (target={QueryTarget} domain={QueryDomain} types={ObjectTypes} filter={Filter})",
                             query.QueryId, query.Label, pageNumber, status, attempt, all.Count, stopwatch.ElapsedMilliseconds, query.Target, query.Domain, query.ObjectTypes, query.Filter);
+                        onIncomplete?.Invoke();
                         return all;
                     }
 
@@ -726,15 +741,38 @@ public class ArPermissionModelService
                     all.Add(item.Clone());
                     pageItemCount++;
                 }
+            else if (onIncomplete is not null)
+            {
+                _logger.LogWarning("[q:{QueryId}] Query {QueryLabel} returned a page without an items array.", query.QueryId, query.Label);
+                onIncomplete();
+                return all;
+            }
 
-            var hasNextPage = doc.RootElement.TryGetProperty("nextPage", out var next) && next.ValueKind == JsonValueKind.String;
+            var hasNextPageValue = doc.RootElement.TryGetProperty("nextPage", out var next);
+            var hasNextPage = hasNextPageValue && next.ValueKind == JsonValueKind.String;
+            if (onIncomplete is not null && hasNextPageValue && next.ValueKind != JsonValueKind.Null && !hasNextPage)
+            {
+                _logger.LogWarning("[q:{QueryId}] Query {QueryLabel} returned an invalid continuation token.", query.QueryId, query.Label);
+                onIncomplete();
+                return all;
+            }
+            if (onIncomplete is not null && hasNextPage
+                && (string.IsNullOrWhiteSpace(next.GetString()) || !continuationTokens!.Add(next.GetString()!)))
+            {
+                _logger.LogWarning("[q:{QueryId}] Query {QueryLabel} returned an empty or repeated continuation token.", query.QueryId, query.Label);
+                onIncomplete();
+                return all;
+            }
             var pageLevel = hasNextPage || pageNumber > 1 ? LogLevel.Information : LogLevel.Debug;
             _logger.Log(pageLevel,
                 "[q:{QueryId}] Page {Page} {QueryLabel}: HTTP {StatusCode}, {PageItems} items, {Total} total, more={HasNext}, {PageMs} ms",
                 query.QueryId, pageNumber, query.Label, (int)response.StatusCode, pageItemCount, all.Count, hasNextPage, pageStopwatch.ElapsedMilliseconds);
 
             // Pagination continuation sends ONLY the nextPage parameter.
-            url = hasNextPage ? $"{BaseUrl}/objects?nextPage={next.GetString()}" : null;
+            var tokenValue = hasNextPage ? next.GetString() : null;
+            url = hasNextPage
+                ? $"{BaseUrl}/objects?nextPage={(onIncomplete is null ? tokenValue : Uri.EscapeDataString(tokenValue!))}"
+                : null;
         }
 
         _logger.LogInformation(
