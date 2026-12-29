@@ -16,6 +16,9 @@ public sealed class AccessTemplateReadModel
 {
     public required string Name { get; init; }
 
+    /// <summary>Whether the template search returned one object with a well-formed permission-list attribute.</summary>
+    public bool PermissionListResponseComplete { get; init; }
+
     /// <summary>Object classes (AR Target names, lowercased) the template grants Read/List on.</summary>
     public HashSet<string> AllowReadTargets { get; } = new(StringComparer.OrdinalIgnoreCase);
 
@@ -59,6 +62,12 @@ public sealed class ArPermissionModel
     /// verify link contents, template parsing, trustee resolution, or authorization completeness.
     /// </summary>
     public bool AccessTemplateLinkPagesComplete { get; init; }
+
+    /// <summary>
+    /// Whether every observed link identified a template whose permission-list response was complete.
+    /// This does not certify link enumeration, trustee membership, ACE interpretation, or attribute access.
+    /// </summary>
+    public bool ObservedLinkTemplateResponsesComplete { get; init; }
 
     /// <summary>
     /// A single real <c>edsManagedObjectStatisticsData</c> object captured with the service account,
@@ -187,6 +196,7 @@ public class ArPermissionModelService
         // 2. Cache Access Template read models on demand (many links share a template).
         var templateCache = new Dictionary<string, AccessTemplateReadModel?>(StringComparer.OrdinalIgnoreCase);
         var linksByGuid = new Dictionary<string, AccessTemplateLinkModel>(StringComparer.OrdinalIgnoreCase);
+        var templateResponsesComplete = true;
 
         foreach (var item in linkItems)
         {
@@ -202,7 +212,11 @@ public class ArPermissionModelService
 
             var linkGuid = !string.IsNullOrEmpty(name) ? name : objectGuid;
             if (string.IsNullOrEmpty(linkGuid))
+            {
+                templateResponsesComplete = false;
+                _logger.LogWarning("An Access Template Link has no usable identity; its template response cannot be checked.");
                 continue;
+            }
 
             var templateDn = GetAttr(item, "edsvaAccessTemplateDN");
 
@@ -231,6 +245,12 @@ public class ArPermissionModelService
                 link.Template = tmpl;
             }
 
+            if (link.Template?.PermissionListResponseComplete != true)
+            {
+                templateResponsesComplete = false;
+                _logger.LogWarning("Access Template Link {LinkId} has no complete template permission-list response.", linkGuid);
+            }
+
             // Register under both keys so an object referencing the link by either CN or objectGUID
             // resolves to the same link model.
             if (!string.IsNullOrEmpty(name))
@@ -248,7 +268,8 @@ public class ArPermissionModelService
         {
             LinksByGuid = linksByGuid,
             LicensingProbe = licensingProbe,
-            AccessTemplateLinkPagesComplete = linkPagesComplete
+            AccessTemplateLinkPagesComplete = linkPagesComplete,
+            ObservedLinkTemplateResponsesComplete = templateResponsesComplete
         };
     }
 
@@ -510,13 +531,22 @@ public class ArPermissionModelService
     private async Task<AccessTemplateReadModel?> LoadTemplateReadModelAsync(string serviceToken, string templateDn, CancellationToken ct)
     {
         // Read the template's parsed permission list (edsaATEList) via base-scope search.
+        var pagesComplete = true;
         var items = await SearchAsync(
             serviceToken, templateDn, "(objectClass=*)", "base",
-            new[] { "name", "edsaATEList" }, ct);
-        if (items.Count == 0)
+            new[] { "name", "edsaATEList" }, ct, onIncomplete: () => pagesComplete = false);
+        if (items.Count == 0 || items[0].ValueKind != JsonValueKind.Object)
             return null;
 
-        var model = new AccessTemplateReadModel { Name = GetAttr(items[0], "name") };
+        var hasPermissionList = items[0].TryGetProperty("edsaATEList", out var permissionList)
+            && (permissionList.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(permissionList.GetString())
+                || permissionList.ValueKind == JsonValueKind.Array
+                && permissionList.EnumerateArray().All(value => value.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(value.GetString())));
+        var model = new AccessTemplateReadModel
+        {
+            Name = GetAttr(items[0], "name"),
+            PermissionListResponseComplete = pagesComplete && items.Count == 1 && hasPermissionList
+        };
 
         // edsaATEList encodes ACEs in an SDDL-like form, one per bracketed token, e.g.
         //   [A;;LO;;;bf967a9c-...][A;;RP;;;bf967aba-...]

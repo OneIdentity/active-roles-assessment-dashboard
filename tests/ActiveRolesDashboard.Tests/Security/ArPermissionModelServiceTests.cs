@@ -173,6 +173,7 @@ public class ArPermissionModelServiceTests : IDisposable
         Assert.Equal(2, model.LinksByGuid.Count);
         Assert.Contains(TrusteeSid, model.LinksByGuid["L1"].TrusteeSids);
         Assert.Empty(model.LinksByGuid["L2"].TrusteeSids);
+        Assert.False(model.ObservedLinkTemplateResponsesComplete);
     }
 
     [Fact]
@@ -189,7 +190,56 @@ public class ArPermissionModelServiceTests : IDisposable
         var model = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
 
         Assert.Same(model.LinksByGuid["L1"].Template, model.LinksByGuid["L3"].Template);
+        Assert.True(model.ObservedLinkTemplateResponsesComplete);
+        Assert.True(model.LinksByGuid["L1"].Template!.PermissionListResponseComplete);
         Assert.Equal(1, RequestsWithParam("base", "CN=Help Desk"));
+    }
+
+    [Theory]
+    [InlineData("{\"items\":[{\"name\":\"Help Desk\",\"edsaATEList\":\"[A;;LO;;]\"}]}", true)]
+    [InlineData("{\"items\":[{\"name\":\"Help Desk\",\"edsaATEList\":[]}]}", true)]
+    [InlineData("{\"items\":[{\"name\":\"Help Desk\"}]}", false)]
+    [InlineData("{\"items\":[{\"name\":\"Help Desk\",\"edsaATEList\":null}]}", false)]
+    [InlineData("{\"items\":[{\"name\":\"Help Desk\",\"edsaATEList\":[\"[A;;LO;;]\",42]}]}", false)]
+    [InlineData("{\"items\":[{\"name\":\"Help Desk\",\"edsaATEList\":\"\"}]}", false)]
+    [InlineData("{\"items\":[{\"edsaATEList\":[]},{\"edsaATEList\":[]}]}", false)]
+    public async Task Build_tracks_template_permission_list_response_shape(string response, bool expected)
+    {
+        _server.WithSearch(LinkFilter, [LinkItem("L1", "", TrusteeSid)]);
+        _server.WithSearchRawBody(TemplateFilter, response);
+
+        var model = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
+
+        Assert.True(model.AccessTemplateLinkPagesComplete);
+        Assert.Equal(expected, model.ObservedLinkTemplateResponsesComplete);
+        Assert.Equal(expected, model.LinksByGuid["L1"].Template!.PermissionListResponseComplete);
+    }
+
+    [Fact]
+    public async Task Build_marks_template_incomplete_when_later_page_fails()
+    {
+        _server.WithSearch(LinkFilter, [LinkItem("L1", "", TrusteeSid)]);
+        _server.WithSearchRawBody(TemplateFilter, "{\"items\":[{\"name\":\"Help Desk\",\"edsaATEList\":[\"[A;;LO;;]\"]}],\"nextPage\":\"template-failed\"}");
+        _server.Server.Given(Request.Create().WithPath("/api/objects").UsingGet().WithParam("nextPage", "template-failed"))
+            .AtPriority(1).RespondWith(Response.Create().WithStatusCode(500));
+
+        var model = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
+
+        Assert.True(model.AccessTemplateLinkPagesComplete);
+        Assert.False(model.ObservedLinkTemplateResponsesComplete);
+        Assert.False(model.LinksByGuid["L1"].Template!.PermissionListResponseComplete);
+        Assert.True(model.LinksByGuid["L1"].Template!.GrantsReadOn("user"));
+    }
+
+    [Fact]
+    public async Task Build_marks_missing_template_reference_incomplete()
+    {
+        _server.WithSearch(LinkFilter, [LinkItem("L1", "", TrusteeSid, "")]);
+
+        var model = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
+
+        Assert.False(model.ObservedLinkTemplateResponsesComplete);
+        Assert.Null(model.LinksByGuid["L1"].Template);
     }
 
     [Theory]
@@ -271,6 +321,7 @@ public class ArPermissionModelServiceTests : IDisposable
         var model = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
 
         Assert.Null(model.LinksByGuid["L1"].Template);
+        Assert.False(model.ObservedLinkTemplateResponsesComplete);
     }
 
     [Fact]
