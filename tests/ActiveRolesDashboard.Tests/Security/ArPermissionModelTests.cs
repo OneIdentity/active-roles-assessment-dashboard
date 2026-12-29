@@ -176,6 +176,24 @@ public class ArPermissionModelTests
         Assert.False(model.IsVisible(Item("user", "L1"), user));
     }
 
+    [Theory]
+    [InlineData("user")]
+    [InlineData("group")]
+    public void Scalar_named_effective_link_respects_trustee_and_class(string objectClass)
+    {
+        const string linkName = "Example AD LDS Security Settings";
+        var item = JsonSerializer.SerializeToElement(new Dictionary<string, object>
+        {
+            ["objectClass"] = objectClass,
+            [SegmentAttributes.EffectiveLinksAttribute] = $"CN={linkName},CN=AT Links,CN=Configuration"
+        });
+        var model = Model(null, Link(linkName, Template(allow: [objectClass]), GroupSid));
+
+        Assert.True(model.IsVisible(item, User(UserSid, GroupSid)));
+        Assert.False(model.IsVisible(item, User(UserSid)));
+        Assert.False(Model(null, Link(linkName, Template(allow: ["computer"]), GroupSid)).IsVisible(item, User(GroupSid)));
+    }
+
     [Fact]
     public void VisibleItems_filters_raw_and_typed_sequences()
     {
