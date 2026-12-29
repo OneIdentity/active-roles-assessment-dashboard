@@ -31,14 +31,18 @@ public enum CacheState
 /// </summary>
 public sealed class DashboardSupersetSnapshot
 {
-    public DashboardSupersetSnapshot(DashboardSummary summary, DateTimeOffset collectedAtUtc)
+    public DashboardSupersetSnapshot(DashboardSummary summary, DateTimeOffset collectedAtUtc, AdLdsInventory? adLdsInventory = null)
     {
         Summary = summary;
         CollectedAtUtc = collectedAtUtc;
+        AdLdsInventory = adLdsInventory;
     }
 
     /// <summary>The unfiltered superset summary collected with the service-account identity.</summary>
     public DashboardSummary Summary { get; }
+
+    /// <summary>The service-account AD LDS inventory, or null when not collected in this snapshot.</summary>
+    public AdLdsInventory? AdLdsInventory { get; }
 
     /// <summary>UTC timestamp at which this superset was collected.</summary>
     public DateTimeOffset CollectedAtUtc { get; }

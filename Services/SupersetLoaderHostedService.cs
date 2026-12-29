@@ -192,6 +192,9 @@ public class SupersetLoaderHostedService : BackgroundService
             // Capture the permission model (AT links + template read grants) from the same view.
             var permissionModel = await _permissionModelService.BuildAsync(token, ct).ConfigureAwait(false);
 
+            // Keep AD LDS collection failures in its inventory instead of failing the AD superset.
+            var adLdsInventory = await _arService.GetAdLdsInventoryAsync(token).ConfigureAwait(false);
+
             // Publish the base superset FIRST - BEFORE loading Entra group membership - so the
             // "Building cache..." overlay clears and the dashboard renders as soon as the core data
             // is ready. Membership is the dominant collection cost; blocking the publish on it would
@@ -199,7 +202,7 @@ public class SupersetLoaderHostedService : BackgroundService
             // summary object is the same reference held by the cache, so enriching its EntraTotals
             // in place below progressively updates what admins/Entra-visible viewers see, and the
             // membership progress badge counts down live.
-            var snapshot = new DashboardSupersetSnapshot(summary, DateTimeOffset.UtcNow);
+            var snapshot = new DashboardSupersetSnapshot(summary, DateTimeOffset.UtcNow, adLdsInventory);
             _cache.Publish(snapshot, permissionModel);
             _logger.LogInformation("Superset published at {Time:o} (Entra membership loading next).", snapshot.CollectedAtUtc);
 

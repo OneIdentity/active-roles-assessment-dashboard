@@ -3516,7 +3516,7 @@ public class ActiveRolesService
                     throw new InvalidOperationException(
                         $"Active Roles returned a repeated nextPage token on page {pageNumber}; paging aborted.");
                 }
-                url = $"{BaseUrl}/objects?nextPage={pageToken}";
+                url = $"{BaseUrl}/objects?nextPage={(strictResponse ? Uri.EscapeDataString(pageToken) : pageToken)}";
             }
             else
             {
