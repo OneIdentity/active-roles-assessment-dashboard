@@ -36,6 +36,8 @@ A key concept is the **`UseDelegatedPermissionsForVisibility`** permission:
 - Roles **without** it (Dashboard Administrator, Auditor) see the **full, unfiltered superset** of dashboard data.
 - Roles **with** it (Power User, User) see a **per-user projection** filtered to the data their own Active Roles delegation allows (their SID + nested group SIDs).
 
+The shared visibility model handles missing or unrecognized class targets in template entries conservatively: an Allow does not grant visibility, and a Deny blocks visibility through any link for the affected object when the trustee matches. These entries are logged; delegated visibility may therefore be more restrictive, including for custom classes. An explicitly empty class target still applies to all classes.
+
 For the **Active Directory**, **Entra ID**, **Exchange**, and **Licensing** dashboards, a user may therefore gain visibility **either** through an explicit *View …dashboard* permission **or** through delegated/deployment visibility to some of that dashboard's data. This is why the visibility helpers fold both signals together.
 
 ---

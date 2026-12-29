@@ -147,6 +147,45 @@ public class ArPermissionModelServiceTests : IDisposable
         Assert.True(template.GrantsReadOn("group"));
     }
 
+    [Theory]
+    [InlineData("[A;;LO;;11111111-2222-3333-4444-555555555555]")]
+    [InlineData("[A;;LO;;not-a-guid]")]
+    [InlineData("[A;;LO;]")]
+    public async Task Unknown_or_missing_class_allow_does_not_grant_other_classes(string ace)
+    {
+        _server.WithSearch(LinkFilter, [LinkItem("L1", "", TrusteeSid)]);
+        WithTemplate(ace);
+
+        var template = (await Create().BuildAsync(FakeActiveRolesServer.ValidToken)).LinksByGuid["L1"].Template!;
+
+        Assert.False(template.GrantsReadOn("user"));
+        Assert.False(template.GrantsReadOn("group"));
+        Assert.Empty(template.AllowReadTargets);
+    }
+
+    [Theory]
+    [InlineData("[D;;LO;;11111111-2222-3333-4444-555555555555]")]
+    [InlineData("[D;;LO;;not-a-guid]")]
+    [InlineData("[D;;LO;]")]
+    public async Task Unknown_or_missing_class_deny_prevents_grants_from_other_trusteed_links(string ace)
+    {
+        _server.WithSearch(LinkFilter, [LinkItem("L1", "", TrusteeSid)]);
+        WithTemplate(ace);
+        var deny = (await Create().BuildAsync(FakeActiveRolesServer.ValidToken)).LinksByGuid["L1"];
+        var allowTemplate = new AccessTemplateReadModel { Name = "allow" };
+        allowTemplate.AllowReadTargets.Add("Any");
+        var allow = new AccessTemplateLinkModel { LinkGuid = "L2", AccessTemplateName = "allow", Template = allowTemplate };
+        allow.TrusteeSids.Add(TrusteeSid);
+        var model = new ArPermissionModel { LinksByGuid = new Dictionary<string, AccessTemplateLinkModel> { ["L1"] = deny, ["L2"] = allow } };
+        var viewer = new UserSidSet { Username = "test" };
+        viewer.Sids.Add(TrusteeSid);
+
+        Assert.True(deny.Template!.DeniesReadOn("user"));
+        Assert.True(PermissionScope.IsVisibleTo(["L2"], "user", viewer, model));
+        Assert.False(PermissionScope.IsVisibleTo(["L1", "L2"], "user", viewer, model));
+        Assert.False(PermissionScope.IsVisibleTo(["L1", "L2"], "group", viewer, model));
+    }
+
     [Fact]
     public async Task Build_leaves_template_null_when_template_object_is_missing()
     {

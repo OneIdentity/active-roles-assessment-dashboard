@@ -558,9 +558,16 @@ public class ArPermissionModelService
                 };
                 if (!grantsVisibility) continue;
 
-                // The class this ACE applies to comes from InheritedObjectType; empty => all classes.
-                var target = ClassNameFromGuid(inheritedType);
-                if (string.IsNullOrEmpty(target)) target = "Any";
+                // Missing or unknown class fields are not explicitly unscoped ACEs.
+                var target = fields.Length <= 4 ? string.Empty
+                    : string.IsNullOrWhiteSpace(inheritedType) ? "Any" : ClassNameFromGuid(inheritedType);
+                if (string.IsNullOrEmpty(target))
+                {
+                    _logger.LogWarning("Access template {TemplateDn} has a missing or unrecognized visibility class {ClassGuid}; {AceType} is handled conservatively.",
+                        templateDn, inheritedType, aceType);
+                    if (isDeny) model.DenyReadTargets.Add("Any");
+                    continue;
+                }
 
                 if (isDeny) model.DenyReadTargets.Add(target);
                 else model.AllowReadTargets.Add(target);
