@@ -212,41 +212,40 @@ public sealed class DashboardDataService
     }
 
     /// <summary>
-    /// Loads AD LDS inventory using the current Active Roles administrator's token. Delegated and
-    /// dashboard-only administrators remain blocked until AD LDS object visibility can be verified.
-    /// This path deliberately does not use or populate the shared service-account cache.
+    /// Full-visibility roles use the service account; Active Roles administrators use their session.
+    /// Delegated AD LDS visibility is not yet supported. Inventory is collected on demand.
     /// </summary>
     public async Task<AdLdsInventory> LoadAdLdsInventoryAsync(HttpContext http, DashboardAccess access) =>
-        await _arService.GetAdLdsInventoryAsync(GetAdLdsToken(http, access));
+        await _arService.GetAdLdsInventoryAsync(await GetAdLdsTokenAsync(http, access));
 
     /// <summary>Discovers partitions using the same fail-closed gate as the inventory query.</summary>
     public async Task<AdLdsDiscoveryResult> LoadAdLdsPartitionsAsync(HttpContext http, DashboardAccess access) =>
-        await _arService.GetAdLdsPartitionsAsync(GetAdLdsToken(http, access));
+        await _arService.GetAdLdsPartitionsAsync(await GetAdLdsTokenAsync(http, access));
 
     /// <summary>
     /// Resolves replica references for authorized AD LDS diagnostics. Callers must supply only
-    /// references from fresh caller-scoped discovery, never references supplied by a client.
+    /// references from fresh authorized discovery, never references supplied by a client.
     /// </summary>
     public async Task<IReadOnlyList<AdLdsInstance>> LoadAdLdsInstancesAsync(HttpContext http, DashboardAccess access,
         IReadOnlyCollection<AdLdsPartitionReference> partitions)
     {
-        var token = GetAdLdsToken(http, access);
         if (!access.HasPermission(DashboardPermission.RunAdLdsPerformanceTests))
             throw new UnauthorizedAccessException("AD LDS diagnostics require performance-test permission.");
+        var token = await GetAdLdsTokenAsync(http, access);
         return await _arService.GetAdLdsInstancesAsync(token, partitions);
     }
 
-    private static string GetAdLdsToken(HttpContext http, DashboardAccess access)
+    private async Task<string> GetAdLdsTokenAsync(HttpContext http, DashboardAccess access)
     {
         ArgumentNullException.ThrowIfNull(http);
         ArgumentNullException.ThrowIfNull(access);
-        if (!access.IsActiveRolesAdmin || !access.HasPermission(DashboardPermission.ViewAdLdsDashboard))
-            throw new UnauthorizedAccessException("AD LDS inventory requires an Active Roles administrator with dashboard permission.");
+        if (!access.UsesFullVisibility || !access.HasPermission(DashboardPermission.ViewAdLdsDashboard))
+            throw new UnauthorizedAccessException("AD LDS inventory requires full visibility and dashboard permission.");
 
         var token = GetAccessToken(http);
         if (string.IsNullOrWhiteSpace(token))
             throw new InvalidOperationException("An Active Roles session token is required to load AD LDS inventory.");
-        return token;
+        return access.IsActiveRolesAdmin ? token : await _serviceAccountTokens.GetTokenAsync(http.RequestAborted);
     }
 
     /// <summary>

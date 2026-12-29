@@ -388,7 +388,7 @@ export function DashboardFrame() {
                 {!isAdLds && <SegmentFilter filter={payload.segmentFilter} onApply={onSegments} />}
                 {viewState.status === 'ready' && !isAdLds && <DashboardContent view={viewState.view} onKpi={onKpi} canExport={payload.capabilities.canExportDashboardData} perfDashboards={payload.capabilities.performanceTestDashboards} />}
                 {adLdsVisited.current && discovery === 'available' && <div hidden={!isAdLds || viewState.status !== 'adLds'}>
-                  <AdLdsDashboard refresh={adLdsRefresh} selection={adLdsSelection} onSelection={setAdLdsSelection} canRunPerformance={payload.capabilities.isActiveRolesAdmin && payload.capabilities.performanceTestDashboards.includes(AD_LDS)} active={isAdLds && viewState.status === 'adLds'} />
+                  <AdLdsDashboard refresh={adLdsRefresh} selection={adLdsSelection} onSelection={setAdLdsSelection} canRunPerformance={payload.capabilities.performanceTestDashboards.includes(AD_LDS)} active={isAdLds && viewState.status === 'adLds'} />
                 </div>}
                 {viewState.status === 'adLdsError' && isAdLds && <p role="alert">{t.adLds.discoveryFailed}</p>}
                 {viewState.status === 'notFound' && (

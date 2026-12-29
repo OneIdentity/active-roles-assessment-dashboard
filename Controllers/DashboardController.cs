@@ -348,7 +348,7 @@ public class DashboardController : ControllerBase
         var token = DashboardDataService.GetAccessToken(HttpContext);
         if (string.IsNullOrWhiteSpace(token)) return Unauthorized();
         var access = await _data.ResolveAccessAsync(HttpContext, token);
-        if (!access.IsActiveRolesAdmin || !access.HasPermission(DashboardPermission.ViewAdLdsDashboard))
+        if (!access.UsesFullVisibility || !access.HasPermission(DashboardPermission.ViewAdLdsDashboard))
             return NotFound();
 
         var result = await _data.LoadAdLdsPartitionsAsync(HttpContext, access);
@@ -364,7 +364,7 @@ public class DashboardController : ControllerBase
         var token = DashboardDataService.GetAccessToken(HttpContext);
         if (string.IsNullOrWhiteSpace(token)) return Unauthorized();
         var access = await _data.ResolveAccessAsync(HttpContext, token);
-        if (!access.IsActiveRolesAdmin || !access.HasPermission(DashboardPermission.ViewAdLdsDashboard))
+        if (!access.UsesFullVisibility || !access.HasPermission(DashboardPermission.ViewAdLdsDashboard))
             return NotFound();
 
         var inventory = await _data.LoadAdLdsInventoryAsync(HttpContext, access);

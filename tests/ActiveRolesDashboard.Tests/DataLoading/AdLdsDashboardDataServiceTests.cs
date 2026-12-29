@@ -65,7 +65,6 @@ public class AdLdsDashboardDataServiceTests : IDisposable
 
     [Theory]
     [InlineData(false, false, false)]
-    [InlineData(false, true, false)]
     [InlineData(false, true, true)]
     [InlineData(true, false, false)]
     public async Task Unauthorized_callers_never_collect_inventory(bool admin, bool permission, bool delegated)
@@ -87,14 +86,22 @@ public class AdLdsDashboardDataServiceTests : IDisposable
     }
 
     [Theory]
-    [InlineData(false, false, false)]
-    [InlineData(false, true, true)]
-    [InlineData(true, false, true)]
-    [InlineData(true, true, false)]
-    public async Task Instance_resolution_requires_admin_view_and_performance_permission(bool admin, bool view, bool performance)
+    [InlineData(false, false, false, false)]
+    [InlineData(false, true, true, true)]
+    [InlineData(true, false, true, false)]
+    [InlineData(true, true, false, false)]
+    public async Task Instance_resolution_requires_full_visibility_view_and_performance_permission(bool admin, bool view, bool performance, bool delegated)
     {
         var partitions = new[] { new AdLdsPartitionReference(Partition, Config, ["CN=NTDS Settings,CN=server," + Config]) };
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Data.LoadAdLdsInstancesAsync(Http(), Access(admin, view, performance: performance), partitions));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Data.LoadAdLdsInstancesAsync(Http(), Access(admin, view, delegated, performance), partitions));
+        Assert.Empty(_server.Requests.Where(r => r.RequestMessage.Path == "/api/objects"));
+    }
+
+    [Fact]
+    public async Task Full_visibility_non_admin_does_not_fall_back_to_the_session_if_service_account_is_missing()
+    {
+        WithPartition();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Data.LoadAdLdsInventoryAsync(Http(), Access(false, true)));
         Assert.Empty(_server.Requests.Where(r => r.RequestMessage.Path == "/api/objects"));
     }
 

@@ -17,17 +17,24 @@ public class AdLdsQueryEndpointTests : IDisposable
     private readonly FakeActiveRolesServer _server = new FakeActiveRolesServer().WithHealthyDefaults();
     private DashboardAppFactory? _app;
 
-    private async Task<HttpClient> SignedIn(bool admin, bool permission = true)
+    private async Task<HttpClient> SignedIn(bool admin, bool permission = true, DashboardRole? role = null, bool delegated = true)
     {
+        var permissions = new List<string>();
+        if (permission) permissions.Add(nameof(DashboardPermission.ViewAdLdsDashboard));
+        if (delegated) permissions.Add(nameof(DashboardPermission.UseDelegatedPermissionsForVisibility));
         var matrix = JsonSerializer.Serialize(new Dictionary<string, List<string>>
         {
-            [nameof(DashboardRole.User)] = permission ? [nameof(DashboardPermission.ViewAdLdsDashboard)] : []
+            [nameof(DashboardRole.User)] = permissions
         });
         _app = new DashboardAppFactory(activeRoles: _server)
         {
             ConfigureServices = services => services.AddSingleton<IPostConfigureOptions<ActiveRolesConfig>>(sp =>
-                new PostConfigureOptions<ActiveRolesConfig>(Options.DefaultName,
-                    config => config.Roles.ProtectedMatrix = sp.GetRequiredService<RolePermissionProtector>().Protect(matrix)))
+                new PostConfigureOptions<ActiveRolesConfig>(Options.DefaultName, config =>
+                {
+                    config.Roles.ProtectedMatrix = sp.GetRequiredService<RolePermissionProtector>().Protect(matrix);
+                    config.ServiceAccount.Username = FakeActiveRolesServer.ValidUser;
+                    config.ServiceAccount.ProtectedPassword = sp.GetRequiredService<ServiceAccountSecretProtector>().Protect(FakeActiveRolesServer.ValidPassword);
+                }))
         };
         var client = _app.CreateNonRedirectingClient();
         var login = new HttpRequestMessage(HttpMethod.Post, "/Login")
@@ -45,7 +52,7 @@ public class AdLdsQueryEndpointTests : IDisposable
         var cache = _app.Services.GetRequiredService<PerUserSummaryCache>();
         cache.InvalidateDirectoryFacts();
         cache.SetAdmin(FakeActiveRolesServer.ValidUser, admin);
-        cache.SetRole(FakeActiveRolesServer.ValidUser, admin ? nameof(DashboardRole.DashboardAdministrator) : nameof(DashboardRole.User));
+        cache.SetRole(FakeActiveRolesServer.ValidUser, (role ?? (admin ? DashboardRole.DashboardAdministrator : DashboardRole.User)).ToString());
         return client;
     }
 
@@ -118,6 +125,29 @@ public class AdLdsQueryEndpointTests : IDisposable
         Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync("/api/diagnostics/adlds/run", new { })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync("/api/diagnostics/adlds/trends", new { })).StatusCode);
         Assert.Equal(before, DirectoryRequests());
+    }
+
+    [Theory]
+    [InlineData(DashboardRole.DashboardAdministrator)]
+    [InlineData(DashboardRole.Auditor)]
+    [InlineData(DashboardRole.User)]
+    public async Task Full_visibility_role_uses_service_account_for_inventory_and_obeys_performance_permission(DashboardRole role)
+    {
+        WithInstance();
+        using var client = await SignedIn(false, role: role, delegated: false);
+        _app!.Services.GetRequiredService<ServiceAccountTokenProvider>().Invalidate();
+        var before = _server.Requests.Count(r => r.RequestMessage.Path == "/RSTS/oauth2/token");
+        var discovery = await client.GetAsync("/api/dashboard/adlds/partitions");
+        Assert.Equal(HttpStatusCode.OK, discovery.StatusCode);
+        Assert.True(_server.Requests.Count(r => r.RequestMessage.Path == "/RSTS/oauth2/token") > before);
+        var query = await client.PostAsJsonAsync("/api/dashboard/adlds/query", new { detailKpiKey = "AdLdsTotalUsers" });
+        Assert.Equal(HttpStatusCode.OK, query.StatusCode);
+        using var result = JsonDocument.Parse(await query.Content.ReadAsStringAsync());
+        Assert.Equal(1, result.RootElement.GetProperty("metrics").GetProperty("AdLdsTotalUsers").GetProperty("value").GetInt64());
+        var targets = await client.PostAsJsonAsync("/api/diagnostics/adlds/targets", new { });
+        Assert.Equal(role == DashboardRole.DashboardAdministrator ? HttpStatusCode.OK : HttpStatusCode.Forbidden, targets.StatusCode);
+        var trends = await client.PostAsJsonAsync("/api/diagnostics/adlds/trends", new { });
+        Assert.Equal(role == DashboardRole.DashboardAdministrator ? HttpStatusCode.OK : HttpStatusCode.Forbidden, trends.StatusCode);
     }
 
     [Fact]
