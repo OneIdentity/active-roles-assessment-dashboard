@@ -239,13 +239,39 @@ public sealed class DashboardDataService
     }
 
     /// <summary>
-    /// Full-visibility roles use the service account; Active Roles administrators use their session.
-    /// Delegated AD LDS visibility is not yet supported. Inventory is collected on demand.
+    /// Returns the AD LDS inventory from the published service-account superset. Full-visibility
+    /// roles (which also need <see cref="DashboardPermission.ViewAdLdsDashboard"/>) receive it
+    /// unchanged; delegated viewers receive the projection allowed by their own Active Roles
+    /// delegation. There is no on-demand collection: a missing superset is reported as an error.
     /// </summary>
-    public async Task<AdLdsInventory> LoadAdLdsInventoryAsync(HttpContext http, DashboardAccess access) =>
-        await _arService.GetAdLdsInventoryAsync(await GetAdLdsTokenAsync(http, access));
+    public async Task<AdLdsInventory> LoadAdLdsInventoryAsync(HttpContext http, DashboardAccess access)
+    {
+        ArgumentNullException.ThrowIfNull(http);
+        ArgumentNullException.ThrowIfNull(access);
+        if (!CanRequestAdLdsInventory(access))
+            throw new UnauthorizedAccessException("Full-visibility AD LDS inventory requires dashboard permission.");
 
-    /// <summary>Discovers partitions using the same fail-closed gate as the inventory query.</summary>
+        var snapshot = _cache.Current;
+        if (snapshot is null)
+            return new AdLdsInventory([], "The dashboard superset has not been collected yet.");
+        if (snapshot.AdLdsInventory is not { } inventory)
+            return new AdLdsInventory([], "AD LDS inventory is not available in the dashboard superset.");
+        if (access.UsesFullVisibility)
+            return inventory;
+
+        var viewer = await GetViewerSidSetAsync(http, access, http.RequestAborted)
+            ?? throw new InvalidOperationException("Cannot load delegated AD LDS inventory without a resolved viewer identity.");
+        return AdLdsVisibility.Filter(inventory, viewer, snapshot.PermissionModel);
+    }
+
+    /// <summary>Full-visibility roles need the AD LDS permission; delegated viewers are filtered instead.</summary>
+    public static bool CanRequestAdLdsInventory(DashboardAccess access) =>
+        !access.UsesFullVisibility || access.HasPermission(DashboardPermission.ViewAdLdsDashboard);
+
+    /// <summary>
+    /// Live partition discovery for AD LDS diagnostics only, using the same fail-closed
+    /// full-visibility gate as instance resolution.
+    /// </summary>
     public async Task<AdLdsDiscoveryResult> LoadAdLdsPartitionsAsync(HttpContext http, DashboardAccess access) =>
         await _arService.GetAdLdsPartitionsAsync(await GetAdLdsTokenAsync(http, access));
 
@@ -267,7 +293,7 @@ public sealed class DashboardDataService
         ArgumentNullException.ThrowIfNull(http);
         ArgumentNullException.ThrowIfNull(access);
         if (!access.UsesFullVisibility || !access.HasPermission(DashboardPermission.ViewAdLdsDashboard))
-            throw new UnauthorizedAccessException("AD LDS inventory requires full visibility and dashboard permission.");
+            throw new UnauthorizedAccessException("AD LDS diagnostics require full visibility and dashboard permission.");
 
         var token = GetAccessToken(http);
         if (string.IsNullOrWhiteSpace(token))

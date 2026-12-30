@@ -348,13 +348,15 @@ public class DashboardController : ControllerBase
         var token = DashboardDataService.GetAccessToken(HttpContext);
         if (string.IsNullOrWhiteSpace(token)) return Unauthorized();
         var access = await _data.ResolveAccessAsync(HttpContext, token);
-        if (!access.UsesFullVisibility || !access.HasPermission(DashboardPermission.ViewAdLdsDashboard))
+        if (!DashboardDataService.CanRequestAdLdsInventory(access))
             return NotFound();
 
-        var result = await _data.LoadAdLdsPartitionsAsync(HttpContext, access);
-        if (result.Error is not null)
-            return StatusCode(StatusCodes.Status503ServiceUnavailable, new { error = result.Error });
-        return Ok(new { partitions = result.Partitions.Select(p => new AdLdsPartitionKey(p.ConfigurationNamingContext, p.NamingContext)) });
+        var inventory = await _data.LoadAdLdsInventoryAsync(HttpContext, access);
+        if (inventory.DiscoveryError is not null)
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new { error = inventory.DiscoveryError });
+        if (!access.UsesFullVisibility && inventory.Partitions.Count == 0)
+            return NotFound();
+        return Ok(new { partitions = inventory.Partitions.Select(p => new AdLdsPartitionKey(p.Partition.ConfigurationNamingContext, p.Partition.NamingContext)) });
     }
 
     [HttpPost("adlds/query")]
@@ -364,12 +366,14 @@ public class DashboardController : ControllerBase
         var token = DashboardDataService.GetAccessToken(HttpContext);
         if (string.IsNullOrWhiteSpace(token)) return Unauthorized();
         var access = await _data.ResolveAccessAsync(HttpContext, token);
-        if (!access.UsesFullVisibility || !access.HasPermission(DashboardPermission.ViewAdLdsDashboard))
+        if (!DashboardDataService.CanRequestAdLdsInventory(access))
             return NotFound();
 
         var inventory = await _data.LoadAdLdsInventoryAsync(HttpContext, access);
         if (inventory.DiscoveryError is not null)
             return StatusCode(StatusCodes.Status503ServiceUnavailable, new { error = inventory.DiscoveryError });
+        if (!access.UsesFullVisibility && inventory.Partitions.Count == 0)
+            return NotFound();
 
         var selected = AdLdsPartitionSelection.Apply(inventory, request.SelectedPartitions);
         if (selected.DiscoveryError is not null)

@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using ActiveRolesDashboard.Models;
+using ActiveRolesDashboard.Models.Definitions;
 using ActiveRolesDashboard.Services;
 using ActiveRolesDashboard.Tests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,6 +15,11 @@ public class AdLdsQueryEndpointTests : IDisposable
 {
     private const string Config = "CN=Configuration,CN={11111111-1111-1111-1111-111111111111}";
     private const string Partition = "DC=app,DC=example";
+    private const string Other = "DC=other,DC=example";
+    private const string ViewerGuid = "0a1b2c3d-0000-0000-0000-000000000001";
+    private const string ViewerSid = "S-1-5-21-7-1001";
+    private const string GroupSid = "S-1-5-21-7-2001";
+    private const string DelegationLink = "44a219bd-d124-4808-b54e-646d3b0f5489";
     private readonly FakeActiveRolesServer _server = new FakeActiveRolesServer().WithHealthyDefaults();
     private DashboardAppFactory? _app;
 
@@ -21,9 +27,11 @@ public class AdLdsQueryEndpointTests : IDisposable
     {
         _server.WithSearch("samAccountName=admin", [new JsonObject
         {
-            ["objectClass"] = "user", ["sAMAccountName"] = "admin", [SegmentAttributes.DomainAttribute] = "TEST",
+            ["objectGUID"] = ViewerGuid, ["objectSid"] = ViewerSid, ["objectClass"] = new JsonArray("top", "user"),
+            ["sAMAccountName"] = "admin", [SegmentAttributes.DomainAttribute] = "TEST",
             ["distinguishedName"] = "CN=Admin,DC=test,DC=local"
         }], priority: 1);
+        _server.WithObject(ViewerGuid, new JsonObject { ["objectSid"] = ViewerSid, ["tokenGroups"] = new JsonArray(GroupSid) });
         var permissions = new List<string>();
         if (permission) permissions.Add(nameof(DashboardPermission.ViewAdLdsDashboard));
         if (delegated) permissions.Add(nameof(DashboardPermission.UseDelegatedPermissionsForVisibility));
@@ -71,16 +79,71 @@ public class AdLdsQueryEndpointTests : IDisposable
         app["msDS-NC-Replica-Locations"] = $"CN=NTDS Settings,CN=server,CN=Servers,{Config}";
         _server.WithSearch("objectClass=crossRef",
             [Reference("Config", Config), Reference("Schema", $"CN=Schema,{Config}"), app]);
-        _server.WithSearch("objectClass=domainDNS", [new JsonObject { ["name"] = "app", ["distinguishedName"] = Partition }]);
+        _server.WithSearch("objectClass=domainDNS", [new JsonObject { ["name"] = "app", ["distinguishedName"] = Partition, ["objectClass"] = new JsonArray("top", "domainDNS") }]);
         _server.WithSearch("objectClass=user", [new JsonObject
         {
-            ["name"] = "Alice", ["distinguishedName"] = $"CN=Alice,{Partition}",
+            ["name"] = "Alice", ["distinguishedName"] = $"CN=Alice,{Partition}", ["objectClass"] = new JsonArray("top", "user"),
             ["msDS-User-Account-Control-Computed"] = 0
         }]);
         _server.WithSearch("objectClass=group", [new JsonObject
         {
-            ["name"] = "Team", ["distinguishedName"] = $"CN=Team,{Partition}"
+            ["name"] = "Team", ["distinguishedName"] = $"CN=Team,{Partition}", ["objectClass"] = new JsonArray("top", "group")
         }]);
+    }
+
+    private static ArPermissionModel Model(params AccessTemplateLinkModel[] links) => new()
+    {
+        LinksByGuid = links.ToDictionary(link => link.LinkGuid, StringComparer.OrdinalIgnoreCase),
+        AccessTemplateLinkPagesComplete = true,
+        ObservedLinkIdentitiesAndTrusteesValid = true
+    };
+
+    private static AccessTemplateLinkModel Grant(string sid)
+    {
+        var template = new AccessTemplateReadModel { Name = "AD LDS delegation", EffectiveTemplates = [] };
+        template.AllowReadTargets.UnionWith(["domainDNS", "user", "group"]);
+        var link = new AccessTemplateLinkModel { LinkGuid = DelegationLink, AccessTemplateName = template.Name, Template = template };
+        link.TrusteeSids.Add(sid);
+        return link;
+    }
+
+    /// <summary>Collects the inventory from the fake directory with the service account and publishes it as the superset.</summary>
+    private async Task PublishSuperset()
+    {
+        var inventory = await _app!.Services.GetRequiredService<ActiveRolesService>().GetAdLdsInventoryAsync(FakeActiveRolesServer.ValidToken);
+        Publish(inventory, Model());
+    }
+
+    private void Publish(AdLdsInventory inventory, ArPermissionModel model) =>
+        _app!.Services.GetRequiredService<DashboardCacheHolder>()
+            .Publish(new DashboardSupersetSnapshot(new DashboardSummary(), DateTimeOffset.UtcNow, inventory, model));
+
+    private static JsonElement Item(string name, string dn, string objectClass, params string[] links)
+    {
+        var item = new Dictionary<string, object?>
+        {
+            ["name"] = name, ["distinguishedName"] = dn, ["objectClass"] = new[] { "top", objectClass },
+            [SegmentAttributes.EffectiveLinksAttribute] = links.Select(link => $"CN={link},CN=AT Links,CN=Configuration").ToArray()
+        };
+        if (objectClass == "user") item["msDS-User-Account-Control-Computed"] = 0;
+        return JsonSerializer.SerializeToElement(item);
+    }
+
+    /// <summary>App is delegated to the viewer's group (root, Alice, Team); Bob and the Other partition are not.</summary>
+    private static AdLdsInventory DelegatedInventory()
+    {
+        static AdLdsPartitionInventory PartitionOf(string nc, string[] rootLinks, JsonElement[] users, JsonElement[] groups) => new(
+            new AdLdsPartitionReference(nc, Config, []),
+            new DatasetResult(users, null), new DatasetResult(groups, null),
+            new DatasetResult([Item(nc[3..nc.IndexOf(',')], nc, "domainDNS", rootLinks)], null));
+        return new AdLdsInventory(
+        [
+            PartitionOf(Partition, [DelegationLink],
+                [Item("Alice", $"CN=Alice,{Partition}", "user", DelegationLink), Item("Bob", $"CN=Bob,{Partition}", "user")],
+                [Item("Team", $"CN=Team,{Partition}", "group", DelegationLink)]),
+            PartitionOf(Other, [],
+                [Item("Carol", $"CN=Carol,{Other}", "user", DelegationLink)], [])
+        ], null);
     }
 
     private void WithInstance(int ldapPort = 50389)
@@ -118,10 +181,10 @@ public class AdLdsQueryEndpointTests : IDisposable
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Non_admin_is_denied_even_with_view_permission(bool permission)
+    public async Task Delegated_viewer_without_visible_partitions_gets_not_found_and_no_diagnostics(bool permission)
     {
         using var client = await SignedIn(false, permission);
-        var before = DirectoryRequests();
+        Publish(DelegatedInventory(), Model(Grant("S-1-5-21-7-9999")));
         var response = await client.PostAsJsonAsync("/api/dashboard/adlds/query", new { });
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         var discovery = await client.GetAsync("/api/dashboard/adlds/partitions");
@@ -129,24 +192,66 @@ public class AdLdsQueryEndpointTests : IDisposable
         Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync("/api/diagnostics/adlds/targets", new { })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync("/api/diagnostics/adlds/run", new { })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync("/api/diagnostics/adlds/trends", new { })).StatusCode);
-        Assert.Equal(before, DirectoryRequests());
+        Assert.Equal(0, _server.Requests.Count(r => r.RequestMessage.Path == "/api/objects"
+            && r.RequestMessage.Url.Contains("crossRef", StringComparison.OrdinalIgnoreCase)));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Delegated_viewer_sees_only_delegated_partitions_and_objects(bool permission)
+    {
+        using var client = await SignedIn(false, permission);
+        Publish(DelegatedInventory(), Model(Grant(GroupSid)));
+
+        var discovery = await client.GetAsync("/api/dashboard/adlds/partitions");
+        Assert.Equal(HttpStatusCode.OK, discovery.StatusCode);
+        using (var doc = JsonDocument.Parse(await discovery.Content.ReadAsStringAsync()))
+            Assert.Equal(Partition, Assert.Single(doc.RootElement.GetProperty("partitions").EnumerateArray()).GetProperty("namingContext").GetString());
+
+        var query = await client.PostAsJsonAsync("/api/dashboard/adlds/query", new { detailKpiKey = "AdLdsTotalUsers" });
+        Assert.Equal(HttpStatusCode.OK, query.StatusCode);
+        using var result = JsonDocument.Parse(await query.Content.ReadAsStringAsync());
+        var root = result.RootElement;
+        Assert.Equal(Partition, Assert.Single(root.GetProperty("availablePartitions").EnumerateArray()).GetProperty("namingContext").GetString());
+        Assert.Equal(1, root.GetProperty("metrics").GetProperty("AdLdsTotalUsers").GetProperty("value").GetInt64());
+        Assert.Equal(1, root.GetProperty("metrics").GetProperty("AdLdsTotalGroups").GetProperty("value").GetInt64());
+        Assert.Equal("Alice", Assert.Single(root.GetProperty("detail").GetProperty("rows").EnumerateArray())[2].GetString());
+
+        var hidden = await client.PostAsJsonAsync("/api/dashboard/adlds/query", new
+        {
+            selectedPartitions = new[] { new { configurationNamingContext = Config, namingContext = Other } }
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, hidden.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync("/api/diagnostics/adlds/targets", new { })).StatusCode);
+    }
+
+    [Fact]
+    public async Task Delegated_viewer_gets_an_error_when_the_superset_is_not_collected()
+    {
+        WithPartition();
+        using var client = await SignedIn(false);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await client.GetAsync("/api/dashboard/adlds/partitions")).StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await client.PostAsJsonAsync("/api/dashboard/adlds/query", new { })).StatusCode);
+        Assert.Equal(0, _server.Requests.Count(r => r.RequestMessage.Path == "/api/objects"
+            && r.RequestMessage.Url.Contains("crossRef", StringComparison.OrdinalIgnoreCase)));
     }
 
     [Theory]
     [InlineData(DashboardRole.DashboardAdministrator)]
     [InlineData(DashboardRole.Auditor)]
     [InlineData(DashboardRole.User)]
-    public async Task Full_visibility_role_uses_service_account_for_inventory_and_obeys_performance_permission(DashboardRole role)
+    public async Task Full_visibility_role_reads_the_superset_and_obeys_performance_permission(DashboardRole role)
     {
         WithInstance();
         using var client = await SignedIn(false, role: role, delegated: false);
-        _app!.Services.GetRequiredService<ServiceAccountTokenProvider>().Invalidate();
-        var before = _server.Requests.Count(r => r.RequestMessage.Path == "/RSTS/oauth2/token");
+        await PublishSuperset();
+        var before = DirectoryRequests();
         var discovery = await client.GetAsync("/api/dashboard/adlds/partitions");
         Assert.Equal(HttpStatusCode.OK, discovery.StatusCode);
-        Assert.True(_server.Requests.Count(r => r.RequestMessage.Path == "/RSTS/oauth2/token") > before);
         var query = await client.PostAsJsonAsync("/api/dashboard/adlds/query", new { detailKpiKey = "AdLdsTotalUsers" });
         Assert.Equal(HttpStatusCode.OK, query.StatusCode);
+        Assert.Equal(before, DirectoryRequests());
         using var result = JsonDocument.Parse(await query.Content.ReadAsStringAsync());
         Assert.Equal(1, result.RootElement.GetProperty("metrics").GetProperty("AdLdsTotalUsers").GetProperty("value").GetInt64());
         var targets = await client.PostAsJsonAsync("/api/diagnostics/adlds/targets", new { });
@@ -156,10 +261,11 @@ public class AdLdsQueryEndpointTests : IDisposable
     }
 
     [Fact]
-    public async Task Discovery_returns_partitions_without_collecting_users_or_groups()
+    public async Task Discovery_reads_partitions_from_the_superset_without_directory_requests()
     {
         WithPartition();
         using var client = await SignedIn(true);
+        await PublishSuperset();
         var before = DirectoryRequests();
         var response = await client.GetAsync("/api/dashboard/adlds/partitions");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -168,13 +274,14 @@ public class AdLdsQueryEndpointTests : IDisposable
         var partition = Assert.Single(doc.RootElement.GetProperty("partitions").EnumerateArray());
         Assert.Equal(Partition, partition.GetProperty("namingContext").GetString());
         Assert.Equal(Config, partition.GetProperty("configurationNamingContext").GetString());
-        Assert.Equal(1, DirectoryRequests() - before);
+        Assert.Equal(before, DirectoryRequests());
     }
 
     [Fact]
     public async Task Discovery_successfully_returns_an_empty_list_when_no_partitions_exist()
     {
         using var client = await SignedIn(true);
+        await PublishSuperset();
         var response = await client.GetAsync("/api/dashboard/adlds/partitions");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
@@ -186,34 +293,36 @@ public class AdLdsQueryEndpointTests : IDisposable
     {
         _server.WithSearchError("objectClass=crossRef", 500);
         using var client = await SignedIn(true);
+        await PublishSuperset();
         var before = DirectoryRequests();
         var response = await client.GetAsync("/api/dashboard/adlds/partitions");
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         Assert.False(string.IsNullOrWhiteSpace(doc.RootElement.GetProperty("error").GetString()));
-        Assert.Equal(1, DirectoryRequests() - before);
+        Assert.Equal(before, DirectoryRequests());
     }
 
     [Fact]
-    public async Task Inventory_errors_follow_the_signed_in_users_language_on_each_request()
+    public async Task Request_time_errors_follow_the_signed_in_users_language_on_each_request()
     {
         WithPartition();
-        _server.WithSearchError("objectClass=domainDNS", 500);
+        _server.WithSearch("objectClass=domainDNS", [new JsonObject { ["distinguishedName"] = Partition }], priority: 10);
         using var client = await SignedIn(true);
+        await PublishSuperset();
         var settings = _app!.Services.GetRequiredService<UserSettingsService>();
         settings.Save(FakeActiveRolesServer.ValidUser, new UserSettings { Language = "fr" });
         var response = await client.PostAsJsonAsync("/api/dashboard/adlds/query", new { });
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         using var french = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         var error = french.RootElement.GetProperty("availablePartitions")[0].GetProperty("nameError").GetString();
-        Assert.Contains("Échec de la collecte", error);
+        Assert.Contains("identité de la racine", error);
 
         settings.Save(FakeActiveRolesServer.ValidUser, new UserSettings { Language = "en" });
         response = await client.PostAsJsonAsync("/api/dashboard/adlds/query", new { });
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         using var english = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         error = english.RootElement.GetProperty("availablePartitions")[0].GetProperty("nameError").GetString();
-        Assert.Contains("AD LDS partition root collection failed", error);
+        Assert.Contains("root name or identity is invalid", error);
     }
 
     [Fact]
@@ -221,6 +330,7 @@ public class AdLdsQueryEndpointTests : IDisposable
     {
         WithPartition();
         using var client = await SignedIn(true);
+        await PublishSuperset();
         var before = DirectoryRequests();
         var response = await client.PostAsJsonAsync("/api/dashboard/adlds/query", new
         {
@@ -244,7 +354,7 @@ public class AdLdsQueryEndpointTests : IDisposable
         Assert.Equal(1, source.GetProperty("groups").GetProperty("value").GetInt64());
         var row = root.GetProperty("detail").GetProperty("rows")[0];
         Assert.Equal(new[] { Partition, Config, "Alice", $"CN=Alice,{Partition}" }, row.EnumerateArray().Select(e => e.GetString()).ToArray());
-        Assert.Equal(5, DirectoryRequests() - before);
+        Assert.Equal(before, DirectoryRequests());
     }
 
     [Fact]
@@ -257,6 +367,7 @@ public class AdLdsQueryEndpointTests : IDisposable
             ["msDS-User-Account-Control-Computed"] = 0x10020, ["msDS-UserPasswordExpired"] = true
         }], priority: 30);
         using var client = await SignedIn(true);
+        await PublishSuperset();
         var response = await client.PostAsJsonAsync("/api/dashboard/adlds/query", new { detailKpiKey = "AdLdsAppPasswordExpired" });
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
@@ -265,6 +376,7 @@ public class AdLdsQueryEndpointTests : IDisposable
         Assert.Equal(1, metrics.GetProperty("AdLdsAppPasswordNeverExpires").GetProperty("value").GetInt64());
         Assert.Equal("App", doc.RootElement.GetProperty("detail").GetProperty("rows")[0][2].GetString());
         _server.WithSearchError("objectClass=msDS-BindProxy", 500, priority: 20);
+        await PublishSuperset();
         response = await client.PostAsJsonAsync("/api/dashboard/adlds/query", new { });
         using var failed = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         metrics = failed.RootElement.GetProperty("metrics");
@@ -279,6 +391,7 @@ public class AdLdsQueryEndpointTests : IDisposable
         WithPartition();
         _server.WithSearchError("objectClass=domainDNS", 500);
         using var client = await SignedIn(true);
+        await PublishSuperset();
         var response = await client.PostAsJsonAsync("/api/dashboard/adlds/query", new { });
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
@@ -300,6 +413,7 @@ public class AdLdsQueryEndpointTests : IDisposable
         _server.WithSearch("objectClass=crossRef",
             [Reference("Config", Config), Reference("Schema", $"CN=Schema,{Config}"), Reference("App", Partition), Reference("Other", other)]);
         using var client = await SignedIn(true);
+        await PublishSuperset();
         var response = await client.PostAsJsonAsync("/api/dashboard/adlds/query", new
         {
             selectedPartitions = new[] { new { configurationNamingContext = Config, namingContext = Partition } }
@@ -317,6 +431,7 @@ public class AdLdsQueryEndpointTests : IDisposable
     {
         WithPartition();
         using var client = await SignedIn(true);
+        await PublishSuperset();
         var response = await client.PostAsJsonAsync("/api/dashboard/adlds/query", new { selectedPartitions = Array.Empty<object>() });
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
@@ -329,6 +444,7 @@ public class AdLdsQueryEndpointTests : IDisposable
     public async Task Successful_empty_discovery_is_distinct_from_failure()
     {
         using var client = await SignedIn(true);
+        await PublishSuperset();
         var response = await client.PostAsJsonAsync("/api/dashboard/adlds/query", new { });
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
@@ -464,19 +580,18 @@ public class AdLdsQueryEndpointTests : IDisposable
     }
 
     [Fact]
-    public async Task Loss_of_admin_status_blocks_subsequent_requests()
+    public async Task Loss_of_admin_status_switches_subsequent_requests_to_the_delegated_projection()
     {
         WithPartition();
         using var client = await SignedIn(true);
+        await PublishSuperset();
         Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/dashboard/adlds/query", new { })).StatusCode);
         var cache = _app!.Services.GetRequiredService<PerUserSummaryCache>();
         cache.InvalidateDirectoryFacts();
         cache.SetAdmin(FakeActiveRolesServer.ValidUser, false);
         cache.SetRole(FakeActiveRolesServer.ValidUser, nameof(DashboardRole.User));
-        var before = DirectoryRequests();
         var response = await client.PostAsJsonAsync("/api/dashboard/adlds/query", new { });
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Equal(before, DirectoryRequests());
     }
 
     [Fact]
@@ -484,6 +599,7 @@ public class AdLdsQueryEndpointTests : IDisposable
     {
         WithPartition();
         using var client = await SignedIn(true);
+        await PublishSuperset();
         var invalid = await client.PostAsJsonAsync("/api/dashboard/adlds/query", new
         {
             selectedPartitions = new[] { new { configurationNamingContext = Config, namingContext = "DC=missing" } }
@@ -498,6 +614,7 @@ public class AdLdsQueryEndpointTests : IDisposable
     {
         _server.WithSearchError("objectClass=crossRef", 500);
         using var client = await SignedIn(true);
+        await PublishSuperset();
         var response = await client.PostAsJsonAsync("/api/dashboard/adlds/query", new { });
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
@@ -510,6 +627,7 @@ public class AdLdsQueryEndpointTests : IDisposable
         WithPartition();
         using var client = await SignedIn(true);
         _server.WithSearchError("objectClass=user", 500);
+        await PublishSuperset();
         var response = await client.PostAsJsonAsync("/api/dashboard/adlds/query", new { detailKpiKey = "AdLdsTotalUsers" });
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());

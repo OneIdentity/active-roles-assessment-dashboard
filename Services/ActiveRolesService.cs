@@ -3142,7 +3142,7 @@ public class ActiveRolesService
         new AdLdsInventoryCollector(_logger).DiscoverAsync((baseDn, filter, scope, attributes) =>
             SearchObjectsAsync(token, baseDn, filter, scope, attributes, "AdLdsDiscovery", strictResponse: true));
 
-    /// <summary>Collects AD LDS inventory on demand using the supplied caller's Active Roles token.</summary>
+    /// <summary>Collects AD LDS inventory with the supplied token; the superset loader passes the service-account token.</summary>
     public Task<AdLdsInventory> GetAdLdsInventoryAsync(string token) =>
         new AdLdsInventoryCollector(_logger).CollectAsync((baseDn, filter, scope, attributes) =>
             SearchObjectsAsync(token, baseDn, filter, scope, attributes, "AdLdsInventory", strictResponse: true));
