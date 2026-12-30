@@ -52,5 +52,6 @@
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="UsernamePasswordRequired" xml:space="preserve"><value>Le nom d'utilisateur et le mot de passe sont requis.</value></data>
   <data name="AuthenticationFailed" xml:space="preserve"><value>Échec de l'authentification.</value></data>
+  <data name="DirectoryUnavailable" xml:space="preserve"><value>Impossible de vérifier l'accès au tableau de bord car l'annuaire est indisponible. Réessayez plus tard.</value></data>
   <data name="LoadingData" xml:space="preserve"><value>Chargement des données...</value></data>
 </root>

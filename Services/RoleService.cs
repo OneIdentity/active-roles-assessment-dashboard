@@ -212,17 +212,17 @@ public class RoleService
 
         // Active Roles administrators get full permissions regardless of role-group membership.
         var isAdmin = await _arService.IsDnMemberOfGroupFilterAsync(
-            directoryToken, userDn, baseDn, adminsFilter, "LoginFacts:ActiveRolesAdmins");
+            directoryToken, userDn, baseDn, adminsFilter, "LoginFacts:ActiveRolesAdmins", strictResponse: true);
         if (isAdmin)
             return (true, DashboardRole.DashboardAdministrator);
 
-        if (await _arService.IsDnMemberOfGroupFilterAsync(directoryToken, userDn, baseDn, dashboardAdminsFilter, "LoginFacts:DashboardAdmins"))
+        if (await _arService.IsDnMemberOfGroupFilterAsync(directoryToken, userDn, baseDn, dashboardAdminsFilter, "LoginFacts:DashboardAdmins", strictResponse: true))
             return (false, DashboardRole.DashboardAdministrator);
 
-        if (await _arService.IsDnMemberOfGroupFilterAsync(directoryToken, userDn, baseDn, auditorsFilter, "LoginFacts:Auditors"))
+        if (await _arService.IsDnMemberOfGroupFilterAsync(directoryToken, userDn, baseDn, auditorsFilter, "LoginFacts:Auditors", strictResponse: true))
             return (false, DashboardRole.Auditor);
 
-        if (await _arService.IsDnMemberOfGroupFilterAsync(directoryToken, userDn, baseDn, powerUsersFilter, "LoginFacts:PowerUsers"))
+        if (await _arService.IsDnMemberOfGroupFilterAsync(directoryToken, userDn, baseDn, powerUsersFilter, "LoginFacts:PowerUsers", strictResponse: true))
             return (false, DashboardRole.PowerUser);
 
         return (false, DashboardRole.User);

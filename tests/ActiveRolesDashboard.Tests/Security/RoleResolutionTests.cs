@@ -209,15 +209,26 @@ public class RoleResolutionTests : IDisposable
         await Assert.ThrowsAsync<InvalidDataException>(() => Resolve());
     }
 
-    [Fact]
-    public async Task Role_group_lookup_failure_fails_closed()
+    [Theory]
+    [InlineData("AR Admins")]
+    [InlineData("Dash Admins")]
+    [InlineData("Auditors")]
+    [InlineData("Power Users")]
+    public async Task Role_group_lookup_failure_propagates(string group)
     {
         WithUser();
-        _server.WithSearchError("name=AR Admins)", 500);
-        _server.WithSearchError("name=Dash Admins)", 500);
-        _server.WithSearchRawBody("name=Auditors)", "{not json");
+        _server.WithSearchError($"name={group})", 500);
 
-        Assert.Equal((false, DashboardRole.User), await Resolve());
+        await Assert.ThrowsAsync<HttpRequestException>(() => Resolve());
+    }
+
+    [Fact]
+    public async Task Invalid_role_group_search_response_propagates()
+    {
+        WithUser();
+        _server.WithSearchRawBody("name=Auditors)", "{\"items\":[42]}");
+
+        await Assert.ThrowsAsync<InvalidDataException>(() => Resolve());
     }
 
     [Fact]
@@ -561,34 +572,30 @@ public class RoleResolutionTests : IDisposable
     }
 
     [Fact]
-    public async Task Fresh_resolution_retains_last_known_facts_when_directory_fails()
+    public async Task Fresh_resolution_fails_on_outage_even_with_cached_auditor_facts()
     {
         WithUser().WithGroup("Auditors", direct: UserDn);
         var resolver = CreateResolver();
-        var known = await resolver.ResolveAsync(FakeActiveRolesServer.ValidToken, Username);
+        await resolver.ResolveAsync(FakeActiveRolesServer.ValidToken, Username);
 
         FailUserLookup();
-        var fresh = await resolver.ResolveFreshAsync(FakeActiveRolesServer.ValidToken, Username);
+        await Assert.ThrowsAsync<HttpRequestException>(() => resolver.ResolveFreshAsync(FakeActiveRolesServer.ValidToken, Username));
 
-        Assert.False(fresh.Changed);
-        Assert.Equal(DashboardRole.Auditor, fresh.PreviousRole);
-        Assert.Equal(known, fresh.Facts);
         Assert.Equal(nameof(DashboardRole.Auditor), _cache.GetRole(Username));
         Assert.False(_cache.GetAdmin(Username));
     }
 
     [Fact]
-    public async Task Fresh_resolution_does_not_downgrade_an_admin_during_an_outage()
+    public async Task Fresh_resolution_fails_on_outage_even_with_cached_admin_facts()
     {
         _cache.SetAdmin(Username, true);
         _cache.SetRole(Username, nameof(DashboardRole.DashboardAdministrator));
 
         FailUserLookup();
-        var fresh = await CreateResolver().ResolveFreshAsync(FakeActiveRolesServer.ValidToken, Username);
+        await Assert.ThrowsAsync<HttpRequestException>(() => CreateResolver().ResolveFreshAsync(FakeActiveRolesServer.ValidToken, Username));
 
-        Assert.True(fresh.Facts.IsActiveRolesAdmin);
-        Assert.Equal(DashboardRole.DashboardAdministrator, fresh.Facts.Role);
-        Assert.False(fresh.Changed);
+        Assert.True(_cache.GetAdmin(Username));
+        Assert.Equal(nameof(DashboardRole.DashboardAdministrator), _cache.GetRole(Username));
     }
 
     [Fact]

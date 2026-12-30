@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using System.Security.Claims;
+using System.Text.Json;
 using ActiveRolesDashboard.Models;
 using ActiveRolesDashboard.Services;
 using Microsoft.AspNetCore.Authentication;
@@ -20,8 +21,9 @@ public class LoginModel : PageModel
     private readonly DirectoryFactsResolver _directoryFacts;
     private readonly PerUserSummaryCache _userCache;
     private readonly RoleService _roleService;
+    private readonly ILogger<LoginModel> _logger;
 
-    public LoginModel(RstsAuthService authService, IStringLocalizer<LoginModel> localizer, UserSettingsService userSettings, DashboardCacheHolder cache, DirectoryFactsResolver directoryFacts, PerUserSummaryCache userCache, RoleService roleService)
+    public LoginModel(RstsAuthService authService, IStringLocalizer<LoginModel> localizer, UserSettingsService userSettings, DashboardCacheHolder cache, DirectoryFactsResolver directoryFacts, PerUserSummaryCache userCache, RoleService roleService, ILogger<LoginModel> logger)
     {
         _authService = authService;
         _localizer = localizer;
@@ -30,6 +32,7 @@ public class LoginModel : PageModel
         _directoryFacts = directoryFacts;
         _userCache = userCache;
         _roleService = roleService;
+        _logger = logger;
     }
 
     [BindProperty]
@@ -75,20 +78,26 @@ public class LoginModel : PageModel
             return Page();
         }
 
-        // Store token in session to avoid cookie size limits truncating the token
-        HttpContext.Session.SetString("AccessToken", tokenResult.AccessToken);
-        HttpContext.Session.SetString("TokenExpiry", DateTime.UtcNow.AddSeconds(tokenResult.ExpiresIn).ToString("o"));
-
-        // Evaluate the user's directory facts (Active Roles admin flag + dashboard role) at login.
-        // Unlike the lazy per-request path, this forces a FRESH directory evaluation (bypassing the
-        // app-scope fact cache) so a role-group membership change made between logins is picked up
-        // immediately. A single group-graph enumeration is shared across the admin and role checks.
-        // The fresh results are cached at app scope and mirrored into session, tagged with the
-        // directory-facts epoch so a superset rebuild still forces a re-evaluation on the user's
-        // next request.
-        var fresh = await _directoryFacts.ResolveFreshAsync(tokenResult.AccessToken, Username);
+        // A new sign-in requires fresh directory facts; do not replace an existing session token
+        // until that evaluation succeeds.
+        FreshDirectoryFacts fresh;
+        try
+        {
+            fresh = await _directoryFacts.ResolveFreshAsync(tokenResult.AccessToken, Username);
+        }
+        catch (Exception ex) when ((ex is HttpRequestException or JsonException or InvalidDataException or InvalidOperationException or TaskCanceledException)
+            && !HttpContext.RequestAborted.IsCancellationRequested)
+        {
+            _logger.LogWarning(ex, "Sign-in directory evaluation failed for {Username}.", Username);
+            ErrorMessage = _localizer["DirectoryUnavailable"];
+            Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+            return Page();
+        }
         var facts = fresh.Facts;
 
+        // Store token in session to avoid cookie size limits truncating the token.
+        HttpContext.Session.SetString("AccessToken", tokenResult.AccessToken);
+        HttpContext.Session.SetString("TokenExpiry", DateTime.UtcNow.AddSeconds(tokenResult.ExpiresIn).ToString("o"));
         DashboardDataService.ClearViewerSidSet(HttpContext.Session);
         var usesDelegatedVisibility = !facts.IsActiveRolesAdmin
             && _roleService.GetPermissions(facts.Role).Contains(DashboardPermission.UseDelegatedPermissionsForVisibility);

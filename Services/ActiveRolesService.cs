@@ -2746,7 +2746,7 @@ public class ActiveRolesService
     /// efficient source. Intended for the login-time admin/role checks.
     /// </summary>
     public async Task<bool> IsDnMemberOfGroupFilterAsync(
-        string token, string userDn, string baseDn, string filter, string logContext = "IsDnMemberOfGroupFilterAsync")
+        string token, string userDn, string baseDn, string filter, string logContext = "IsDnMemberOfGroupFilterAsync", bool strictResponse = false)
     {
         if (string.IsNullOrWhiteSpace(filter) || string.IsNullOrWhiteSpace(userDn))
             return false;
@@ -2754,7 +2754,7 @@ public class ActiveRolesService
         try
         {
             var groups = await SearchObjectsAsync(token, baseDn, filter, "sub",
-                "distinguishedName,edsaMember,edsaMemberIndirect");
+                "distinguishedName,edsaMember,edsaMemberIndirect", strictResponse: strictResponse);
 
             if (groups.Count == 0)
             {
@@ -2777,7 +2777,7 @@ public class ActiveRolesService
 
             return false;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (!strictResponse)
         {
             _logger.LogError(ex, "{Context}: Exception while checking membership for DN '{UserDn}'.", logContext, userDn);
             return false;
