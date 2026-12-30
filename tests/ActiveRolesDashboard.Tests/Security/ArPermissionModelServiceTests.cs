@@ -183,6 +183,75 @@ public class ArPermissionModelServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Build_accepts_zero_padded_well_known_trustee_sid()
+    {
+        // Lab payload: AR stores S-1-1-0 in a fixed 28-byte field with 16 trailing zero bytes.
+        var link = LinkItem("Azure Health Check Allow for Search", "feebc979-4599-4d13-8ae4-139f5d06b19f",
+            "AQEAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAA==");
+        link["objectClass"] = "edsACE";
+        _server.WithSearch(LinkFilter, [link]);
+        WithTemplate("[A;;LO;;]");
+
+        var model = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
+
+        Assert.True(model.ObservedLinkIdentitiesAndTrusteesValid);
+        Assert.Equal(["S-1-1-0"], model.LinksByGuid["Azure Health Check Allow for Search"].TrusteeSids);
+    }
+
+    [Fact]
+    public async Task Build_rejects_binary_trustee_sid_with_non_zero_trailing_bytes()
+    {
+        var bytes = Convert.FromBase64String("AQEAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAA==");
+        bytes[^1] = 1;
+        _server.WithSearch(LinkFilter, [LinkItem("L1", "", Convert.ToBase64String(bytes))]);
+        WithTemplate("[A;;LO;;]");
+
+        var model = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
+
+        Assert.False(model.ObservedLinkIdentitiesAndTrusteesValid);
+    }
+
+    [Fact]
+    public async Task Build_skips_at_links_container_returned_by_link_search()
+    {
+        // Lab payload: the CN=AT Links container matches (edsaTrusteeSID=*) with an all-zero trustee.
+        var container = new JsonObject
+        {
+            ["objectClass"] = "edsCACEs",
+            ["objectGUID"] = "c7573c61-e0ec-48b4-85ab-be65c584a636",
+            ["edsaAccessTemplateGUID"] = "70811158-e477-4b33-be46-59fe7f3f51a7",
+            ["edsaTrusteeSID"] = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+            ["name"] = "AT Links",
+        };
+        var link = LinkItem("L1", "", Base64Sid(TrusteeSid));
+        link["objectClass"] = new JsonArray("top", "edsACE");
+        _server.WithSearch(LinkFilter, [container, link]);
+        WithTemplate("[A;;LO;;]");
+
+        var model = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
+
+        Assert.True(model.ObservedLinkIdentitiesAndTrusteesValid);
+        Assert.True(model.ObservedLinkTemplateResponsesComplete);
+        Assert.DoesNotContain("AT Links", model.LinksByGuid.Keys);
+        Assert.Contains("L1", model.LinksByGuid.Keys);
+    }
+
+    [Theory]
+    [InlineData("42")]
+    [InlineData("[]")]
+    public async Task Build_validates_items_with_malformed_object_class_as_links(string objectClassJson)
+    {
+        var item = LinkItem("L1", "", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==");
+        item["objectClass"] = JsonNode.Parse(objectClassJson);
+        _server.WithSearch(LinkFilter, [item]);
+        WithTemplate("[A;;LO;;]");
+
+        var model = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
+
+        Assert.False(model.ObservedLinkIdentitiesAndTrusteesValid);
+    }
+
+    [Fact]
     public async Task Build_accepts_valid_trustee_sid_arrays()
     {
         var link = LinkItem("L1", "", TrusteeSid);

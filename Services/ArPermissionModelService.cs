@@ -207,7 +207,9 @@ public class ArPermissionModelService
         // 'CN=AT Links,CN=Configuration' as a base (400), and it also rejects an
         // '(objectClass=edsACE)' filter at the configuration root (400). Enumerating by the presence
         // of the trustee-SID attribute — '(edsaTrusteeSID=*)' under CN=Configuration, subtree — is
-        // accepted and returns every link. The AT Link's key attributes are:
+        // accepted and returns every link, plus the CN=AT Links container itself (edsCACEs, with an
+        // all-zero placeholder trustee), which is skipped by objectClass below. The AT Link's key
+        // attributes are:
         //   edsaTrusteeSID        - the trustee SID (BINARY, base64-encoded in REST JSON)
         //   edsvaAccessTemplateDN - the DN of the linked Access Template
         //   edsaAccessTemplateGUID- the GUID of the linked Access Template (alternative to the DN)
@@ -215,7 +217,7 @@ public class ArPermissionModelService
         var linkPagesComplete = true;
         var linkItems = await SearchAsync(
             serviceToken, ConfigDn, "(edsaTrusteeSID=*)", "sub",
-            new[] { "name", "objectGUID", "edsaTrusteeSID", "edsvaAccessTemplateDN", "edsaAccessTemplateGUID", "edsvaSecObjectDN" }, ct,
+            new[] { "objectClass", "name", "objectGUID", "edsaTrusteeSID", "edsvaAccessTemplateDN", "edsaAccessTemplateGUID", "edsvaSecObjectDN" }, ct,
             onIncomplete: () => linkPagesComplete = false);
 
         // 2. Cache Access Template read models on demand (many links share a template).
@@ -233,6 +235,12 @@ public class ArPermissionModelService
                 templateResponsesComplete = false;
                 linkIdentitiesAndTrusteesValid = false;
                 _logger.LogWarning("An Access Template Link response contains a non-object item.");
+                continue;
+            }
+
+            if (IsNonLinkObject(item))
+            {
+                _logger.LogDebug("Skipping non-link object {Name} returned by the Access Template Link search.", GetAttr(item, "name"));
                 continue;
             }
 
@@ -889,6 +897,20 @@ public class ArPermissionModelService
     private static bool HasValidTrusteeSids(JsonElement item) =>
         HasValidSidValues(item, "edsaTrusteeSID", allowEmpty: false);
 
+    // Only an explicit non-edsACE class is skipped; a missing or malformed objectClass is still
+    // validated as a link so the evidence flags stay fail-closed.
+    private static bool IsNonLinkObject(JsonElement item)
+    {
+        if (!item.TryGetProperty("objectClass", out var value)) return false;
+        if (value.ValueKind == JsonValueKind.String)
+            return !string.Equals(value.GetString(), "edsACE", StringComparison.OrdinalIgnoreCase);
+        if (value.ValueKind != JsonValueKind.Array
+            || value.GetArrayLength() == 0
+            || value.EnumerateArray().Any(c => c.ValueKind != JsonValueKind.String))
+            return false;
+        return !value.EnumerateArray().Any(c => string.Equals(c.GetString(), "edsACE", StringComparison.OrdinalIgnoreCase));
+    }
+
     private static string? ReadOptionalAccountSid(JsonElement item)
     {
         if (!item.TryGetProperty("objectSid", out var value)) return null;
@@ -918,9 +940,11 @@ public class ArPermissionModelService
             }
             else
             {
+                // AR stores trustee SIDs in a fixed 28-byte field, zero-padding shorter SIDs such as
+                // S-1-1-0 or S-1-5-32-545; any non-zero trailing byte is still malformed.
                 var bytes = Convert.FromBase64String(raw);
                 var sid = new System.Security.Principal.SecurityIdentifier(bytes, 0);
-                if (sid.BinaryLength != bytes.Length) return false;
+                if (bytes.AsSpan(sid.BinaryLength).ContainsAnyExcept((byte)0)) return false;
             }
             return true;
         }
