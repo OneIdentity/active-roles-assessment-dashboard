@@ -110,7 +110,11 @@ public class AdLdsInventoryCollectionTests : IDisposable
         };
         static AccessTemplateLinkModel Link(string name, string sid, bool deny = false)
         {
-            var template = new AccessTemplateReadModel { Name = name };
+            var template = new AccessTemplateReadModel
+            {
+                Name = name,
+                EffectiveTemplates = [new EffectiveTemplateEntry("CN=Template", [deny ? "[D;;LO;;]" : "[A;;LO;;]"])]
+            };
             if (deny) template.DenyReadTargets.Add("Any");
             else template.AllowReadTargets.Add("Any");
             var link = new AccessTemplateLinkModel { LinkGuid = name, AccessTemplateName = name, Template = template };

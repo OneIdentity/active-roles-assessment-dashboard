@@ -636,12 +636,25 @@ public class ArPermissionModelService
             && (permissionList.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(permissionList.GetString())
                 || permissionList.ValueKind == JsonValueKind.Array
                 && permissionList.EnumerateArray().All(value => value.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(value.GetString())));
+        var effectivePermissionsUnavailable = effectiveTemplates is null;
+        if (effectiveTemplates is not null)
+        {
+            try
+            {
+                AccessTemplatePropertyEvidence.ValidateTemplates(effectiveTemplates);
+            }
+            catch (InvalidDataException ex)
+            {
+                effectivePermissionsUnavailable = true;
+                _logger.LogWarning(ex, "Effective Access Template permissions for {TemplateDn} contain unsupported entries; delegated visibility cannot be evaluated for matching trustees.", templateDn);
+            }
+        }
         var model = new AccessTemplateReadModel
         {
             Name = GetAttr(items[0], "name"),
             PermissionListResponseComplete = pagesComplete && items.Count == 1 && hasPermissionList,
             EffectiveTemplates = effectiveTemplates,
-            EffectivePermissionsUnavailable = effectiveTemplates is null
+            EffectivePermissionsUnavailable = effectivePermissionsUnavailable
         };
 
         // edsaATEList encodes ACEs in an SDDL-like form, one per bracketed token, e.g.
@@ -651,16 +664,9 @@ public class ArPermissionModelService
         //   [3]=ObjectType (a specific attribute / property-set / extended-right GUID; empty = all)
         //   [4]=InheritedObjectType (the CLASS the ACE applies to; empty = all classes)
         //
-        // Interpretation follows the ActiveRolesMcpServer AccessTemplateParser (GetCategory /
-        // GetDescriptionAndScope): the access mask determines a permission CATEGORY, and the meaning
-        // of ObjectType/InheritedObjectType depends on that category. For the dashboard we only care
-        // whether the trustee can SEE an object and know its type, so we grant visibility when an
-        // Allow ACE is any of:
-        //   - Full Control          (category FullControl)
-        //   - List Object           (ObjectAccess mask contains LO)  <-- alone this is sufficient
-        //   - Read all properties   (ObjectPropertyAccess RP with EMPTY ObjectType)
-        //   - Read objectClass      (ObjectPropertyAccess RP whose ObjectType is objectClass) [nice-to-have]
-        // Write/create/delete and per-attribute reads on OTHER attributes are ignored.
+        // The visibility approximation observes List Object, Read All Properties, or Read
+        // objectClass. Effective entries must first pass the stricter syntax check above; that check
+        // does not prove complete Active Roles authorization or individual attribute access.
         var permissionValues = effectiveTemplates is null
             ? GetMulti(items[0], "edsaATEList")
             : effectiveTemplates.SelectMany(template => template.PermissionValues);
@@ -684,20 +690,11 @@ public class ArPermissionModelService
                 var objectType = fields.Length > 3 ? fields[3].Trim() : string.Empty;   // specific attribute/right
                 var inheritedType = fields.Length > 4 ? fields[4].Trim().TrimEnd(']').Trim() : string.Empty; // target class
 
-                var category = GetCategory(mask);
-
-                bool grantsVisibility = category switch
-                {
-                    // Full Control implies List Object + Read Property, so it always grants visibility.
-                    AteCategory.FullControl => true,
-                    // Object access: List Object (enumerate) is sufficient on its own.
-                    AteCategory.ObjectAccess => mask.Contains("LO", StringComparison.OrdinalIgnoreCase),
-                    // Property access: Read all properties (no ObjectType) or Read objectClass.
-                    AteCategory.ObjectPropertyAccess =>
-                        mask.Contains("RP", StringComparison.OrdinalIgnoreCase)
-                        && (string.IsNullOrEmpty(objectType) || IsObjectClassAttribute(objectType)),
-                    _ => false
-                };
+                // A mask may contain rights from several categories. Do not lose a List Object
+                // deny merely because the same entry also contains a property or creation right.
+                bool grantsVisibility = mask.Contains("LO", StringComparison.OrdinalIgnoreCase)
+                    || (mask.Contains("RP", StringComparison.OrdinalIgnoreCase)
+                        && (string.IsNullOrEmpty(objectType) || IsObjectClassAttribute(objectType)));
                 if (!grantsVisibility) continue;
 
                 // Missing or unknown class fields are not explicitly unscoped ACEs.
@@ -717,31 +714,6 @@ public class ArPermissionModelService
         }
 
         return model;
-    }
-
-    private enum AteCategory { Unknown, FullControl, ObjectAccess, ObjectPropertyAccess, CreationDeletionOfChildObjects }
-
-    // Mirrors ActiveRolesMcpServer AccessTemplateParser.GetCategory: classify an access-mask string.
-    private static AteCategory GetCategory(string accessMask)
-    {
-        // Full Control: all 14 standard rights tokens present.
-        var fullControlTokens = new[] { "CC", "DC", "LC", "SW", "RP", "WP", "DT", "LO", "CR", "CO", "SD", "RC", "WD", "WO" };
-        if (fullControlTokens.All(t => accessMask.Contains(t, StringComparison.OrdinalIgnoreCase)))
-            return AteCategory.FullControl;
-
-        if (accessMask.Contains("RP", StringComparison.OrdinalIgnoreCase) || accessMask.Contains("WP", StringComparison.OrdinalIgnoreCase))
-            return AteCategory.ObjectPropertyAccess;
-
-        if (accessMask.Contains("CC", StringComparison.OrdinalIgnoreCase) || accessMask.Contains("DC", StringComparison.OrdinalIgnoreCase) || accessMask.Contains("MT", StringComparison.OrdinalIgnoreCase))
-            return AteCategory.CreationDeletionOfChildObjects;
-
-        if (accessMask.Contains("SD", StringComparison.OrdinalIgnoreCase) || accessMask.Contains("DT", StringComparison.OrdinalIgnoreCase) || accessMask.Contains("RC", StringComparison.OrdinalIgnoreCase) ||
-            accessMask.Contains("WD", StringComparison.OrdinalIgnoreCase) || accessMask.Contains("LC", StringComparison.OrdinalIgnoreCase) || accessMask.Contains("LO", StringComparison.OrdinalIgnoreCase) ||
-            accessMask.Contains("CO", StringComparison.OrdinalIgnoreCase) || accessMask.Contains("MF", StringComparison.OrdinalIgnoreCase) || accessMask.Contains("CR", StringComparison.OrdinalIgnoreCase) ||
-            accessMask.Contains("SW", StringComparison.OrdinalIgnoreCase))
-            return AteCategory.ObjectAccess;
-
-        return AteCategory.Unknown;
     }
 
     // objectClass attribute schemaIDGUID (bf967a91-...) — an RP scoped to it means "Read objectClass".

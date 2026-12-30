@@ -551,10 +551,10 @@ public class ArPermissionModelServiceTests : IDisposable
     }
 
     [Theory]
-    [InlineData("[D;;LO;;11111111-2222-3333-4444-555555555555]")]
-    [InlineData("[D;;LO;;not-a-guid]")]
-    [InlineData("[D;;LO;]")]
-    public async Task Unknown_or_missing_class_deny_prevents_grants_from_other_trusteed_links(string ace)
+    [InlineData("[D;;LO;;11111111-2222-3333-4444-555555555555]", true)]
+    [InlineData("[D;;LO;;not-a-guid]", false)]
+    [InlineData("[D;;LO;]", false)]
+    public async Task Unknown_or_missing_class_deny_prevents_grants_from_other_trusteed_links(string ace, bool supported)
     {
         _server.WithSearch(LinkFilter, [LinkItem("L1", "", TrusteeSid)]);
         var xml = $"<templates><template><attribute name=\"distinguishedName\"><value>{TemplateDn}</value></attribute>" +
@@ -571,8 +571,60 @@ public class ArPermissionModelServiceTests : IDisposable
 
         Assert.True(deny.Template!.DeniesReadOn("user"));
         Assert.True(PermissionScope.IsVisibleTo(["L2"], "user", viewer, model));
-        Assert.False(PermissionScope.IsVisibleTo(["L1", "L2"], "user", viewer, model));
-        Assert.False(PermissionScope.IsVisibleTo(["L1", "L2"], "group", viewer, model));
+        Assert.Equal(!supported, deny.Template.EffectivePermissionsUnavailable);
+        if (supported)
+        {
+            Assert.False(PermissionScope.IsVisibleTo(["L1", "L2"], "user", viewer, model));
+            Assert.False(PermissionScope.IsVisibleTo(["L1", "L2"], "group", viewer, model));
+        }
+        else
+        {
+            Assert.Throws<InvalidOperationException>(() => PermissionScope.IsVisibleTo(["L1", "L2"], "user", viewer, model));
+            Assert.Throws<InvalidOperationException>(() => PermissionScope.IsVisibleTo(["L1", "L2"], "group", viewer, model));
+        }
+    }
+
+    [Theory]
+    [InlineData("[D;;LOWP;;" + UserClassGuid + "]")]
+    [InlineData("[D;;LOCC;;" + UserClassGuid + "]")]
+    [InlineData("[D;;RPLORC;;" + UserClassGuid + "]")]
+    public async Task Mixed_rights_list_deny_is_not_lost(string denyAce)
+    {
+        _server.WithSearch(LinkFilter, [LinkItem("L1", "", TrusteeSid)]);
+        var xml = $"<templates><template><attribute name=\"distinguishedName\"><value>{TemplateDn}</value></attribute>" +
+            $"<attribute name=\"edsaATEList\"><value>[A;;LO;;{UserClassGuid}]{denyAce}</value></attribute></template></templates>";
+        _server.WithSearch(TemplateFilter, [new JsonObject { ["name"] = "Help Desk", ["edsvaEffectiveATEListXML"] = xml }], priority: 60);
+        var model = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
+        var viewer = new UserSidSet { Username = "test" };
+        viewer.Sids.Add(TrusteeSid);
+
+        Assert.False(model.LinksByGuid["L1"].Template!.EffectivePermissionsUnavailable);
+        Assert.False(PermissionScope.IsVisibleTo(["L1"], "user", viewer, model));
+    }
+
+    [Theory]
+    [InlineData("[D;CI;LO;;" + UserClassGuid + "]")]
+    [InlineData("[X;;LO;;" + UserClassGuid + "]")]
+    [InlineData("[D;;LO;;" + UserClassGuid + "]garbage")]
+    [InlineData("[D;;LO;;" + UserClassGuid + ")")]
+    [InlineData("[D;;LOZZ;;" + UserClassGuid + "]")]
+    [InlineData("[D;;LO;" + ObjectClassAttrGuid + ";" + UserClassGuid + "]")]
+    public async Task Unsupported_effective_permission_prevents_a_matching_trustee_projection(string badAce)
+    {
+        _server.WithSearch(LinkFilter, [LinkItem("L1", "", TrusteeSid)]);
+        var xml = $"<templates><template><attribute name=\"distinguishedName\"><value>{TemplateDn}</value></attribute>" +
+            $"<attribute name=\"edsaATEList\"><value>[A;;LO;;{UserClassGuid}]{badAce}</value></attribute></template></templates>";
+        _server.WithSearch(TemplateFilter, [new JsonObject { ["name"] = "Help Desk", ["edsvaEffectiveATEListXML"] = xml }], priority: 60);
+        var model = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
+        var viewer = new UserSidSet { Username = "test" };
+        viewer.Sids.Add(TrusteeSid);
+        var other = new UserSidSet { Username = "other" };
+        other.Sids.Add(GroupSid);
+
+        Assert.True(model.LinksByGuid["L1"].Template!.EffectivePermissionsUnavailable);
+        Assert.NotNull(model.LinksByGuid["L1"].Template!.EffectiveTemplates);
+        Assert.Throws<InvalidOperationException>(() => PermissionScope.IsVisibleTo(["L1"], "user", viewer, model));
+        Assert.False(PermissionScope.IsVisibleTo(["L1"], "user", other, model));
     }
 
     [Fact]

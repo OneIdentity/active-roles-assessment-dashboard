@@ -35,42 +35,57 @@ public static class AccessTemplatePropertyEvidence
             if (link.Template?.EffectiveTemplates is not { } templates || link.Template.EffectivePermissionsUnavailable)
                 throw new InvalidOperationException("Cannot evaluate property evidence because effective Access Template permissions are unavailable.");
 
-            foreach (var entry in templates)
-            foreach (var value in entry.PermissionValues)
-            foreach (var token in Tokens(value))
+            foreach (var permission in ParseTemplates(templates))
             {
-                var fields = token.Split(';');
-                if (fields.Length != 5 || !string.IsNullOrWhiteSpace(fields[1]))
-                    throw new InvalidDataException("An Access Template permission has an unsupported property evidence format.");
-                var type = fields[0].Trim();
-                var isAllow = type.Equals("A", StringComparison.OrdinalIgnoreCase) || type.Equals("OA", StringComparison.OrdinalIgnoreCase);
-                var isDeny = type.Equals("D", StringComparison.OrdinalIgnoreCase) || type.Equals("OD", StringComparison.OrdinalIgnoreCase);
-                if (!isAllow && !isDeny)
-                    throw new InvalidDataException("An Access Template permission has an unsupported ACE type.");
-                var rights = ParseRights(fields[2]);
-                var property = fields[3].Trim();
-                var target = fields[4].Trim();
-                if ((!string.IsNullOrEmpty(property) && !Guid.TryParse(property, out _))
-                    || (!string.IsNullOrEmpty(target) && !Guid.TryParse(target, out _)))
-                    throw new InvalidDataException("An Access Template permission has an invalid class or property identifier.");
-                if (!rights.Contains(right))
+                if (!permission.Rights.Contains(right))
                     continue;
-                if (right == "LO" && !string.IsNullOrEmpty(property))
-                    throw new InvalidDataException("A List Object permission has an unsupported object scope.");
 
-                var className = string.IsNullOrEmpty(target) ? "Any" : ArPermissionModelService.ClassNameFromGuid(Guid.Parse(target).ToString());
+                var className = string.IsNullOrEmpty(permission.Target) ? "Any" : ArPermissionModelService.ClassNameFromGuid(Guid.Parse(permission.Target).ToString());
                 if (string.IsNullOrEmpty(className))
                 {
-                    if (isDeny) deny = true;
+                    if (permission.IsDeny) deny = true;
                     continue;
                 }
                 if (!AccessTemplateReadModel.MatchesTarget(className, objectClass))
                     continue;
-                if (isDeny) deny = true;
-                else if (string.IsNullOrEmpty(property)) allow = true;
+                if (permission.IsDeny) deny = true;
+                else if (string.IsNullOrEmpty(permission.Property)) allow = true;
             }
         }
         return allow && !deny;
+    }
+
+    internal static void ValidateTemplates(IEnumerable<EffectiveTemplateEntry> templates)
+    {
+        foreach (var _ in ParseTemplates(templates)) { }
+    }
+
+    private sealed record Permission(bool IsDeny, HashSet<string> Rights, string Property, string Target);
+
+    private static IEnumerable<Permission> ParseTemplates(IEnumerable<EffectiveTemplateEntry> templates)
+    {
+        foreach (var entry in templates)
+        foreach (var value in entry.PermissionValues)
+        foreach (var token in Tokens(value))
+        {
+            var fields = token.Split(';');
+            if (fields.Length != 5 || !string.IsNullOrWhiteSpace(fields[1]))
+                throw new InvalidDataException("An Access Template permission has an unsupported evidence format.");
+            var type = fields[0].Trim();
+            var isAllow = type.Equals("A", StringComparison.OrdinalIgnoreCase) || type.Equals("OA", StringComparison.OrdinalIgnoreCase);
+            var isDeny = type.Equals("D", StringComparison.OrdinalIgnoreCase) || type.Equals("OD", StringComparison.OrdinalIgnoreCase);
+            if (!isAllow && !isDeny)
+                throw new InvalidDataException("An Access Template permission has an unsupported ACE type.");
+            var rights = ParseRights(fields[2]);
+            var property = fields[3].Trim();
+            var target = fields[4].Trim();
+            if ((!string.IsNullOrEmpty(property) && !Guid.TryParse(property, out _))
+                || (!string.IsNullOrEmpty(target) && !Guid.TryParse(target, out _)))
+                throw new InvalidDataException("An Access Template permission has an invalid class or property identifier.");
+            if (rights.Contains("LO") && !string.IsNullOrEmpty(property))
+                throw new InvalidDataException("A List Object permission has an unsupported object scope.");
+            yield return new Permission(isDeny, rights, property, target);
+        }
     }
 
     private static HashSet<string> ParseRights(string mask)
