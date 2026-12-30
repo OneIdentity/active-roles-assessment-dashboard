@@ -1,8 +1,9 @@
 namespace ActiveRolesDashboard.Services;
 
 /// <summary>
-/// Evaluates observed List Object and unscoped Read Property entries conservatively. These are not
-/// complete authorization decisions and must not be used by themselves to expose collected data.
+/// Evaluates observed unscoped Read Property entries conservatively and validates permission
+/// formats. This is not a complete authorization decision and must not be used by itself to expose
+/// collected data.
 /// </summary>
 public static class AccessTemplatePropertyEvidence
 {
@@ -13,9 +14,6 @@ public static class AccessTemplatePropertyEvidence
 
     public static bool HasObservedReadAllGrant(IEnumerable<string> linkIds, string objectClass, UserSidSet viewer, ArPermissionModel model) =>
         HasObservedGrant(linkIds, objectClass, viewer, model, "RP");
-
-    public static bool HasObservedListObjectGrant(IEnumerable<string> linkIds, string objectClass, UserSidSet viewer, ArPermissionModel model) =>
-        HasObservedGrant(linkIds, objectClass, viewer, model, "LO");
 
     private static bool HasObservedGrant(IEnumerable<string> linkIds, string objectClass, UserSidSet viewer, ArPermissionModel model, string right)
     {

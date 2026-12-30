@@ -155,7 +155,11 @@ public class AdLdsInventoryCollectionTests : IDisposable
         var partition = Assert.Single(inventory.Partitions);
         Assert.True(PermissionScope.IsVisibleTo(partition.Partition.SourceCrossReference!.Value, viewer, model));
         Assert.True(PermissionScope.IsVisibleTo(Assert.Single(partition.Root!.Items), viewer, model));
-        Assert.Equal(new AdLdsPartitionKey(Config, Partition), Assert.Single(AdLdsPartitionVisibility.Evaluate(inventory, viewer, model)));
+        var filtered = Assert.Single(AdLdsVisibility.Filter(inventory, viewer, model).Partitions);
+        Assert.Equal(Partition, filtered.Partition.NamingContext);
+        Assert.Equal(["Direct", "Indirect"], filtered.Users.Items.Select(item => item.GetProperty("name").GetString()));
+        Assert.Equal(["Direct", "Indirect"], filtered.PasswordUsers!.Items.Select(item => item.GetProperty("name").GetString()));
+        Assert.Equal("Team", Assert.Single(filtered.Groups.Items).GetProperty("name").GetString());
         var users = PermissionScope.VisibleItems(partition.Users.Items, viewer, model);
         var passwordUsers = PermissionScope.VisibleItems(partition.PasswordUsers!.Items, viewer, model);
         var groups = PermissionScope.VisibleItems(partition.Groups.Items, viewer, model);

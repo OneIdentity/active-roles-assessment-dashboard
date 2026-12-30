@@ -49,35 +49,11 @@ public class AccessTemplatePropertyEvidenceTests
         Assert.Equal(expected, AccessTemplatePropertyEvidence.HasObservedReadAllGrant(["L1"], "user", Viewer(), model));
     }
 
-    [Theory]
-    [InlineData("[A;;RP;;bf967aba-0de6-11d0-a285-00aa003049e2]", false)]
-    [InlineData("[A;;LO;;bf967aba-0de6-11d0-a285-00aa003049e2]", true)]
-    [InlineData("[A;;RPLORC;;bf967aba-0de6-11d0-a285-00aa003049e2]", true)]
-    [InlineData("[A;;LO;;bf967a9c-0de6-11d0-a285-00aa003049e2]", false)]
-    [InlineData("[A;;LO;;]", true)]
-    public void List_object_evidence_requires_the_list_right_on_the_matching_class(string ace, bool expected)
-    {
-        Assert.Equal(expected, AccessTemplatePropertyEvidence.HasObservedListObjectGrant(["L1"], "user", Viewer(), Model(Link("L1", Trustee, ace))));
-    }
-
-    [Fact]
-    public void List_deny_overrides_list_allow_but_property_deny_does_not()
-    {
-        var model = Model(
-            Link("allow", Trustee, $"[A;;LO;;{UserClass}]"),
-            Link("property-deny", Trustee, $"[D;;RP;;{UserClass}]"),
-            Link("list-deny", Trustee, $"[D;;LO;;{UserClass}]"),
-            Link("other-deny", Other, $"[D;;LO;;{UserClass}]"));
-        Assert.True(AccessTemplatePropertyEvidence.HasObservedListObjectGrant(["allow", "property-deny", "other-deny"], "user", Viewer(), model));
-        Assert.False(AccessTemplatePropertyEvidence.HasObservedListObjectGrant(["allow", "list-deny"], "user", Viewer(), model));
-        Assert.False(AccessTemplatePropertyEvidence.HasObservedListObjectGrant(["list-deny", "allow"], "user", Viewer(), model));
-    }
-
     [Fact]
     public void Unsupported_scoped_list_object_evidence_fails_explicitly()
     {
         var model = Model(Link("L1", Trustee, $"[A;;LO;{Attribute};{UserClass}]"));
-        Assert.Throws<InvalidDataException>(() => AccessTemplatePropertyEvidence.HasObservedListObjectGrant(["L1"], "user", Viewer(), model));
+        Assert.Throws<InvalidDataException>(() => AccessTemplatePropertyEvidence.HasObservedReadAllGrant(["L1"], "user", Viewer(), model));
     }
 
     [Fact]
