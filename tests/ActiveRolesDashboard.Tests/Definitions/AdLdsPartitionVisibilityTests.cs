@@ -30,11 +30,18 @@ public class AdLdsPartitionVisibilityTests
         return new AdLdsPartitionInventory(new AdLdsPartitionReference(dn, Config, []), dataset, dataset, new DatasetResult([root], null), dataset);
     }
 
-    private static AccessTemplateLinkModel Link(string id, string sid, string? allow = null, string? deny = null)
+    private static AccessTemplateLinkModel Link(string id, string sid, string? allow = null, string? deny = null, string right = "LO")
     {
-        var template = new AccessTemplateReadModel { Name = id };
-        if (allow is not null) template.AllowReadTargets.Add(allow);
-        if (deny is not null) template.DenyReadTargets.Add(deny);
+        static string ClassGuid(string target) => target switch
+        {
+            "domain" => "19195a5a-6da0-11d0-afd3-00c04fd930c9",
+            "domainDNS" => "19195a5b-6da0-11d0-afd3-00c04fd930c9",
+            _ => throw new ArgumentOutOfRangeException(nameof(target))
+        };
+        var values = new List<string>();
+        if (allow is not null) values.Add($"[A;;{right};;{ClassGuid(allow)}]");
+        if (deny is not null) values.Add($"[D;;{right};;{ClassGuid(deny)}]");
+        var template = new AccessTemplateReadModel { Name = id, EffectiveTemplates = [new EffectiveTemplateEntry("CN=Template", values)] };
         var link = new AccessTemplateLinkModel { LinkGuid = id, AccessTemplateName = id, Template = template };
         link.TrusteeSids.Add(sid);
         return link;
@@ -67,6 +74,15 @@ public class AdLdsPartitionVisibilityTests
         Assert.Equal(new AdLdsPartitionKey(Config, First), Assert.Single(result));
         Assert.Null(visible.Partition.SourceCrossReference);
         Assert.Equal(2, inventory.Partitions.Count);
+        Assert.Empty(AdLdsPartitionVisibility.Evaluate(inventory, Viewer(ViewerSid), model));
+    }
+
+    [Fact]
+    public void Read_properties_without_list_object_does_not_make_partition_a_candidate()
+    {
+        var inventory = new AdLdsInventory([Partition(First, LinkDn("read"))], null);
+        var model = Model(Link("read", ViewerSid, allow: "domain", right: "RP"));
+
         Assert.Empty(AdLdsPartitionVisibility.Evaluate(inventory, Viewer(ViewerSid), model));
     }
 

@@ -38,7 +38,7 @@ public static class AdLdsPartitionVisibility
                 throw new InvalidOperationException("AD LDS partition visibility requires a matching domainDNS root object.");
 
             var links = ReadLinks(item);
-            if (PermissionScope.IsVisibleTo(links, "domainDNS", viewer, model))
+            if (AccessTemplatePropertyEvidence.HasObservedListObjectGrant(links, "domainDNS", viewer, model))
                 visible.Add(new AdLdsPartitionKey(partition.Partition.ConfigurationNamingContext, partition.Partition.NamingContext));
         }
         return visible;

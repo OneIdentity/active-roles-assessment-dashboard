@@ -1,8 +1,8 @@
 namespace ActiveRolesDashboard.Services;
 
 /// <summary>
-/// Evaluates observed unscoped Read Property entries conservatively. This is not a complete
-/// authorization decision and must not be used by itself to expose collected attribute values.
+/// Evaluates observed List Object and unscoped Read Property entries conservatively. These are not
+/// complete authorization decisions and must not be used by themselves to expose collected data.
 /// </summary>
 public static class AccessTemplatePropertyEvidence
 {
@@ -11,7 +11,13 @@ public static class AccessTemplatePropertyEvidence
         "CC", "DC", "LC", "SW", "RP", "WP", "DT", "LO", "CR", "CO", "SD", "RC", "WD", "WO", "MT", "MF"
     };
 
-    public static bool HasObservedReadAllGrant(IEnumerable<string> linkIds, string objectClass, UserSidSet viewer, ArPermissionModel model)
+    public static bool HasObservedReadAllGrant(IEnumerable<string> linkIds, string objectClass, UserSidSet viewer, ArPermissionModel model) =>
+        HasObservedGrant(linkIds, objectClass, viewer, model, "RP");
+
+    public static bool HasObservedListObjectGrant(IEnumerable<string> linkIds, string objectClass, UserSidSet viewer, ArPermissionModel model) =>
+        HasObservedGrant(linkIds, objectClass, viewer, model, "LO");
+
+    private static bool HasObservedGrant(IEnumerable<string> linkIds, string objectClass, UserSidSet viewer, ArPermissionModel model, string right)
     {
         ArgumentNullException.ThrowIfNull(linkIds);
         ArgumentException.ThrowIfNullOrWhiteSpace(objectClass);
@@ -47,8 +53,10 @@ public static class AccessTemplatePropertyEvidence
                 if ((!string.IsNullOrEmpty(property) && !Guid.TryParse(property, out _))
                     || (!string.IsNullOrEmpty(target) && !Guid.TryParse(target, out _)))
                     throw new InvalidDataException("An Access Template permission has an invalid class or property identifier.");
-                if (!rights.Contains("RP"))
+                if (!rights.Contains(right))
                     continue;
+                if (right == "LO" && !string.IsNullOrEmpty(property))
+                    throw new InvalidDataException("A List Object permission has an unsupported object scope.");
 
                 var className = string.IsNullOrEmpty(target) ? "Any" : ArPermissionModelService.ClassNameFromGuid(Guid.Parse(target).ToString());
                 if (string.IsNullOrEmpty(className))
