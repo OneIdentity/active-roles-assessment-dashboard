@@ -1,57 +1,15 @@
 namespace ActiveRolesDashboard.Services;
 
 /// <summary>
-/// Evaluates observed unscoped Read Property entries conservatively and validates permission
-/// formats. This is not a complete authorization decision and must not be used by itself to expose
-/// collected data.
+/// Validates the syntax of effective Access Template permission entries. A template whose entries
+/// cannot be interpreted is treated as unavailable for delegated visibility evaluation.
 /// </summary>
-public static class AccessTemplatePropertyEvidence
+internal static class AccessTemplatePermissionValidator
 {
     private static readonly HashSet<string> KnownRights = new(StringComparer.OrdinalIgnoreCase)
     {
         "CC", "DC", "LC", "SW", "RP", "WP", "DT", "LO", "CR", "CO", "SD", "RC", "WD", "WO", "MT", "MF"
     };
-
-    public static bool HasObservedReadAllGrant(IEnumerable<string> linkIds, string objectClass, UserSidSet viewer, ArPermissionModel model) =>
-        HasObservedGrant(linkIds, objectClass, viewer, model, "RP");
-
-    private static bool HasObservedGrant(IEnumerable<string> linkIds, string objectClass, UserSidSet viewer, ArPermissionModel model, string right)
-    {
-        ArgumentNullException.ThrowIfNull(linkIds);
-        ArgumentException.ThrowIfNullOrWhiteSpace(objectClass);
-        ArgumentNullException.ThrowIfNull(viewer);
-        ArgumentNullException.ThrowIfNull(model);
-
-        var allow = false;
-        var deny = false;
-        foreach (var id in linkIds)
-        {
-            if (!model.LinksByGuid.TryGetValue(id, out var link))
-                throw new InvalidOperationException("Cannot evaluate property evidence because an effective Access Template Link is unavailable.");
-            if (!link.TrusteeSids.Overlaps(viewer.Sids))
-                continue;
-            if (link.Template?.EffectiveTemplates is not { } templates || link.Template.EffectivePermissionsUnavailable)
-                throw new InvalidOperationException("Cannot evaluate property evidence because effective Access Template permissions are unavailable.");
-
-            foreach (var permission in ParseTemplates(templates))
-            {
-                if (!permission.Rights.Contains(right))
-                    continue;
-
-                var className = string.IsNullOrEmpty(permission.Target) ? "Any" : ArPermissionModelService.ClassNameFromGuid(Guid.Parse(permission.Target).ToString());
-                if (string.IsNullOrEmpty(className))
-                {
-                    if (permission.IsDeny) deny = true;
-                    continue;
-                }
-                if (!AccessTemplateReadModel.MatchesTarget(className, objectClass))
-                    continue;
-                if (permission.IsDeny) deny = true;
-                else if (string.IsNullOrEmpty(permission.Property)) allow = true;
-            }
-        }
-        return allow && !deny;
-    }
 
     internal static void ValidateTemplates(IEnumerable<EffectiveTemplateEntry> templates)
     {

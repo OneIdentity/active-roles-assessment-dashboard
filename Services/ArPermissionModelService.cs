@@ -43,13 +43,6 @@ public sealed class AccessTemplateReadModel
     private static bool MatchesTarget(HashSet<string> targets, string target) =>
         targets.Contains(target) || targets.Contains("Any") || targets.Contains("All")
         || (target.Equals("domainDNS", StringComparison.OrdinalIgnoreCase) && targets.Contains("domain"));
-
-    internal static bool MatchesTarget(string templateTarget, string objectClass) =>
-        templateTarget.Equals(objectClass, StringComparison.OrdinalIgnoreCase)
-        || templateTarget.Equals("Any", StringComparison.OrdinalIgnoreCase)
-        || templateTarget.Equals("All", StringComparison.OrdinalIgnoreCase)
-        || (objectClass.Equals("domainDNS", StringComparison.OrdinalIgnoreCase)
-            && templateTarget.Equals("domain", StringComparison.OrdinalIgnoreCase));
 }
 
 /// <summary>
@@ -622,7 +615,7 @@ public class ArPermissionModelService
         {
             try
             {
-                AccessTemplatePropertyEvidence.ValidateTemplates(effectiveTemplates);
+                AccessTemplatePermissionValidator.ValidateTemplates(effectiveTemplates);
             }
             catch (InvalidDataException ex)
             {

@@ -303,8 +303,6 @@ public class ArPermissionModelServiceTests : IDisposable
         viewer.Sids.Add(TrusteeSid);
         Assert.True(PermissionScope.IsVisibleTo(["L1"], "user", viewer, model));
         Assert.False(PermissionScope.IsVisibleTo(["L1"], "group", viewer, model));
-        Assert.False(AccessTemplatePropertyEvidence.HasObservedReadAllGrant(["L1"], "user", viewer, model));
-        Assert.True(AccessTemplatePropertyEvidence.HasObservedReadAllGrant(["L1"], "group", viewer, model));
         Assert.Contains(_server.Requests, r => r.RequestMessage.Query != null
             && r.RequestMessage.Query.TryGetValue("attributes", out var attributes)
             && attributes.Contains("edsvaEffectiveATEListXML"));
@@ -639,6 +637,12 @@ public class ArPermissionModelServiceTests : IDisposable
     [InlineData("[D;;LO;;" + UserClassGuid + ")")]
     [InlineData("[D;;LOZZ;;" + UserClassGuid + "]")]
     [InlineData("[D;;LO;" + ObjectClassAttrGuid + ";" + UserClassGuid + "]")]
+    [InlineData("[A;;RP;;]garbage")]
+    [InlineData("[A;;RP;;")]
+    [InlineData("[A;;RPP;;]")]
+    [InlineData("[A;;RP;invalid;]")]
+    [InlineData("[A;;RP;;;" + UserClassGuid + "]")]
+    [InlineData("[A;;RP;;" + UserClassGuid + "[A;;LO;;]")]
     public async Task Unsupported_effective_permission_prevents_a_matching_trustee_projection(string badAce)
     {
         _server.WithSearch(LinkFilter, [LinkItem("L1", "", TrusteeSid)]);
