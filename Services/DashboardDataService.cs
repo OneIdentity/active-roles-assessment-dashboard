@@ -256,8 +256,8 @@ public sealed class DashboardDataService
     public async Task<DashboardSummary> LoadFullSummaryAsync(HttpContext http, string token, DashboardAccess access, KpiSettings kpiSettings)
     {
         DashboardSummary summary;
-        var superset = _cache.Current?.Summary;
-        if (superset is null)
+        var snapshot = _cache.Current;
+        if (snapshot is null)
         {
             var fallbackSettings = _userSettingsService.Load(UserKey(http));
             summary = await _arService.GetDashboardSummaryAsync(token, kpiSettings, fallbackSettings);
@@ -265,7 +265,8 @@ public sealed class DashboardDataService
         }
         else
         {
-            var model = _cache.PermissionModel;
+            var superset = snapshot.Summary;
+            var model = snapshot.PermissionModel;
             var viewer = access.UsesFullVisibility ? null : await GetViewerSidSetAsync(http, access, http.RequestAborted);
 
             summary = (viewer is not null && model is not null)

@@ -55,6 +55,8 @@ public class AdLdsInventoryCollectionTests : IDisposable
         var search = Assert.Single(requests.Where(r => r.Query!.ContainsKey("filter")));
         Assert.Contains(AdLdsPartitionDiscovery.Filter, search.Query!["filter"]);
         Assert.Contains("nCName", search.Query["attributes"]);
+        Assert.Contains("objectClass", search.Query["attributes"]);
+        Assert.Contains("edsvaATLinksEffective", search.Query["attributes"]);
     }
 
     [Fact]
@@ -90,6 +92,70 @@ public class AdLdsInventoryCollectionTests : IDisposable
         var group = search.Single(r => r.Query!["filter"].Contains(AdLdsInventoryCollector.GroupFilter));
         Assert.Contains("member", group.Query!["attributes"]);
         Assert.Contains("groupType", group.Query["attributes"]);
+    }
+
+    [Fact]
+    public async Task Collected_scope_evidence_can_be_evaluated_without_granting_missing_or_denied_objects()
+    {
+        const string ownSid = "S-1-5-21-100-200-300-1001";
+        const string groupSid = "S-1-5-21-100-200-300-2001";
+        const string otherSid = "S-1-5-21-100-200-300-3001";
+        static string LinkDn(string link) => $"CN={link},CN=AT Links,CN=Configuration";
+        static JsonObject Scoped(string name, string dn, string objectClass, params string[] links) => new()
+        {
+            ["name"] = name,
+            ["distinguishedName"] = dn,
+            ["objectClass"] = objectClass,
+            ["edsvaATLinksEffective"] = new JsonArray(links.Select(link => (JsonNode)JsonValue.Create(LinkDn(link))!).ToArray())
+        };
+        static AccessTemplateLinkModel Link(string name, string sid, bool deny = false)
+        {
+            var template = new AccessTemplateReadModel { Name = name };
+            if (deny) template.DenyReadTargets.Add("Any");
+            else template.AllowReadTargets.Add("Any");
+            var link = new AccessTemplateLinkModel { LinkGuid = name, AccessTemplateName = name, Template = template };
+            link.TrusteeSids.Add(sid);
+            return link;
+        }
+        var app = Reference("App", Partition);
+        app["objectClass"] = "crossRef";
+        app["edsvaATLinksEffective"] = LinkDn("direct");
+        _server.WithSearch("objectClass=crossRef", [Reference("Config", Config), Reference("Schema", $"CN=Schema,{Config}"), app]);
+        _server.WithSearch("objectClass=domainDNS", [Scoped("App", Partition, "domainDNS", "direct")]);
+        _server.WithSearch("objectClass=user", [
+            Scoped("Direct", $"CN=Direct,{Partition}", "user", "direct"),
+            Scoped("Indirect", $"CN=Indirect,{Partition}", "user", "group"),
+            Scoped("Denied", $"CN=Denied,{Partition}", "user", "direct", "deny"),
+            Scoped("Other", $"CN=Other,{Partition}", "user", "other"),
+            new JsonObject { ["name"] = "Missing Scope", ["distinguishedName"] = $"CN=Missing,{Partition}", ["objectClass"] = "user" }
+        ]);
+        _server.WithSearch("objectClass=group", [Scoped("Team", $"CN=Team,{Partition}", "group", "group")]);
+        var model = new ArPermissionModel
+        {
+            LinksByGuid = new Dictionary<string, AccessTemplateLinkModel>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["direct"] = Link("direct", ownSid),
+                ["group"] = Link("group", groupSid),
+                ["deny"] = Link("deny", groupSid, deny: true),
+                ["other"] = Link("other", otherSid)
+            }
+        };
+        var viewer = new UserSidSet { Username = "viewer" };
+        viewer.Sids.UnionWith([ownSid, groupSid]);
+
+        var inventory = await Create().GetAdLdsInventoryAsync(FakeActiveRolesServer.ValidToken);
+
+        Assert.Null(inventory.DiscoveryError);
+        var partition = Assert.Single(inventory.Partitions);
+        Assert.True(PermissionScope.IsVisibleTo(partition.Partition.SourceCrossReference!.Value, viewer, model));
+        Assert.True(PermissionScope.IsVisibleTo(Assert.Single(partition.Root!.Items), viewer, model));
+        var users = PermissionScope.VisibleItems(partition.Users.Items, viewer, model);
+        var passwordUsers = PermissionScope.VisibleItems(partition.PasswordUsers!.Items, viewer, model);
+        var groups = PermissionScope.VisibleItems(partition.Groups.Items, viewer, model);
+        Assert.Equal(["Direct", "Indirect"], users.Select(item => item.GetProperty("name").GetString()));
+        Assert.Equal(["Direct", "Indirect"], passwordUsers.Select(item => item.GetProperty("name").GetString()));
+        Assert.Equal("Team", Assert.Single(groups).GetProperty("name").GetString());
+        Assert.Equal(5, partition.Users.Items.Count);
     }
 
     [Fact]

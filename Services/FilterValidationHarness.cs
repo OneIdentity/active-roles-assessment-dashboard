@@ -63,7 +63,7 @@ public sealed class FilterValidationHarness
     {
         var snapshot = _cache.Current
             ?? throw new InvalidOperationException("Cache is not ready; run the harness after the superset has loaded.");
-        var model = _cache.PermissionModel;
+        var model = snapshot.PermissionModel;
 
         var serviceToken = await _tokens.GetTokenAsync(ct).ConfigureAwait(false);
         var viewer = await _permissionModel.ResolveUserSidSetAsync(serviceToken, username, ct).ConfigureAwait(false);

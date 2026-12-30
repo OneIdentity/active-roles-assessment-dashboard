@@ -202,8 +202,8 @@ public class SupersetLoaderHostedService : BackgroundService
             // summary object is the same reference held by the cache, so enriching its EntraTotals
             // in place below progressively updates what admins/Entra-visible viewers see, and the
             // membership progress badge counts down live.
-            var snapshot = new DashboardSupersetSnapshot(summary, DateTimeOffset.UtcNow, adLdsInventory);
-            _cache.Publish(snapshot, permissionModel);
+            var snapshot = new DashboardSupersetSnapshot(summary, DateTimeOffset.UtcNow, adLdsInventory, permissionModel);
+            _cache.Publish(snapshot);
             _logger.LogInformation("Superset published at {Time:o} (Entra membership loading next).", snapshot.CollectedAtUtc);
 
             // A (re)built superset is the second lifecycle point (after login) at which per-user

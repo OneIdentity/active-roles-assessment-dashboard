@@ -1,11 +1,17 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace ActiveRolesDashboard.Services;
 
 public sealed record AdLdsPartitionReference(
     string NamingContext,
     string ConfigurationNamingContext,
-    IReadOnlyList<string> ReplicaLocations);
+    IReadOnlyList<string> ReplicaLocations)
+{
+    /// <summary>The source cross-reference, retained for internal permission-scope evaluation.</summary>
+    [JsonIgnore]
+    public JsonElement? SourceCrossReference { get; init; }
+}
 
 /// <summary>Discovers application naming contexts exposed by the Active Roles AD LDS container.</summary>
 public static class AdLdsPartitionDiscovery
@@ -25,7 +31,7 @@ public static class AdLdsPartitionDiscovery
     public static IReadOnlyList<AdLdsPartitionReference> Parse(IEnumerable<JsonElement> entries)
     {
         ArgumentNullException.ThrowIfNull(entries);
-        var references = new List<(string Configuration, string NamingContext, IReadOnlyList<string> Replicas)>();
+        var references = new List<(string Configuration, string NamingContext, IReadOnlyList<string> Replicas, JsonElement Source)>();
         foreach (var entry in entries)
         {
             var dn = ReadSingle(entry, "distinguishedName");
@@ -36,7 +42,7 @@ public static class AdLdsPartitionDiscovery
             var configuration = parent["CN=Partitions,".Length..];
             if (string.IsNullOrWhiteSpace(configuration) || string.IsNullOrWhiteSpace(namingContext))
                 throw new InvalidDataException("An AD LDS cross-reference is missing its configuration or naming context.");
-            references.Add((configuration, namingContext, ReadValues(entry, "msDS-NC-Replica-Locations")));
+            references.Add((configuration, namingContext, ReadValues(entry, "msDS-NC-Replica-Locations"), entry.Clone()));
         }
 
         var result = new List<AdLdsPartitionReference>();
@@ -54,7 +60,10 @@ public static class AdLdsPartitionDiscovery
                     continue;
                 if (result.Any(r => string.Equals(r.NamingContext, item.NamingContext, StringComparison.OrdinalIgnoreCase)))
                     throw new InvalidDataException("An AD LDS application naming context has multiple references.");
-                result.Add(new AdLdsPartitionReference(item.NamingContext, group.Key, item.Replicas));
+                result.Add(new AdLdsPartitionReference(item.NamingContext, group.Key, item.Replicas)
+                {
+                    SourceCrossReference = item.Source
+                });
             }
         }
         return result;

@@ -53,7 +53,7 @@ public class DashboardDataFilteringTests : IDisposable
         };
 
         _app.Services.GetRequiredService<DashboardCacheHolder>()
-            .Publish(new DashboardSupersetSnapshot(Superset(), DateTimeOffset.UtcNow), Model());
+            .Publish(new DashboardSupersetSnapshot(Superset(), DateTimeOffset.UtcNow, permissionModel: Model()));
         return _app;
     }
 
