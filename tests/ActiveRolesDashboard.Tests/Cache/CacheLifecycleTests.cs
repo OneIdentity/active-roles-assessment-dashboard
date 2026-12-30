@@ -198,6 +198,43 @@ public class CacheLifecycleTests
         Assert.Same(previous, loader.Cache.Current);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Unavailable_service_account_preserves_snapshot_and_caches_on_refresh(bool scheduled)
+    {
+        using var server = new FakeActiveRolesServer().WithHealthyDefaults();
+        using var app = ConfiguredApp(server, dailyRefreshTime: "10:00");
+        await using var loader = await LoaderRun.StartAsync(app);
+        await loader.RefreshAsync();
+        var previous = loader.Cache.Current;
+        var userCache = app.Services.GetRequiredService<PerUserSummaryCache>();
+        userCache.SetSummary("alice", "{}");
+        userCache.SetRole("alice", "Auditor");
+        var epoch = userCache.DirectoryFactsEpoch;
+        var before = server.Requests.Count(r => r.RequestMessage.Path == "/api/objects");
+        server.WithTokenEndpointStatus(503);
+        app.Services.GetRequiredService<ServiceAccountTokenProvider>().Invalidate();
+
+        if (scheduled)
+        {
+            await Settle();
+            app.Clock.Advance(TimeSpan.FromHours(1));
+            await loader.WaitForRefreshAsync();
+        }
+        else
+            await loader.RefreshAsync();
+
+        Assert.Equal(CacheState.Ready, loader.Cache.State);
+        Assert.True(loader.Cache.LastRefreshFailed);
+        Assert.Contains("Service-account authentication failed", loader.Cache.LastError);
+        Assert.Same(previous, loader.Cache.Current);
+        Assert.Equal("{}", userCache.GetSummary("alice"));
+        Assert.Equal("Auditor", userCache.GetRole("alice"));
+        Assert.Equal(epoch, userCache.DirectoryFactsEpoch);
+        Assert.Equal(before, server.Requests.Count(r => r.RequestMessage.Path == "/api/objects"));
+    }
+
     [Fact]
     public async Task Rebuild_invalidates_per_user_data_and_directory_facts()
     {
@@ -488,7 +525,7 @@ public class CacheLifecycleTests
     /// </summary>
     private static DashboardAppFactory ConfiguredApp(FakeActiveRolesServer server, string? apiBaseUrl = null, string? dailyRefreshTime = null)
     {
-        var app = new DashboardAppFactory(activeRoles: server);
+        var app = new DashboardAppFactory(AppSettingsBuilder.Default(server).Build(), server);
         var payload = app.Services.GetRequiredService<ServiceAccountSecretProtector>().Protect(FakeActiveRolesServer.ValidPassword);
         Reconfigure(app, server, payload, apiBaseUrl, dailyRefreshTime);
         return app;

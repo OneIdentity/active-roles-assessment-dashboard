@@ -2650,23 +2650,20 @@ public class ActiveRolesService
             userSearch = await SearchObjectsAsync(token, baseDn,
                 $"({attribute}={escaped})", "sub", resolveAttrs, strictResponse: true);
 
-        // ANR handles case-sensitive provider lookups, but only exact account matches are accepted.
+        // ANR handles case-sensitive provider lookups; qualification is checked client-side.
         if (!account.IsUpn && userSearch.Count == 0)
-        {
-            var anrHits = await SearchObjectsAsync(token, baseDn,
+            userSearch = await SearchObjectsAsync(token, baseDn,
                 $"(&(objectClass=user)(anr={escaped}))", "sub", resolveAttrs, strictResponse: true);
-            userSearch = anrHits.Where(account.Matches).ToList();
-        }
 
-        if (userSearch.Count != 1 || !account.Matches(userSearch[0]))
+        if (!account.TrySelectUnique(userSearch, out var user))
         {
-            _logger.LogWarning("ResolveUserDnAsync: account lookup for '{Username}' was ambiguous or did not match (count={Count}).", username, userSearch.Count);
+            _logger.LogWarning("ResolveUserDnAsync: account lookup for '{Username}' was incomplete, ambiguous or did not match (count={Count}).", username, userSearch.Count);
             return null;
         }
 
-        var userDn = GetAttr(userSearch[0], "distinguishedName");
+        var userDn = GetAttr(user, "distinguishedName");
         if (string.IsNullOrEmpty(userDn))
-            userDn = GetAttr(userSearch[0], "dn");
+            userDn = GetAttr(user, "dn");
         return string.IsNullOrEmpty(userDn) ? null : NormalizeAdDn(userDn);
     }
 
@@ -2825,24 +2822,8 @@ public class ActiveRolesService
             var config = _configMonitor.CurrentValue;
             var baseDn = config.DefaultActiveDirectoryDN;
 
-            // Directory lookups (DN resolution + group-membership checks) must run under the
-            // privileged service account, NOT the viewer's own token. A low-privilege viewer (e.g. a
-            // plain User) frequently lacks Active Roles read visibility to their own object and the
-            // Exchange admin groups via the REST virtual 'CN=Active Directory' provider, so their DN
-            // silently resolves to zero rows and this check logs a misleading "No user found"
-            // warning. The service account is what the superset/permission-model collection already
-            // uses successfully. Fall back to the caller's token only if it is unavailable.
-            var directoryToken = token;
-            try
-            {
-                directoryToken = await _serviceTokens.GetTokenAsync();
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex,
-                    "IsUserExchangeAdminAsync: service-account token unavailable; falling back to the caller's token for '{Username}'.",
-                    username);
-            }
+            // A viewer's restricted directory view cannot replace the service-account view.
+            var directoryToken = await _serviceTokens.GetTokenAsync();
 
             // Resolve the viewer's DN once (by sAMAccountName), then perform a targeted membership
             // check against each Exchange administrative group. This reads only the specific group

@@ -79,6 +79,8 @@ public class ValidateFilterEndpointTests : IDisposable
     [Fact]
     public async Task Signed_in_non_admin_is_forbidden()
     {
+        _server.WithSearch("samAccountName=admin",
+            [new JsonObject { ["objectClass"] = "user", ["sAMAccountName"] = "admin", ["edsaDomainNetbiosName"] = "TEST", ["distinguishedName"] = UserDn }], priority: 20);
         using var client = await SignedIn(App());
 
         var response = await client.GetAsync("/diagnostics/validate-filter?username=someone");

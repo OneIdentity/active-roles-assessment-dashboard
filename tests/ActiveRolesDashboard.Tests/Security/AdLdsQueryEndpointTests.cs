@@ -19,6 +19,11 @@ public class AdLdsQueryEndpointTests : IDisposable
 
     private async Task<HttpClient> SignedIn(bool admin, bool permission = true, DashboardRole? role = null, bool delegated = true)
     {
+        _server.WithSearch("samAccountName=admin", [new JsonObject
+        {
+            ["objectClass"] = "user", ["sAMAccountName"] = "admin", [SegmentAttributes.DomainAttribute] = "TEST",
+            ["distinguishedName"] = "CN=Admin,DC=test,DC=local"
+        }], priority: 1);
         var permissions = new List<string>();
         if (permission) permissions.Add(nameof(DashboardPermission.ViewAdLdsDashboard));
         if (delegated) permissions.Add(nameof(DashboardPermission.UseDelegatedPermissionsForVisibility));

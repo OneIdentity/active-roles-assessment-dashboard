@@ -13,7 +13,7 @@ namespace ActiveRolesDashboard.Tests.Security;
 /// <summary>
 /// Drives <see cref="ArPermissionModelService"/> against the fake Active Roles REST API: AT Link
 /// enumeration, trustee SID decoding, edsaATEList parsing, template caching, the licensing probe and
-/// per-user SID resolution (tokenGroups and memberOf fallback).
+/// per-user SID resolution (tokenGroups, failing when membership is unknown).
 /// </summary>
 [Trait("Stage", "Security")]
 public class ArPermissionModelServiceTests : IDisposable
@@ -703,6 +703,12 @@ public class ArPermissionModelServiceTests : IDisposable
             }
         ]);
 
+    private Task AssertResolutionFails(string username) => Assert.ThrowsAsync<InvalidDataException>(
+        () => Create().ResolveUserSidSetAsync(FakeActiveRolesServer.ValidToken, username));
+
+    private void AssertAccountObjectNotRead() =>
+        Assert.DoesNotContain(_server.Requests, r => r.RequestMessage.Path == $"/api/objects/{UserGuid}");
+
     [Theory]
     [InlineData(@"TEST\jdoe")]
     [InlineData("jdoe@test.local")]
@@ -728,10 +734,42 @@ public class ArPermissionModelServiceTests : IDisposable
             && r.RequestMessage.Query.TryGetValue("attributes", out var a) && a.Contains("tokenGroups"));
     }
 
+    [Theory]
+    [InlineData("{\"objectGUID\":\"aaaaaaaa-2222-3333-4444-555555555555\",\"tokenGroups\":[\"S-1-5-32-545\"]}")]
+    [InlineData("{\"objectSid\":\"S-1-5-32-545\",\"tokenGroups\":[\"S-1-5-32-545\"]}")]
+    [InlineData("{\"objectSid\":\"S-1-invalid\",\"tokenGroups\":[\"S-1-5-32-545\"]}")]
+    [InlineData("{\"objectGUID\":\"invalid\",\"tokenGroups\":[]}")]
+    [InlineData("{\"items\":[{\"tokenGroups\":[]},{\"tokenGroups\":[\"S-1-5-32-545\"]}]}")]
+    [InlineData("{\"items\":[]}")]
+    [InlineData("{\"items\":{}}")]
+    public async Task Resolve_rejects_mismatched_or_ambiguous_membership_object(string response)
+    {
+        WithUserSearch();
+        _server.WithObject(UserGuid, JsonNode.Parse(response)!);
+
+        await Assert.ThrowsAsync<InvalidDataException>(() => Create().ResolveUserSidSetAsync(FakeActiveRolesServer.ValidToken, "jdoe"));
+    }
+
+    [Fact]
+    public async Task Resolve_accepts_matching_search_and_membership_identity_in_wrapped_response()
+    {
+        WithUserSearch();
+        _server.WithObject(UserGuid, new JsonObject { ["items"] = new JsonArray(new JsonObject
+        {
+            ["objectGUID"] = UserGuid.ToUpperInvariant(), ["objectSid"] = OwnSid,
+            ["tokenGroups"] = new JsonArray(GroupSid)
+        }) });
+
+        var result = await Create().ResolveUserSidSetAsync(FakeActiveRolesServer.ValidToken, "jdoe");
+
+        Assert.Equal(new[] { OwnSid, GroupSid }.Order(), result.Sids.Order());
+        Assert.True(result.TokenGroupsResponseWellFormed);
+    }
+
     [Fact]
     public async Task Resolve_escapes_ldap_special_characters()
     {
-        await Create().ResolveUserSidSetAsync(FakeActiveRolesServer.ValidToken, @"TEST\j*(doe)");
+        await AssertResolutionFails(@"TEST\j*(doe)");
 
         Assert.True(RequestsWithParam("filter", @"samAccountName=j\2a\28doe\29") > 0);
     }
@@ -749,11 +787,71 @@ public class ArPermissionModelServiceTests : IDisposable
         }]);
         _server.WithObject(UserGuid, new JsonObject { ["tokenGroups"] = new JsonArray(GroupSid) });
 
+        await AssertResolutionFails(username);
+        AssertAccountObjectNotRead();
+    }
+
+    [Theory]
+    [InlineData(@"TEST\jdoe", true)]
+    [InlineData("jdoe", false)]
+    public async Task Resolve_uses_domain_to_disambiguate_complete_paged_search(string username, bool resolved)
+    {
+        _server.WithSearch("samAccountName=jdoe", [
+            new JsonObject { ["objectGUID"] = "aaaaaaaa-2222-3333-4444-555555555555", ["objectSid"] = GroupSid, ["objectClass"] = "user", ["sAMAccountName"] = "jdoe", [SegmentAttributes.DomainAttribute] = "OTHER" },
+            new JsonObject { ["objectGUID"] = UserGuid, ["objectSid"] = OwnSid, ["objectClass"] = "user", ["sAMAccountName"] = "jdoe", [SegmentAttributes.DomainAttribute] = "TEST" }
+        ], pageSize: 1);
+        _server.WithObject(UserGuid, new JsonObject { ["tokenGroups"] = new JsonArray() });
+
+        if (!resolved)
+        {
+            await AssertResolutionFails(username);
+            return;
+        }
+
         var result = await Create().ResolveUserSidSetAsync(FakeActiveRolesServer.ValidToken, username);
 
-        Assert.False(result.UniqueUserSearchResult);
-        Assert.Empty(result.Sids);
-        Assert.DoesNotContain(_server.Requests, r => r.RequestMessage.Path == $"/api/objects/{UserGuid}");
+        Assert.True(result.UniqueUserSearchResult);
+        Assert.Equal([OwnSid], result.Sids);
+    }
+
+    [Fact]
+    public async Task Resolve_rejects_duplicate_with_missing_domain_evidence()
+    {
+        _server.WithSearch("samAccountName=jdoe", [
+            new JsonObject { ["objectGUID"] = UserGuid, ["objectSid"] = OwnSid, ["objectClass"] = "user", ["sAMAccountName"] = "jdoe", [SegmentAttributes.DomainAttribute] = "TEST" },
+            new JsonObject { ["objectGUID"] = "aaaaaaaa-2222-3333-4444-555555555555", ["objectClass"] = "user", ["sAMAccountName"] = "jdoe" }
+        ]);
+
+        await AssertResolutionFails(@"TEST\jdoe");
+        AssertAccountObjectNotRead();
+    }
+
+    [Theory]
+    [InlineData(@"TEST\jdoe", "samAccountName=jdoe")]
+    [InlineData("jdoe@example.org", "userPrincipalName=jdoe@example.org")]
+    public async Task Resolve_rejects_duplicate_qualified_identity(string username, string filter)
+    {
+        _server.WithSearch(filter, [
+            new JsonObject { ["objectGUID"] = UserGuid, ["objectSid"] = OwnSid, ["objectClass"] = "user", ["sAMAccountName"] = "jdoe", ["userPrincipalName"] = "jdoe@example.org", [SegmentAttributes.DomainAttribute] = "TEST" },
+            new JsonObject { ["objectGUID"] = "aaaaaaaa-2222-3333-4444-555555555555", ["objectSid"] = GroupSid, ["objectClass"] = "user", ["sAMAccountName"] = "jdoe", ["userPrincipalName"] = "jdoe@example.org", [SegmentAttributes.DomainAttribute] = "TEST" }
+        ], pageSize: 1);
+
+        await AssertResolutionFails(username);
+        AssertAccountObjectNotRead();
+    }
+
+    [Fact]
+    public async Task Resolve_uses_exact_qualified_match_from_anr_fallback()
+    {
+        _server.WithSearch("anr=jdoe", [
+            new JsonObject { ["objectGUID"] = UserGuid, ["objectSid"] = OwnSid, ["objectClass"] = "user", ["sAMAccountName"] = "JDOE", [SegmentAttributes.DomainAttribute] = "TEST" }
+        ]);
+        _server.WithObject(UserGuid, new JsonObject { ["tokenGroups"] = new JsonArray() });
+
+        var result = await Create().ResolveUserSidSetAsync(FakeActiveRolesServer.ValidToken, @"TEST\jdoe");
+
+        Assert.True(result.UniqueUserSearchResult);
+        Assert.Contains(OwnSid, result.Sids);
     }
 
     [Fact]
@@ -782,10 +880,8 @@ public class ArPermissionModelServiceTests : IDisposable
             ["objectGUID"] = UserGuid, ["objectSid"] = OwnSid, ["objectClass"] = "user",
             ["userPrincipalName"] = "jdoe@other.local"
         }]);
-        var result = await Create().ResolveUserSidSetAsync(FakeActiveRolesServer.ValidToken, "jdoe@test.local");
-        Assert.False(result.UniqueUserSearchResult);
-        Assert.Empty(result.Sids);
-        Assert.DoesNotContain(_server.Requests, r => r.RequestMessage.Path == $"/api/objects/{UserGuid}");
+        await AssertResolutionFails("jdoe@test.local");
+        AssertAccountObjectNotRead();
     }
 
     [Theory]
@@ -796,17 +892,14 @@ public class ArPermissionModelServiceTests : IDisposable
     [InlineData(@"TEST\jdoe@test.local")]
     public async Task Resolve_rejects_malformed_qualified_names_without_search(string username)
     {
-        var result = await Create().ResolveUserSidSetAsync(FakeActiveRolesServer.ValidToken, username);
-        Assert.False(result.UniqueUserSearchResult);
-        Assert.Empty(result.Sids);
+        await AssertResolutionFails(username);
         Assert.Empty(_server.Requests);
     }
 
     [Theory]
-    [InlineData("[]", true)]
-    [InlineData("\"S-1-5-32-545\"", true)]
-    [InlineData("null", false)]
-    public async Task Resolve_tracks_token_group_response_shape(string json, bool expected)
+    [InlineData("[]")]
+    [InlineData("\"S-1-5-32-545\"")]
+    public async Task Resolve_accepts_token_group_response_shapes(string json)
     {
         WithUserSearch();
         _server.WithObject(UserGuid, new JsonObject { ["tokenGroups"] = JsonNode.Parse(json) });
@@ -814,7 +907,7 @@ public class ArPermissionModelServiceTests : IDisposable
         var set = await Create().ResolveUserSidSetAsync(FakeActiveRolesServer.ValidToken, "jdoe");
 
         Assert.True(set.UniqueUserSearchResult);
-        Assert.Equal(expected, set.TokenGroupsResponseWellFormed);
+        Assert.True(set.TokenGroupsResponseWellFormed);
         Assert.Contains(OwnSid, set.Sids);
     }
 
@@ -823,6 +916,7 @@ public class ArPermissionModelServiceTests : IDisposable
     [InlineData("[\"S-1-5-32-545\",\"S-1-invalid\"]")]
     [InlineData("{}")]
     [InlineData("\"not-a-sid\"")]
+    [InlineData("null")]
     public async Task Resolve_rejects_malformed_token_groups_without_using_partial_membership(string json)
     {
         WithUserSearch();
@@ -864,12 +958,8 @@ public class ArPermissionModelServiceTests : IDisposable
         ]);
         _server.WithObject(UserGuid, new JsonObject { ["tokenGroups"] = new JsonArray() });
 
-        var set = await Create().ResolveUserSidSetAsync(FakeActiveRolesServer.ValidToken, @"TEST\jdoe");
-
-        Assert.False(set.UniqueUserSearchResult);
-        Assert.False(set.TokenGroupsResponseWellFormed);
-        Assert.Empty(set.Sids);
-        Assert.DoesNotContain(_server.Requests, r => r.RequestMessage.Path == $"/api/objects/{UserGuid}");
+        await AssertResolutionFails(@"TEST\jdoe");
+        AssertAccountObjectNotRead();
     }
 
     [Fact]
@@ -880,12 +970,8 @@ public class ArPermissionModelServiceTests : IDisposable
             .AtPriority(1).RespondWith(Response.Create().WithStatusCode(500));
         _server.WithObject(UserGuid, new JsonObject { ["tokenGroups"] = new JsonArray() });
 
-        var set = await Create().ResolveUserSidSetAsync(FakeActiveRolesServer.ValidToken, "jdoe");
-
-        Assert.False(set.UniqueUserSearchResult);
-        Assert.False(set.TokenGroupsResponseWellFormed);
-        Assert.Empty(set.Sids);
-        Assert.DoesNotContain(_server.Requests, r => r.RequestMessage.Path == $"/api/objects/{UserGuid}");
+        await AssertResolutionFails("jdoe");
+        AssertAccountObjectNotRead();
     }
 
     [Fact]
@@ -894,28 +980,21 @@ public class ArPermissionModelServiceTests : IDisposable
         _server.WithSearchRawBody("samAccountName=jdoe", $"{{\"items\":[42,{{\"objectGUID\":\"{UserGuid}\",\"objectSid\":\"{OwnSid}\",\"objectClass\":\"user\"}}]}}");
         _server.WithObject(UserGuid, new JsonObject { ["tokenGroups"] = new JsonArray() });
 
-        var set = await Create().ResolveUserSidSetAsync(FakeActiveRolesServer.ValidToken, "jdoe");
-
-        Assert.False(set.UniqueUserSearchResult);
-        Assert.Empty(set.Sids);
-        Assert.DoesNotContain(_server.Requests, r => r.RequestMessage.Path == $"/api/objects/{UserGuid}");
+        await AssertResolutionFails("jdoe");
+        AssertAccountObjectNotRead();
     }
 
     [Fact]
-    public async Task Resolve_falls_back_to_member_of_when_token_groups_unavailable()
+    public async Task Resolve_fails_without_falling_back_to_member_of_when_token_groups_unavailable()
     {
         const string groupDn = "CN=Helpdesk,OU=Groups,DC=test,DC=local";
         WithUserSearch();
         _server.WithObject(UserGuid, new JsonObject { ["memberOf"] = new JsonArray(groupDn) });
         _server.WithSearch("objectClass=group", [new JsonObject { ["objectSid"] = Base64Sid(GroupSid) }], priority: 45);
 
-        var set = await Create().ResolveUserSidSetAsync(FakeActiveRolesServer.ValidToken, @"TEST\jdoe");
+        await AssertResolutionFails(@"TEST\jdoe");
 
-        Assert.Contains(OwnSid, set.Sids);
-        Assert.Contains(GroupSid, set.Sids);
-        Assert.True(set.UniqueUserSearchResult);
-        Assert.False(set.TokenGroupsResponseWellFormed);
-        Assert.Equal(1, RequestsWithParam("filter", "(objectClass=group)"));
+        Assert.Equal(0, RequestsWithParam("filter", "(objectClass=group)"));
     }
 
     [Fact]
@@ -926,36 +1005,27 @@ public class ArPermissionModelServiceTests : IDisposable
             new JsonObject { ["objectGUID"] = UserGuid, ["objectSid"] = OwnSid, ["objectClass"] = new JsonArray("top", "group") }
         ]);
 
-        var set = await Create().ResolveUserSidSetAsync(FakeActiveRolesServer.ValidToken, "jdoe");
-
-        Assert.Empty(set.Sids);
+        await AssertResolutionFails("jdoe");
     }
 
     [Fact]
-    public async Task Resolve_returns_empty_set_for_unknown_user()
+    public async Task Resolve_fails_for_unknown_user()
     {
-        var set = await Create().ResolveUserSidSetAsync(FakeActiveRolesServer.ValidToken, @"TEST\ghost");
+        await AssertResolutionFails(@"TEST\ghost");
 
-        Assert.Empty(set.Sids);
-        Assert.False(set.UniqueUserSearchResult);
-        Assert.False(set.TokenGroupsResponseWellFormed);
-        // Tries both attribute casings and the class-agnostic fallback before giving up.
-        Assert.Equal(3, _server.Requests.Count(r => r.RequestMessage.Path == "/api/objects"));
+        // Tries both attribute casings, the class-agnostic fallback and ANR before giving up.
+        Assert.Equal(4, _server.Requests.Count(r => r.RequestMessage.Path == "/api/objects"));
     }
 
     [Fact]
-    public async Task Resolve_keeps_own_sid_when_object_get_fails()
+    public async Task Resolve_fails_when_object_get_fails()
     {
         WithUserSearch();
         _server.Server
             .Given(WireMock.RequestBuilders.Request.Create().WithPath($"/api/objects/{UserGuid}").UsingGet())
             .RespondWith(WireMock.ResponseBuilders.Response.Create().WithStatusCode(500));
 
-        var set = await Create().ResolveUserSidSetAsync(FakeActiveRolesServer.ValidToken, "jdoe");
-
-        Assert.Equal([OwnSid], set.Sids);
-        Assert.True(set.UniqueUserSearchResult);
-        Assert.False(set.TokenGroupsResponseWellFormed);
+        await AssertResolutionFails("jdoe");
     }
 
     public void Dispose() => _server.Dispose();

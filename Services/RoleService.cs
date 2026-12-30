@@ -183,31 +183,16 @@ public class RoleService
         var auditorsFilter = _arService.BuildRoleGroupFilter(roleGroups.Auditors);
         var powerUsersFilter = _arService.BuildRoleGroupFilter(roleGroups.PowerUsers);
 
-        // Directory lookups (DN resolution + group-membership checks) must run under the privileged
-        // service account, NOT the logging-in user's token. A low-privilege user (e.g. an Auditor)
-        // frequently lacks Active Roles read visibility to their own object and the role groups via
-        // the REST virtual 'CN=Active Directory' provider, so their DN silently resolves to zero
-        // results and they get downgraded to the default User role. The service account is what the
-        // superset/permission-model collection already uses successfully. Fall back to the caller's
-        // token only if the service account is unavailable.
-        string directoryToken = token;
-        try
-        {
-            directoryToken = await _serviceTokens.GetTokenAsync();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex,
-                "ResolveLoginFactsAsync: service-account token unavailable; falling back to the caller's token for '{Username}'.",
-                username);
-        }
+        // The viewer's token may see only part of the directory and cannot establish uniqueness
+        // or rule out a higher-priority role. Use the same service-account view as SID resolution.
+        var directoryToken = await _serviceTokens.GetTokenAsync();
 
         // Resolve the viewer's DN once; every group-membership check below reuses it.
         var userDn = await _arService.ResolveUserDnAsync(directoryToken, username);
         if (string.IsNullOrEmpty(userDn))
         {
-            _logger.LogWarning("ResolveLoginFactsAsync: could not resolve DN for '{Username}'; defaulting to User role.", username);
-            return (false, DashboardRole.User);
+            _logger.LogWarning("ResolveLoginFactsAsync: could not uniquely resolve the account for '{Username}'.", username);
+            throw new InvalidDataException("The directory account could not be uniquely resolved.");
         }
 
         // Active Roles administrators get full permissions regardless of role-group membership.

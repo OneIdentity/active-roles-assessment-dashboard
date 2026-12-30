@@ -5,6 +5,7 @@ using ActiveRolesDashboard.Services;
 using ActiveRolesDashboard.Tests.Infrastructure;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using WireMock.RequestBuilders;
 using WireMock.ResponseBuilders;
 
@@ -101,6 +102,7 @@ public class AdLdsDashboardDataServiceTests : IDisposable
     public async Task Full_visibility_non_admin_does_not_fall_back_to_the_session_if_service_account_is_missing()
     {
         WithPartition();
+        _factory.Services.GetRequiredService<IOptionsMonitor<ActiveRolesConfig>>().CurrentValue.ServiceAccount.Username = string.Empty;
         await Assert.ThrowsAsync<InvalidOperationException>(() => Data.LoadAdLdsInventoryAsync(Http(), Access(false, true)));
         Assert.Empty(_server.Requests.Where(r => r.RequestMessage.Path == "/api/objects"));
     }

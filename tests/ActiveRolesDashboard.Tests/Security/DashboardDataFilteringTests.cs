@@ -76,7 +76,8 @@ public class DashboardDataFilteringTests : IDisposable
                 ["objectSid"] = ownSid,
                 ["objectClass"] = new JsonArray("top", "user"),
                 ["sAMAccountName"] = "admin",
-                [SegmentAttributes.DomainAttribute] = "TEST"
+                [SegmentAttributes.DomainAttribute] = "TEST",
+                ["distinguishedName"] = "CN=Admin,DC=test,DC=local"
             }], priority: 20);
         _server.WithObject(UserGuid, new JsonObject
         {
@@ -181,6 +182,17 @@ public class DashboardDataFilteringTests : IDisposable
         return (int)tile["count"]!;
     }
 
+    private static async Task AssertDashboardFails(HttpClient client)
+    {
+        using var response = await client.GetAsync("/api/dashboard");
+        var body = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        Assert.DoesNotContain("ADUserAccounts", body);
+        Assert.DoesNotContain("own-user", body);
+        Assert.DoesNotContain("other-user", body);
+    }
+
     private int SidLookups() =>
         _server.Requests.Count(r => r.RequestMessage.Path == $"/api/objects/{UserGuid}");
 
@@ -220,15 +232,15 @@ public class DashboardDataFilteringTests : IDisposable
     public async Task Ambiguous_viewer_never_receives_the_first_matching_users_projection()
     {
         DelegatedApp();
+        Directory(OwnSid, HelpDeskSid);
+        using var client = await SignedIn();
         _server.WithSearch("samAccountName=admin",
         [
             new JsonObject { ["objectGUID"] = UserGuid, ["objectSid"] = OwnSid, ["objectClass"] = "user", ["sAMAccountName"] = "admin" },
             new JsonObject { ["objectGUID"] = "aaaaaaaa-0000-0000-0000-000000000001", ["objectSid"] = OtherSid, ["objectClass"] = "user", ["sAMAccountName"] = "admin" }
         ], priority: 1);
-        _server.WithObject(UserGuid, new JsonObject { ["tokenGroups"] = new JsonArray(HelpDeskSid) });
-        using var client = await SignedIn();
 
-        Assert.Equal(0, await TotalUsers(client));
+        await AssertDashboardFails(client);
         Assert.Equal(0, SidLookups());
     }
 
@@ -322,7 +334,7 @@ public class DashboardDataFilteringTests : IDisposable
     }
 
     [Fact]
-    public async Task Viewer_sid_cache_preserves_missing_token_group_evidence()
+    public async Task Missing_token_groups_are_not_cached_as_a_partial_viewer_sid_set()
     {
         var app = DelegatedApp();
         Directory(OwnSid);
@@ -330,17 +342,10 @@ public class DashboardDataFilteringTests : IDisposable
         var http = ViewerHttp();
         var data = app.Services.GetRequiredService<DashboardDataService>();
 
-        var first = await data.GetViewerSidSetAsync(http, new DashboardAccess());
-        var second = await data.GetViewerSidSetAsync(http, new DashboardAccess());
-
-        Assert.NotNull(first);
-        Assert.NotNull(second);
-        Assert.True(first.UniqueUserSearchResult);
-        Assert.False(first.TokenGroupsResponseWellFormed);
-        Assert.True(second.UniqueUserSearchResult);
-        Assert.False(second.TokenGroupsResponseWellFormed);
-        Assert.Equal(first.Sids.Order(), second.Sids.Order());
-        Assert.Equal(1, SidLookups());
+        await Assert.ThrowsAsync<InvalidDataException>(() => data.GetViewerSidSetAsync(http, new DashboardAccess()));
+        Assert.Null(http.Session.GetString("ViewerSidsV2"));
+        await Assert.ThrowsAsync<InvalidDataException>(() => data.GetViewerSidSetAsync(http, new DashboardAccess()));
+        Assert.Equal(2, SidLookups());
     }
 
     [Fact]
@@ -370,15 +375,9 @@ public class DashboardDataFilteringTests : IDisposable
         var first = await data.GetViewerSidSetAsync(http, new DashboardAccess());
         http.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, @"TEST\other")], "Test"));
 
-        var second = await data.GetViewerSidSetAsync(http, new DashboardAccess());
-
         Assert.NotNull(first);
-        Assert.NotNull(second);
         Assert.True(first.UniqueUserSearchResult);
-        Assert.Equal(@"TEST\other", second.Username);
-        Assert.Empty(second.Sids);
-        Assert.False(second.UniqueUserSearchResult);
-        Assert.False(second.TokenGroupsResponseWellFormed);
+        await Assert.ThrowsAsync<InvalidDataException>(() => data.GetViewerSidSetAsync(http, new DashboardAccess()));
     }
 
     [Fact]
@@ -469,10 +468,11 @@ public class DashboardDataFilteringTests : IDisposable
     public async Task Unresolvable_viewer_is_not_shown_the_superset()
     {
         DelegatedApp();
-        // No SID search stubbed: the account cannot be resolved, so the SID set is empty.
+        Directory(OwnSid);
         using var client = await SignedIn();
+        _server.WithSearch("samAccountName=admin", [], priority: 1);
 
-        Assert.Equal(0, await TotalUsers(client));
+        await AssertDashboardFails(client);
     }
 
     public void Dispose()

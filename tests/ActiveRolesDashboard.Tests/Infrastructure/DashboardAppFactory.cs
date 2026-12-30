@@ -1,9 +1,12 @@
 using System.Text.Json.Nodes;
+using ActiveRolesDashboard.Models;
+using ActiveRolesDashboard.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 
 namespace ActiveRolesDashboard.Tests.Infrastructure;
@@ -20,7 +23,13 @@ public sealed class DashboardAppFactory : WebApplicationFactory<Program>
     public DashboardAppFactory(JsonObject? appSettings = null, FakeActiveRolesServer? activeRoles = null)
     {
         _contentRoot = new TestContentRoot();
+        ConfigureFakeServiceAccount = appSettings is null && activeRoles is not null;
         ActiveRoles = activeRoles;
+        activeRoles?.WithSearch("(objectClass=user)(samAccountName=admin)", [new JsonObject
+        {
+            ["objectClass"] = "user", ["sAMAccountName"] = "admin", ["edsaDomainNetbiosName"] = "TEST",
+            ["distinguishedName"] = "CN=Admin,DC=test,DC=local"
+        }], priority: 30);
         var settings = appSettings ?? AppSettingsBuilder.Default(activeRoles).Build();
         _contentRoot.WriteAppSettings(settings);
     }
@@ -33,6 +42,9 @@ public sealed class DashboardAppFactory : WebApplicationFactory<Program>
 
     /// <summary>Hosted services (startup cache load, performance sampler) are off unless enabled.</summary>
     public bool EnableHostedServices { get; init; }
+
+    /// <summary>Configure fake service credentials independently of persisted test settings.</summary>
+    public bool ConfigureFakeServiceAccount { get; init; }
 
     /// <summary>Extra service overrides applied after the app's own registrations.</summary>
     public Action<IServiceCollection>? ConfigureServices { get; init; }
@@ -49,6 +61,14 @@ public sealed class DashboardAppFactory : WebApplicationFactory<Program>
 
             if (!EnableHostedServices)
                 services.RemoveAll<IHostedService>();
+
+            if (ConfigureFakeServiceAccount)
+                services.AddSingleton<IPostConfigureOptions<ActiveRolesConfig>>(sp =>
+                    new PostConfigureOptions<ActiveRolesConfig>(Options.DefaultName, config =>
+                    {
+                        config.ServiceAccount.Username = FakeActiveRolesServer.ValidUser;
+                        config.ServiceAccount.ProtectedPassword = sp.GetRequiredService<ServiceAccountSecretProtector>().Protect(FakeActiveRolesServer.ValidPassword);
+                    }));
 
             ConfigureServices?.Invoke(services);
         });

@@ -22,11 +22,31 @@ internal readonly record struct DirectoryAccountName(string SearchValue, string?
         return true;
     }
 
-    public bool Matches(JsonElement user)
+    public bool TrySelectUnique(IEnumerable<JsonElement> candidates, out JsonElement selected)
     {
-        var name = ReadSingle(user, IsUpn ? "userPrincipalName" : "sAMAccountName");
-        return IsUser(user) && string.Equals(name, SearchValue, StringComparison.OrdinalIgnoreCase)
-            && (Domain is null || string.Equals(ReadSingle(user, SegmentAttributes.DomainAttribute), Domain, StringComparison.OrdinalIgnoreCase));
+        selected = default;
+        var count = 0;
+        foreach (var candidate in candidates)
+        {
+            if (candidate.ValueKind != JsonValueKind.Object || !candidate.TryGetProperty("objectClass", out var objectClass)
+                || (objectClass.ValueKind != JsonValueKind.String && objectClass.ValueKind != JsonValueKind.Array)
+                || (objectClass.ValueKind == JsonValueKind.Array && (objectClass.GetArrayLength() == 0
+                    || objectClass.EnumerateArray().Any(value => value.ValueKind != JsonValueKind.String))))
+                return false;
+            if (!IsUser(candidate)) continue;
+            var name = ReadSingle(candidate, IsUpn ? "userPrincipalName" : "sAMAccountName");
+            if (string.IsNullOrWhiteSpace(name)) return false;
+            if (!string.Equals(name, SearchValue, StringComparison.OrdinalIgnoreCase)) continue;
+            if (Domain is not null)
+            {
+                var domain = ReadSingle(candidate, SegmentAttributes.DomainAttribute);
+                if (string.IsNullOrWhiteSpace(domain)) return false;
+                if (!string.Equals(domain, Domain, StringComparison.OrdinalIgnoreCase)) continue;
+            }
+            selected = candidate;
+            if (++count > 1) return false;
+        }
+        return count == 1;
     }
 
     private static bool IsUser(JsonElement item)

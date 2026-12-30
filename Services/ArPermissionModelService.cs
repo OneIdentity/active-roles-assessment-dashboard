@@ -426,8 +426,9 @@ public class ArPermissionModelService
     }
 
     /// <summary>
-    /// Resolves a user's SID set: their own objectSid plus the SIDs of all groups they are a
-    /// transitive member of (via tokenGroups where available, falling back to memberOf walking).
+    /// Resolves a user's SID set: their own objectSid plus the group SIDs in tokenGroups.
+    /// Throws <see cref="InvalidDataException"/> rather than returning a partial set, because a
+    /// missing group could hide a Deny link.
     /// </summary>
     public async Task<UserSidSet> ResolveUserSidSetAsync(string serviceToken, string username, CancellationToken ct = default)
     {
@@ -436,7 +437,7 @@ public class ArPermissionModelService
         if (!DirectoryAccountName.TryParse(username, out var account))
         {
             _logger.LogWarning("Cannot resolve SID set for a malformed account name.");
-            return result;
+            throw new InvalidDataException("The account name is malformed.");
         }
         var escaped = EscapeLdapValue(account.SearchValue);
 
@@ -472,92 +473,62 @@ public class ArPermissionModelService
                 onIncomplete: () => searchPagesComplete = false);
         }
 
-        if (users.Any(u => u.ValueKind != JsonValueKind.Object))
-        {
-            searchPagesComplete = false;
-            _logger.LogWarning("Account search for '{User}' returned a non-object item.", username);
-        }
+        // Match the role resolver's case-insensitive provider fallback.
+        if (!account.IsUpn && users.Count == 0 && searchPagesComplete)
+            users = await SearchAsync(serviceToken, DirectoryDn,
+                $"(&(objectClass=user)(anr={escaped}))", "sub", attrs, ct,
+                onIncomplete: () => searchPagesComplete = false);
 
-        // Keep only genuine user objects (the simpler filter may also return group/contact matches).
-        users = users
-            .Where(u => u.ValueKind == JsonValueKind.Object
-                        && (string.Equals(GetAttr(u, "objectClass"), "user", StringComparison.OrdinalIgnoreCase)
-                            || GetMulti(u, "objectClass").Any(c => string.Equals(c, "user", StringComparison.OrdinalIgnoreCase))))
-            .ToList();
-        result.UniqueUserSearchResult = searchPagesComplete && users.Count == 1;
+        var unique = account.TrySelectUnique(users, out var searchHit);
+        result.UniqueUserSearchResult = searchPagesComplete && unique;
         if (!result.UniqueUserSearchResult)
         {
-            _logger.LogWarning("Cannot resolve SID set for user '{User}' (search='{Search}', base='{Base}'): account search returned {Count} user objects; response complete={Complete}.",
+            _logger.LogWarning("Cannot resolve SID set for user '{User}' (search='{Search}', base='{Base}'): account search returned {Count} candidates; response complete={Complete}.",
                 username, account.SearchValue, DirectoryDn, users.Count, searchPagesComplete);
-            return result;
+            throw new InvalidDataException("The directory account could not be uniquely resolved.");
         }
 
-        var searchHit = users[0];
-        if (!account.Matches(searchHit))
-        {
-            result.UniqueUserSearchResult = false;
-            _logger.LogWarning("Cannot resolve SID set for '{User}': the returned account name or domain does not match.", username);
-            return result;
-        }
-
-        // Add the account's own SID from the search hit (this attribute is safe in a search).
-        var ownSid = SidToString(GetAttr(searchHit, "objectSid"));
-        if (!string.IsNullOrEmpty(ownSid))
+        // Compare identity attributes returned by the membership read before using its group SIDs.
+        var ownSid = ReadOptionalAccountSid(searchHit);
+        if (ownSid is not null)
             result.Sids.Add(ownSid);
 
         // Step 2: fetch the full object by GUID with includeAttributes=all to obtain tokenGroups,
         // which cannot be requested via search (AR REST bug). A well-formed response does not by
         // itself establish that the group set is complete or equivalent to the authenticated token.
-        var objectGuid = NormalizeGuid(GetAttr(searchHit, "objectGUID"));
-        var full = await GetObjectAllAttributesAsync(serviceToken, objectGuid, ct);
-
-        if (full is { } fullObj)
+        var rawGuid = GetAttr(searchHit, "objectGUID");
+        if (!HasValidOptionalSingleString(searchHit, "objectGUID")
+            || (!string.IsNullOrEmpty(rawGuid) && !Guid.TryParse(rawGuid, out _)))
+            throw new InvalidDataException("The directory returned an invalid account objectGUID.");
+        var objectGuid = NormalizeGuid(rawGuid);
+        if (await GetObjectAllAttributesAsync(serviceToken, objectGuid, ct) is not { } fullObj)
         {
-            var hasTokenGroups = fullObj.TryGetProperty("tokenGroups", out var tokenGroups)
-                && tokenGroups.ValueKind != JsonValueKind.Null;
-            result.TokenGroupsResponseWellFormed = HasValidSidValues(fullObj, "tokenGroups", allowEmpty: true);
-            if (hasTokenGroups && !result.TokenGroupsResponseWellFormed)
-            {
-                _logger.LogWarning("Cannot resolve SID set for '{User}': tokenGroups contains malformed SID evidence.", username);
-                throw new InvalidDataException("The directory returned invalid tokenGroups membership evidence.");
-            }
-            if (result.Sids.Count == 0)
-            {
-                var fullOwnSid = SidToString(GetAttr(fullObj, "objectSid"));
-                if (!string.IsNullOrEmpty(fullOwnSid))
-                    result.Sids.Add(fullOwnSid);
-            }
-
-            if (result.TokenGroupsResponseWellFormed)
-            {
-                foreach (var sid in GetMulti(fullObj, "tokenGroups"))
-                    result.Sids.Add(SidToString(sid));
-            }
+            _logger.LogWarning("Cannot resolve SID set for '{User}': the account object could not be read.", username);
+            throw new InvalidDataException("The directory account could not be read, so group membership is unknown.");
         }
 
-        // Direct memberOf is only a fallback when tokenGroups is absent, not a complete group set.
-        if (!result.TokenGroupsResponseWellFormed && full is { } memberSource)
+        var returnedGuid = GetAttr(fullObj, "objectGUID");
+        if (!HasValidOptionalSingleString(fullObj, "objectGUID")
+            || (!string.IsNullOrEmpty(returnedGuid)
+                && (!Guid.TryParse(returnedGuid, out var actualGuid)
+                    || !Guid.TryParse(objectGuid, out var expectedGuid) || actualGuid != expectedGuid)))
+            throw new InvalidDataException("The directory returned a mismatched account objectGUID.");
+        var returnedSid = ReadOptionalAccountSid(fullObj);
+        if (ownSid is not null && returnedSid is not null
+            && !string.Equals(ownSid, returnedSid, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("The directory returned a mismatched account objectSid.");
+        if (ownSid is null)
+            result.Sids.Add(returnedSid
+                ?? throw new InvalidDataException("The directory returned no objectSid for the account."));
+
+        result.TokenGroupsResponseWellFormed = HasValidSidValues(fullObj, "tokenGroups", allowEmpty: true);
+        if (!result.TokenGroupsResponseWellFormed)
         {
-            var memberOf = GetMulti(memberSource, "memberOf");
-            _logger.LogDebug("User '{User}' has {Count} memberOf entries (tokenGroups unavailable, walking memberOf).", username, memberOf.Count);
-            foreach (var groupDn in memberOf)
-            {
-                ct.ThrowIfCancellationRequested();
-                var groups = await SearchAsync(
-                    serviceToken, groupDn, "(objectClass=group)", "base",
-                    new[] { "objectSid" }, ct);
-                if (groups.Count > 0)
-                {
-                    var gsid = SidToString(GetAttr(groups[0], "objectSid"));
-                    if (!string.IsNullOrEmpty(gsid))
-                        result.Sids.Add(gsid);
-                }
-                else
-                {
-                    _logger.LogDebug("memberOf group '{GroupDn}' returned no objectSid.", groupDn);
-                }
-            }
+            _logger.LogWarning("Cannot resolve SID set for '{User}': tokenGroups is missing or malformed.", username);
+            throw new InvalidDataException("The directory returned missing or invalid tokenGroups, so group membership is unknown.");
         }
+        foreach (var sid in GetMulti(fullObj, "tokenGroups"))
+            result.Sids.Add(SidToString(sid));
 
         _logger.LogInformation("Resolved {Count} SIDs for user '{User}'.", result.Sids.Count, username);
         return result;
@@ -589,16 +560,22 @@ public class ArPermissionModelService
                 using var doc = JsonDocument.Parse(body);
 
                 // The endpoint may return the object directly or wrapped in an 'items' array.
-                if (doc.RootElement.TryGetProperty("items", out var items)
-                    && items.ValueKind == JsonValueKind.Array)
+                if (doc.RootElement.ValueKind != JsonValueKind.Object)
+                    throw new InvalidDataException("The directory returned an invalid account object response.");
+                if (doc.RootElement.TryGetProperty("items", out var items))
                 {
-                    var first = items.EnumerateArray().FirstOrDefault();
-                    return first.ValueKind == JsonValueKind.Object ? first.Clone() : (JsonElement?)null;
+                    if (items.ValueKind != JsonValueKind.Array || items.GetArrayLength() != 1
+                        || items[0].ValueKind != JsonValueKind.Object)
+                        throw new InvalidDataException("The directory returned an ambiguous account object response.");
+                    return items[0].Clone();
                 }
 
-                return doc.RootElement.ValueKind == JsonValueKind.Object
-                    ? doc.RootElement.Clone()
-                    : (JsonElement?)null;
+                return doc.RootElement.Clone();
+            }
+            catch (InvalidDataException ex)
+            {
+                _logger.LogWarning(ex, "Invalid account object response for '{Guid}'.", objectGuid);
+                throw;
             }
             catch (Exception ex)
             {
@@ -929,6 +906,15 @@ public class ArPermissionModelService
 
     private static bool HasValidTrusteeSids(JsonElement item) =>
         HasValidSidValues(item, "edsaTrusteeSID", allowEmpty: false);
+
+    private static string? ReadOptionalAccountSid(JsonElement item)
+    {
+        if (!item.TryGetProperty("objectSid", out var value)) return null;
+        if (value.ValueKind == JsonValueKind.Array && value.GetArrayLength() == 1) value = value[0];
+        if (value.ValueKind != JsonValueKind.String || !IsValidSid(value.GetString()))
+            throw new InvalidDataException("The directory returned an invalid account objectSid.");
+        return SidToString(value.GetString()!);
+    }
 
     private static bool HasValidSidValues(JsonElement item, string name, bool allowEmpty)
     {

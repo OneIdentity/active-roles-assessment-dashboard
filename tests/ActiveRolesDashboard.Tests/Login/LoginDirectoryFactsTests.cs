@@ -179,6 +179,52 @@ public class LoginDirectoryFactsTests : IDisposable
 
     // ---------------------------------------------------------------- directory outage
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Service_account_failure_does_not_fall_back_to_the_authenticated_viewer(bool unreadableSecret)
+    {
+        AuditorMembership(member: true, priority: 20);
+        using (await SignedIn()) { }
+        var config = _app.Services.GetRequiredService<IOptionsMonitor<ActiveRolesConfig>>().CurrentValue;
+        config.ServiceAccount.ProtectedPassword = unreadableSecret
+            ? "invalid-protected-payload"
+            : _app.Services.GetRequiredService<ServiceAccountSecretProtector>().Protect("wrong-password");
+        _app.Services.GetRequiredService<ServiceAccountTokenProvider>().Invalidate();
+        var searches = _server.Requests.Count(r => r.RequestMessage.Path == "/api/objects");
+
+        var (client, response) = await Login();
+        using (client)
+        {
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+            Assert.False(SetsAuthCookie(response));
+            Assert.Contains("Cannot verify dashboard access", await response.Content.ReadAsStringAsync());
+        }
+        Assert.Equal(searches, _server.Requests.Count(r => r.RequestMessage.Path == "/api/objects"));
+        Assert.Equal(nameof(DashboardRole.Auditor), UserCache.GetRole(Username));
+    }
+
+    [Fact]
+    public async Task Unresolvable_account_does_not_sign_in_even_with_cached_facts()
+    {
+        AuditorMembership(member: true, priority: 20);
+        using (await SignedIn()) { }
+        _server.WithSearch("samAccountName=admin", [new JsonObject
+        {
+            ["objectClass"] = "user", ["sAMAccountName"] = "admin",
+            [SegmentAttributes.DomainAttribute] = "OTHER", ["distinguishedName"] = UserDn
+        }], priority: 1);
+
+        var (client, response) = await Login();
+        using (client)
+        {
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+            Assert.False(SetsAuthCookie(response));
+            Assert.Contains("Cannot verify dashboard access", await response.Content.ReadAsStringAsync());
+        }
+        Assert.Equal(nameof(DashboardRole.Auditor), UserCache.GetRole(Username));
+    }
+
     [Fact]
     public async Task Outage_at_login_does_not_reuse_last_known_role()
     {

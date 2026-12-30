@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text.Json;
 using ActiveRolesDashboard.Models;
 using ActiveRolesDashboard.Services;
@@ -85,7 +86,7 @@ public class LoginModel : PageModel
         {
             fresh = await _directoryFacts.ResolveFreshAsync(tokenResult.AccessToken, Username);
         }
-        catch (Exception ex) when ((ex is HttpRequestException or JsonException or InvalidDataException or InvalidOperationException or TaskCanceledException)
+        catch (Exception ex) when ((ex is HttpRequestException or JsonException or InvalidDataException or InvalidOperationException or TaskCanceledException or CryptographicException)
             && !HttpContext.RequestAborted.IsCancellationRequested)
         {
             _logger.LogWarning(ex, "Sign-in directory evaluation failed for {Username}.", Username);
