@@ -303,6 +303,8 @@ public class ArPermissionModelServiceTests : IDisposable
         viewer.Sids.Add(TrusteeSid);
         Assert.True(PermissionScope.IsVisibleTo(["L1"], "user", viewer, model));
         Assert.False(PermissionScope.IsVisibleTo(["L1"], "group", viewer, model));
+        Assert.False(AccessTemplatePropertyEvidence.HasObservedReadAllGrant(["L1"], "user", viewer, model));
+        Assert.True(AccessTemplatePropertyEvidence.HasObservedReadAllGrant(["L1"], "group", viewer, model));
         Assert.Contains(_server.Requests, r => r.RequestMessage.Query != null
             && r.RequestMessage.Query.TryGetValue("attributes", out var attributes)
             && attributes.Contains("edsvaEffectiveATEListXML"));
@@ -644,6 +646,8 @@ public class ArPermissionModelServiceTests : IDisposable
                 ["objectSid"] = Base64Sid(objectSid),
                 ["objectClass"] = new JsonArray("top", "person", "organizationalPerson", "user"),
                 ["sAMAccountName"] = "jdoe",
+                ["userPrincipalName"] = "jdoe@test.local",
+                [SegmentAttributes.DomainAttribute] = "TEST",
             }
         ]);
 
@@ -653,7 +657,7 @@ public class ArPermissionModelServiceTests : IDisposable
     [InlineData("jdoe")]
     public async Task Resolve_returns_own_sid_and_token_groups(string username)
     {
-        WithUserSearch();
+        WithUserSearch(username.Contains('@') ? "userPrincipalName=jdoe@test.local" : "samAccountName=jdoe");
         _server.WithObject(UserGuid, new JsonObject
         {
             ["objectSid"] = Base64Sid(OwnSid),
@@ -678,6 +682,72 @@ public class ArPermissionModelServiceTests : IDisposable
         await Create().ResolveUserSidSetAsync(FakeActiveRolesServer.ValidToken, @"TEST\j*(doe)");
 
         Assert.True(RequestsWithParam("filter", @"samAccountName=j\2a\28doe\29") > 0);
+    }
+
+    [Theory]
+    [InlineData("OTHER", "jdoe", @"TEST\jdoe")]
+    [InlineData("", "jdoe", @"TEST\jdoe")]
+    [InlineData("TEST", "someone", @"TEST\jdoe")]
+    public async Task Resolve_rejects_unique_but_mismatched_domain_or_account(string returnedDomain, string returnedSam, string username)
+    {
+        _server.WithSearch("samAccountName=jdoe", [new JsonObject
+        {
+            ["objectGUID"] = UserGuid, ["objectSid"] = OwnSid, ["objectClass"] = "user",
+            ["sAMAccountName"] = returnedSam, [SegmentAttributes.DomainAttribute] = returnedDomain
+        }]);
+        _server.WithObject(UserGuid, new JsonObject { ["tokenGroups"] = new JsonArray(GroupSid) });
+
+        var result = await Create().ResolveUserSidSetAsync(FakeActiveRolesServer.ValidToken, username);
+
+        Assert.False(result.UniqueUserSearchResult);
+        Assert.Empty(result.Sids);
+        Assert.DoesNotContain(_server.Requests, r => r.RequestMessage.Path == $"/api/objects/{UserGuid}");
+    }
+
+    [Fact]
+    public async Task Resolve_searches_full_upn_even_when_it_differs_from_sam_account_name()
+    {
+        _server.WithSearch("userPrincipalName=firstname.lastname@example.org", [new JsonObject
+        {
+            ["objectGUID"] = UserGuid, ["objectSid"] = OwnSid, ["objectClass"] = "user",
+            ["sAMAccountName"] = "jdoe", ["userPrincipalName"] = "FirstName.LastName@example.org"
+        }]);
+        _server.WithObject(UserGuid, new JsonObject { ["tokenGroups"] = new JsonArray(GroupSid) });
+
+        var result = await Create().ResolveUserSidSetAsync(FakeActiveRolesServer.ValidToken, "firstname.lastname@example.org");
+
+        Assert.True(result.UniqueUserSearchResult);
+        Assert.Contains(OwnSid, result.Sids);
+        Assert.Contains(GroupSid, result.Sids);
+        Assert.Equal(0, RequestsWithParam("filter", "samAccountName="));
+    }
+
+    [Fact]
+    public async Task Resolve_rejects_upn_search_result_with_different_upn()
+    {
+        _server.WithSearch("userPrincipalName=jdoe@test.local", [new JsonObject
+        {
+            ["objectGUID"] = UserGuid, ["objectSid"] = OwnSid, ["objectClass"] = "user",
+            ["userPrincipalName"] = "jdoe@other.local"
+        }]);
+        var result = await Create().ResolveUserSidSetAsync(FakeActiveRolesServer.ValidToken, "jdoe@test.local");
+        Assert.False(result.UniqueUserSearchResult);
+        Assert.Empty(result.Sids);
+        Assert.DoesNotContain(_server.Requests, r => r.RequestMessage.Path == $"/api/objects/{UserGuid}");
+    }
+
+    [Theory]
+    [InlineData(@"\jdoe")]
+    [InlineData(@"TEST\")]
+    [InlineData(@"TEST\other\jdoe")]
+    [InlineData("jdoe@@test.local")]
+    [InlineData(@"TEST\jdoe@test.local")]
+    public async Task Resolve_rejects_malformed_qualified_names_without_search(string username)
+    {
+        var result = await Create().ResolveUserSidSetAsync(FakeActiveRolesServer.ValidToken, username);
+        Assert.False(result.UniqueUserSearchResult);
+        Assert.Empty(result.Sids);
+        Assert.Empty(_server.Requests);
     }
 
     [Theory]

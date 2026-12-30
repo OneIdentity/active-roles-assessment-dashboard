@@ -2623,76 +2623,44 @@ public class ActiveRolesService
     }
 
     /// <summary>
-    /// Resolves the distinguished name of the user identified by <paramref name="username"/>
-    /// (sAMAccountName, optionally with a domain prefix or UPN suffix) under
-    /// <paramref name="baseDn"/>. Returns the normalized DN, or null when the user cannot be found.
-    /// A single directory search; used by the login-time role/admin evaluation so the user is
-    /// resolved once and reused across every group-membership check.
+    /// Resolves a unique, matching directory user for role and membership checks. Qualified names
+    /// must match the returned UPN or NetBIOS domain; this does not establish token identity.
+    /// Returns null if the account is missing, ambiguous or mismatched.
     /// </summary>
     public async Task<string?> ResolveUserDnAsync(string token, string username, string? baseDn = null)
     {
-        var config = _configMonitor.CurrentValue;
-        baseDn ??= config.DefaultActiveDirectoryDN;
-
-        // Extract the bare username (remove domain prefix / UPN suffix if present).
-        var name = username;
-        var slashIndex = name.IndexOf('\\');
-        if (slashIndex >= 0) name = name[(slashIndex + 1)..];
-        var atIndex = name.IndexOf('@');
-        if (atIndex >= 0) name = name[..atIndex];
-
-        if (string.IsNullOrWhiteSpace(name))
+        baseDn ??= _configMonitor.CurrentValue.DefaultActiveDirectoryDN;
+        if (!DirectoryAccountName.TryParse(username, out var account))
+        {
+            _logger.LogWarning("ResolveUserDnAsync: malformed account name.");
             return null;
+        }
 
-        var escaped = EscapeLdapFilterValue(name);
-
-        // The AR REST virtual 'CN=Active Directory' provider is CASE-SENSITIVE on the attribute name
-        // in the filter and exposes the account attribute as 'samAccountName' (lowercase s/a), not the
-        // standard AD 'sAMAccountName'. Using the wrong casing silently returns zero rows. Try the AR
-        // casing first, then the standard casing, then a class-agnostic fallback, so a resolvable
-        // account is never silently missed (this previously downgraded valid auditors to the User role).
-        //
-        // IMPORTANT: request the SAME safe attribute set that ArPermissionModelService uses to
-        // successfully resolve this exact account. Requesting 'distinguishedName' as the ONLY search
-        // attribute triggers an AR REST quirk on the virtual provider that silently returns zero rows
-        // (mirroring the documented 'tokenGroups' search bug); requesting the standard object
-        // attributes returns the object, whose DN we then read from 'distinguishedName'.
-        const string resolveAttrs = "objectGUID,objectSid,objectClass,sAMAccountName,distinguishedName";
-
+        var escaped = EscapeLdapFilterValue(account.SearchValue);
+        const string resolveAttrs = "objectGUID,objectSid,objectClass,sAMAccountName,userPrincipalName,edsaDomainNetbiosName,distinguishedName";
+        var attribute = account.SearchAttribute;
         var userSearch = await SearchObjectsAsync(token, baseDn,
-            $"(&(objectClass=user)(samAccountName={escaped}))", "sub", resolveAttrs);
+            $"(&(objectClass=user)({attribute}={escaped}))", "sub", resolveAttrs, strictResponse: true);
 
-        if (userSearch.Count == 0)
-        {
+        if (!account.IsUpn && userSearch.Count == 0)
             userSearch = await SearchObjectsAsync(token, baseDn,
-                $"(&(objectClass=user)(sAMAccountName={escaped}))", "sub", resolveAttrs);
-        }
+                $"(&(objectClass=user)(sAMAccountName={escaped}))", "sub", resolveAttrs, strictResponse: true);
 
         if (userSearch.Count == 0)
-        {
             userSearch = await SearchObjectsAsync(token, baseDn,
-                $"(samAccountName={escaped})", "sub", resolveAttrs);
-        }
+                $"({attribute}={escaped})", "sub", resolveAttrs, strictResponse: true);
 
-        // Final fallback: the AR REST virtual 'CN=Active Directory' provider matches the sAMAccountName
-        // *value* CASE-SENSITIVELY, so a login of 'secaudit' fails to match a stored 'SecAudit'. Active
-        // Directory itself treats sAMAccountName case-insensitively, so we use Ambiguous Name Resolution
-        // (anr), which is case-insensitive, and then confirm the match client-side (also case-insensitively)
-        // to avoid picking up an unrelated ANR hit.
-        if (userSearch.Count == 0)
+        // ANR handles case-sensitive provider lookups, but only exact account matches are accepted.
+        if (!account.IsUpn && userSearch.Count == 0)
         {
             var anrHits = await SearchObjectsAsync(token, baseDn,
-                $"(&(objectClass=user)(anr={escaped}))", "sub", resolveAttrs);
-
-            userSearch = anrHits
-                .Where(u => string.Equals(GetAttr(u, "sAMAccountName"), name, StringComparison.OrdinalIgnoreCase)
-                            || string.Equals(GetAttr(u, "samAccountName"), name, StringComparison.OrdinalIgnoreCase))
-                .ToList();
+                $"(&(objectClass=user)(anr={escaped}))", "sub", resolveAttrs, strictResponse: true);
+            userSearch = anrHits.Where(account.Matches).ToList();
         }
 
-        if (userSearch.Count == 0)
+        if (userSearch.Count != 1 || !account.Matches(userSearch[0]))
         {
-            _logger.LogWarning("ResolveUserDnAsync: No user found for sAMAccountName '{Username}'.", name);
+            _logger.LogWarning("ResolveUserDnAsync: account lookup for '{Username}' was ambiguous or did not match (count={Count}).", username, userSearch.Count);
             return null;
         }
 

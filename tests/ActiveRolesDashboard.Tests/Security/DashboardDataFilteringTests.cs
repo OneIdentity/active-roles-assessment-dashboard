@@ -75,7 +75,8 @@ public class DashboardDataFilteringTests : IDisposable
                 ["objectGUID"] = UserGuid,
                 ["objectSid"] = ownSid,
                 ["objectClass"] = new JsonArray("top", "user"),
-                ["sAMAccountName"] = "admin"
+                ["sAMAccountName"] = "admin",
+                [SegmentAttributes.DomainAttribute] = "TEST"
             }], priority: 20);
         _server.WithObject(UserGuid, new JsonObject
         {

@@ -43,6 +43,13 @@ public sealed class AccessTemplateReadModel
     private static bool MatchesTarget(HashSet<string> targets, string target) =>
         targets.Contains(target) || targets.Contains("Any") || targets.Contains("All")
         || (target.Equals("domainDNS", StringComparison.OrdinalIgnoreCase) && targets.Contains("domain"));
+
+    internal static bool MatchesTarget(string templateTarget, string objectClass) =>
+        templateTarget.Equals(objectClass, StringComparison.OrdinalIgnoreCase)
+        || templateTarget.Equals("Any", StringComparison.OrdinalIgnoreCase)
+        || templateTarget.Equals("All", StringComparison.OrdinalIgnoreCase)
+        || (objectClass.Equals("domainDNS", StringComparison.OrdinalIgnoreCase)
+            && templateTarget.Equals("domain", StringComparison.OrdinalIgnoreCase));
 }
 
 /// <summary>
@@ -117,10 +124,8 @@ public sealed class ArPermissionModel
            && PermissionScope.IsVisibleTo(probe.EffectiveLinkGuids, probe.ObjectClass, user, this);
 
     /// <summary>
-    /// True when <paramref name="user"/> is a trustee (directly or via a nested group SID) on at
-    /// least one Access Template Link in the model. When false the user can see nothing - visibility
-    /// requires the user's SIDs to overlap a link's trustee SIDs - so the whole-superset walk can be
-    /// skipped in favour of a zeroed projection.
+    /// True when <paramref name="user"/> matches a trustee on a link with a loaded template.
+    /// A false result does not establish that effective links or template evidence are complete.
     /// </summary>
     public bool HasAnyDelegation(UserSidSet user)
     {
@@ -158,8 +163,9 @@ public sealed class UserSidSet
     public HashSet<string> Sids { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// Whether all account search pages were well-formed and returned exactly one user object.
-    /// The search uses the bare account name and does not verify the authenticated domain or identity.
+    /// Whether the account search returned one user on complete pages and its returned name matched
+    /// the supplied account name and, when provided, its domain or UPN. This does not bind the
+    /// result to a trusted authenticated identity claim.
     /// </summary>
     public bool UniqueUserSearchResult { get; internal set; }
 
@@ -427,30 +433,30 @@ public class ArPermissionModelService
     {
         var result = new UserSidSet { Username = username };
 
-        var sam = username.Contains('\\') ? username[(username.IndexOf('\\') + 1)..] : username;
-        // Drop any UPN suffix (user@domain) so we match on the bare sAMAccountName.
-        if (sam.Contains('@')) sam = sam[..sam.IndexOf('@')];
-        var escaped = EscapeLdapValue(sam);
+        if (!DirectoryAccountName.TryParse(username, out var account))
+        {
+            _logger.LogWarning("Cannot resolve SID set for a malformed account name.");
+            return result;
+        }
+        var escaped = EscapeLdapValue(account.SearchValue);
 
         // NOTE: requesting 'tokenGroups' as a SEARCH attribute triggers an AR REST API bug where the
         // search silently returns an empty result set. We therefore resolve in two steps:
         //   1. SEARCH (without tokenGroups) to locate the account and get its objectGUID.
         //   2. GET the single object by GUID with includeAttributes=all to obtain tokenGroups
         //      (includeAttributes=all only works on a single-object GET, not on a search).
-        var attrs = new[] { "objectGUID", "objectSid", "objectClass", "sAMAccountName" };
+        var attrs = new[] { "objectGUID", "objectSid", "objectClass", "sAMAccountName", "userPrincipalName", SegmentAttributes.DomainAttribute };
 
-        // The AR REST virtual 'CN=Active Directory' provider is CASE-SENSITIVE on the attribute name
-        // in the filter and exposes the account attribute as 'samAccountName' (lowercase s/a), not the
-        // standard AD 'sAMAccountName'. Using the wrong casing silently returns zero rows. Try the
-        // AR casing first, then the standard casing, then a class-agnostic fallback, filtering to the
-        // user class client-side so a resolvable account is never silently missed.
+        // The virtual provider is case-sensitive for samAccountName. UPNs are searched intact;
+        // DOMAIN\\name searches are matched against the returned NetBIOS domain before using a SID.
         var searchPagesComplete = true;
+        var attribute = account.SearchAttribute;
         var users = await SearchAsync(
             serviceToken, DirectoryDn,
-            $"(&(objectClass=user)(samAccountName={escaped}))", "sub", attrs, ct,
+            $"(&(objectClass=user)({attribute}={escaped}))", "sub", attrs, ct,
             onIncomplete: () => searchPagesComplete = false);
 
-        if (users.Count == 0)
+        if (!account.IsUpn && users.Count == 0)
         {
             users = await SearchAsync(
                 serviceToken, DirectoryDn,
@@ -462,7 +468,7 @@ public class ArPermissionModelService
         {
             users = await SearchAsync(
                 serviceToken, DirectoryDn,
-                $"(samAccountName={escaped})", "sub", attrs, ct,
+                $"({attribute}={escaped})", "sub", attrs, ct,
                 onIncomplete: () => searchPagesComplete = false);
         }
 
@@ -481,12 +487,18 @@ public class ArPermissionModelService
         result.UniqueUserSearchResult = searchPagesComplete && users.Count == 1;
         if (!result.UniqueUserSearchResult)
         {
-            _logger.LogWarning("Cannot resolve SID set for user '{User}' (sam='{Sam}', base='{Base}'): account search returned {Count} user objects; response complete={Complete}.",
-                username, sam, DirectoryDn, users.Count, searchPagesComplete);
+            _logger.LogWarning("Cannot resolve SID set for user '{User}' (search='{Search}', base='{Base}'): account search returned {Count} user objects; response complete={Complete}.",
+                username, account.SearchValue, DirectoryDn, users.Count, searchPagesComplete);
             return result;
         }
 
         var searchHit = users[0];
+        if (!account.Matches(searchHit))
+        {
+            result.UniqueUserSearchResult = false;
+            _logger.LogWarning("Cannot resolve SID set for '{User}': the returned account name or domain does not match.", username);
+            return result;
+        }
 
         // Add the account's own SID from the search hit (this attribute is safe in a search).
         var ownSid = SidToString(GetAttr(searchHit, "objectSid"));
@@ -757,7 +769,7 @@ public class ArPermissionModelService
     }
 
     // Well-known AD schema class GUIDs used in edsaATEList inheritedObjectType fields.
-    private static string ClassNameFromGuid(string? guid)
+    internal static string ClassNameFromGuid(string? guid)
     {
         if (string.IsNullOrWhiteSpace(guid)) return string.Empty;
         return guid.Trim().ToLowerInvariant() switch
@@ -1045,12 +1057,15 @@ public static class PermissionScope
 
         foreach (var guid in effectiveLinkGuids)
         {
-            if (!model.LinksByGuid.TryGetValue(guid, out var link) || link.Template == null)
-                continue;
+            if (!model.LinksByGuid.TryGetValue(guid, out var link))
+                throw new InvalidOperationException("Cannot evaluate delegated visibility because an effective Access Template Link is unavailable.");
 
             // The link must be trusteed to a SID the user holds (direct or via nested groups).
             if (!link.TrusteeSids.Overlaps(user.Sids))
                 continue;
+
+            if (link.Template is null)
+                throw new InvalidOperationException("Cannot evaluate delegated visibility because a matching Access Template is unavailable.");
 
             if (link.Template.EffectivePermissionsUnavailable)
                 throw new InvalidOperationException("Cannot evaluate delegated visibility because effective Access Template permissions are unavailable.");

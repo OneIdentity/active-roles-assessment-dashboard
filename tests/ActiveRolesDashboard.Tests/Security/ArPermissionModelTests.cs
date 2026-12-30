@@ -130,12 +130,22 @@ public class ArPermissionModelTests
     }
 
     [Fact]
-    public void Hidden_when_link_unknown_or_template_missing()
+    public void Unknown_links_and_missing_matching_templates_fail_explicitly()
     {
         var model = Model(null, Link("L1", null, UserSid));
-        Assert.False(PermissionScope.IsVisibleTo(["L1"], "user", User(UserSid), model));
-        Assert.False(PermissionScope.IsVisibleTo(["missing"], "user", User(UserSid), model));
+        Assert.Throws<InvalidOperationException>(() => PermissionScope.IsVisibleTo(["L1"], "user", User(UserSid), model));
+        Assert.Throws<InvalidOperationException>(() => PermissionScope.IsVisibleTo(["missing"], "user", User(UserSid), model));
+        Assert.False(PermissionScope.IsVisibleTo(["L1"], "user", User(OtherSid), model));
         Assert.False(PermissionScope.IsVisibleTo([], "user", User(UserSid), model));
+    }
+
+    [Fact]
+    public void Unknown_link_cannot_be_bypassed_by_a_valid_grant()
+    {
+        var model = Model(null, Link("allow", Template(allow: ["user"]), UserSid));
+        var viewer = User(UserSid);
+        Assert.Throws<InvalidOperationException>(() => PermissionScope.IsVisibleTo(["allow", "missing"], "user", viewer, model));
+        Assert.Throws<InvalidOperationException>(() => PermissionScope.IsVisibleTo(["missing", "allow"], "user", viewer, model));
     }
 
     [Fact]
@@ -200,8 +210,9 @@ public class ArPermissionModelTests
         var model = Model(null, Link("L1", Template(allow: ["user"]), UserSid));
         var user = User(UserSid);
 
-        var raw = PermissionScope.VisibleItems([Item("user", "L1"), Item("user", "L2"), Item("group", "L1")], user, model);
+        var raw = PermissionScope.VisibleItems([Item("user", "L1"), Item("user"), Item("group", "L1")], user, model);
         Assert.Single(raw);
+        Assert.Throws<InvalidOperationException>(() => PermissionScope.VisibleItems([Item("user", "L1"), Item("user", "L2")], user, model));
 
         var typed = PermissionScope.VisibleItems(
             new[]
@@ -246,6 +257,6 @@ public class ArPermissionModelTests
         Assert.Empty(empty.LinksByGuid);
         Assert.False(empty.HasAnyDelegation(User(UserSid)));
         Assert.False(empty.GrantsLicensingVisibility(User(UserSid)));
-        Assert.False(empty.IsVisible(Item("user", "L1"), User(UserSid)));
+        Assert.Throws<InvalidOperationException>(() => empty.IsVisible(Item("user", "L1"), User(UserSid)));
     }
 }

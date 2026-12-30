@@ -140,20 +140,25 @@ public class DashboardDataServiceTests : IDisposable
         Assert.Equal(0, SearchRequestCount());
     }
 
-    [Fact]
-    public async Task Missing_effective_template_evidence_does_not_cache_a_delegated_projection()
+    [Theory]
+    [InlineData(true, "effective Access Template permissions")]
+    [InlineData(false, "effective Access Template Link")]
+    public async Task Incomplete_permission_evidence_does_not_cache_a_delegated_projection(bool missingTemplateEvidence, string expectedError)
     {
         const string sid = "S-1-5-21-7-1001";
         const string linkId = "11111111-1111-1111-1111-111111111111";
-        var template = new AccessTemplateReadModel { Name = "Incomplete", EffectivePermissionsUnavailable = true };
+        var template = new AccessTemplateReadModel { Name = "Incomplete", EffectivePermissionsUnavailable = missingTemplateEvidence };
         template.AllowReadTargets.Add("user");
         var link = new AccessTemplateLinkModel { LinkGuid = linkId, AccessTemplateName = template.Name, Template = template };
         link.TrusteeSids.Add(sid);
         var model = new ArPermissionModel { LinksByGuid = new Dictionary<string, AccessTemplateLinkModel> { [linkId] = link } };
         var superset = Superset();
+        var linkDns = new List<string> { $"CN={linkId},CN=AT Links,CN=Configuration" };
+        if (!missingTemplateEvidence)
+            linkDns.Add("CN=missing,CN=AT Links,CN=Configuration");
         superset.ADUserAccounts.Items = [JsonSerializer.SerializeToElement(new
         {
-            name = "u1", objectClass = "user", edsvaATLinksEffective = new[] { $"CN={linkId},CN=AT Links,CN=Configuration" }
+            name = "u1", objectClass = "user", edsvaATLinksEffective = linkDns
         })];
         Cache.Publish(new DashboardSupersetSnapshot(superset, DateTimeOffset.UtcNow, permissionModel: model));
         var http = Http();
@@ -169,7 +174,7 @@ public class DashboardDataServiceTests : IDisposable
         var error = await Assert.ThrowsAsync<InvalidOperationException>(
             () => Data.LoadIndexSummaryAsync(http, FakeActiveRolesServer.ValidToken, access, new KpiSettings()));
 
-        Assert.Contains("effective Access Template permissions", error.Message);
+        Assert.Contains(expectedError, error.Message);
         Assert.Null(UserCache.GetSummary("TEST\\alice"));
         Assert.Null(UserCache.GetOverview("TEST\\alice"));
         var adminSummary = await Data.LoadFullSummaryAsync(Http("TEST\\admin"), FakeActiveRolesServer.ValidToken, Admin, new KpiSettings());

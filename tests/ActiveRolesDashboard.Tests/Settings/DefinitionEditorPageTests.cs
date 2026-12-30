@@ -16,7 +16,7 @@ public sealed class DefinitionEditorPageTests
     {
         const string userDn = "CN=Admin,DC=test,DC=local";
         using var server = new FakeActiveRolesServer().WithHealthyDefaults();
-        server.WithSearch("samAccountName=admin", [new JsonObject { ["distinguishedName"] = userDn }], priority: 20);
+        server.WithSearch("samAccountName=admin", [new JsonObject { ["objectClass"] = "user", ["sAMAccountName"] = "admin", ["edsaDomainNetbiosName"] = "TEST", ["distinguishedName"] = userDn }], priority: 20);
         server.WithSearch("name=AR Admins)", [new JsonObject { ["edsaMember"] = new JsonArray(userDn) }], priority: 20);
         var settings = AppSettingsBuilder.Default(server).Set("ActiveRoles:RoleGroups:ActiveRolesAdmins", "AR Admins").Build();
         using var app = new DashboardAppFactory(settings, server);

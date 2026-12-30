@@ -52,7 +52,7 @@ public class RoleResolutionTests : IDisposable
 
     private RoleResolutionTests WithUser(string filterContains = "samAccountName=admin", string dn = UserDn)
     {
-        _server.WithSearch(filterContains, [new JsonObject { ["sAMAccountName"] = "admin", ["distinguishedName"] = dn }], priority: 20);
+        _server.WithSearch(filterContains, [new JsonObject { ["objectClass"] = "user", ["sAMAccountName"] = "admin", [SegmentAttributes.DomainAttribute] = "TEST", ["distinguishedName"] = dn }], priority: 20);
         return this;
     }
 
@@ -148,10 +148,65 @@ public class RoleResolutionTests : IDisposable
     [Fact]
     public async Task Anr_hit_for_a_different_account_is_rejected()
     {
-        _server.WithSearch("anr=admin", [new JsonObject { ["sAMAccountName"] = "administrator", ["distinguishedName"] = UserDn }], priority: 20);
+        _server.WithSearch("anr=admin", [new JsonObject { ["objectClass"] = "user", ["sAMAccountName"] = "administrator", [SegmentAttributes.DomainAttribute] = "TEST", ["distinguishedName"] = UserDn }], priority: 20);
         WithGroup("Auditors", direct: UserDn);
 
         Assert.Equal((false, DashboardRole.User), await Resolve());
+    }
+
+    [Theory]
+    [InlineData("OTHER", "admin", "user")]
+    [InlineData("", "admin", "user")]
+    [InlineData("TEST", "other", "user")]
+    [InlineData("TEST", "admin", "group")]
+    public async Task Mismatched_account_never_grants_admin_role(string domain, string sam, string objectClass)
+    {
+        _server.WithSearch("samAccountName=admin", [new JsonObject
+        {
+            ["objectClass"] = objectClass, ["sAMAccountName"] = sam,
+            [SegmentAttributes.DomainAttribute] = domain, ["distinguishedName"] = UserDn
+        }], priority: 20);
+        WithGroup("AR Admins", direct: UserDn);
+
+        Assert.Equal((false, DashboardRole.User), await Resolve());
+        Assert.DoesNotContain(_server.Requests, r => r.RequestMessage.Url.Contains("AR%20Admins", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task Duplicate_account_names_never_grant_admin_role()
+    {
+        _server.WithSearch("samAccountName=admin", [
+            new JsonObject { ["objectClass"] = "user", ["sAMAccountName"] = "admin", [SegmentAttributes.DomainAttribute] = "TEST", ["distinguishedName"] = UserDn },
+            new JsonObject { ["objectClass"] = "user", ["sAMAccountName"] = "admin", [SegmentAttributes.DomainAttribute] = "OTHER", ["distinguishedName"] = "CN=Admin,DC=other,DC=local" }
+        ], priority: 20);
+        WithGroup("AR Admins", direct: UserDn);
+
+        Assert.Equal((false, DashboardRole.User), await Resolve());
+    }
+
+    [Theory]
+    [InlineData("admin@example.org", true)]
+    [InlineData("other@example.org", false)]
+    public async Task Upn_lookup_requires_full_returned_upn_match(string returnedUpn, bool matches)
+    {
+        _server.WithSearch("userPrincipalName=admin@example.org", [new JsonObject
+        {
+            ["objectClass"] = "user", ["sAMAccountName"] = "different-sam", ["userPrincipalName"] = returnedUpn, ["distinguishedName"] = UserDn
+        }], priority: 20);
+        WithGroup("Auditors", direct: UserDn);
+
+        var result = await CreateRoleService().ResolveLoginFactsAsync(FakeActiveRolesServer.ValidToken, "admin@example.org");
+
+        Assert.Equal((false, matches ? DashboardRole.Auditor : DashboardRole.User), result);
+    }
+
+    [Fact]
+    public async Task Incomplete_account_page_does_not_grant_role()
+    {
+        _server.WithSearchRawBody("samAccountName=admin", "{\"items\":[{\"objectClass\":\"user\",\"sAMAccountName\":\"admin\",\"edsaDomainNetbiosName\":\"TEST\",\"distinguishedName\":\"CN=Admin,OU=Users,DC=test,DC=local\"}],\"nextPage\":42}");
+        WithGroup("AR Admins", direct: UserDn);
+
+        await Assert.ThrowsAsync<InvalidDataException>(() => Resolve());
     }
 
     [Fact]

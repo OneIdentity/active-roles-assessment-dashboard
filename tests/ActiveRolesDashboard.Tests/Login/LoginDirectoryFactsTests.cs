@@ -47,7 +47,7 @@ public class LoginDirectoryFactsTests : IDisposable
                 }))
         };
 
-        _server.WithSearch("samAccountName=admin", [new JsonObject { ["sAMAccountName"] = "admin", ["distinguishedName"] = UserDn }], priority: 20);
+        _server.WithSearch("samAccountName=admin", [new JsonObject { ["objectClass"] = "user", ["sAMAccountName"] = "admin", [SegmentAttributes.DomainAttribute] = "TEST", ["distinguishedName"] = UserDn }], priority: 20);
     }
 
     private PerUserSummaryCache UserCache => _app.Services.GetRequiredService<PerUserSummaryCache>();

@@ -36,7 +36,7 @@ public class ValidateFilterEndpointTests : IDisposable
     private void MakeUserActiveRolesAdmin()
     {
         _server.WithSearch("samAccountName=admin",
-            [new JsonObject { ["sAMAccountName"] = "admin", ["distinguishedName"] = UserDn }], priority: 20);
+            [new JsonObject { ["objectClass"] = "user", ["sAMAccountName"] = "admin", ["edsaDomainNetbiosName"] = "TEST", ["distinguishedName"] = UserDn }], priority: 20);
         _server.WithSearch("name=AR Admins)",
             [new JsonObject { ["distinguishedName"] = "CN=AR Admins,OU=Groups,DC=test,DC=local", ["edsaMember"] = new JsonArray(UserDn) }],
             priority: 20);

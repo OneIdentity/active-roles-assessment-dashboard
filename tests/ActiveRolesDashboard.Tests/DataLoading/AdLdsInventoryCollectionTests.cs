@@ -138,7 +138,9 @@ public class AdLdsInventoryCollectionTests : IDisposable
                 ["group"] = Link("group", groupSid),
                 ["deny"] = Link("deny", groupSid, deny: true),
                 ["other"] = Link("other", otherSid)
-            }
+            },
+            AccessTemplateLinkPagesComplete = true,
+            ObservedLinkIdentitiesAndTrusteesValid = true
         };
         var viewer = new UserSidSet { Username = "viewer" };
         viewer.Sids.UnionWith([ownSid, groupSid]);
@@ -149,6 +151,7 @@ public class AdLdsInventoryCollectionTests : IDisposable
         var partition = Assert.Single(inventory.Partitions);
         Assert.True(PermissionScope.IsVisibleTo(partition.Partition.SourceCrossReference!.Value, viewer, model));
         Assert.True(PermissionScope.IsVisibleTo(Assert.Single(partition.Root!.Items), viewer, model));
+        Assert.Equal(new AdLdsPartitionKey(Config, Partition), Assert.Single(AdLdsPartitionVisibility.Evaluate(inventory, viewer, model)));
         var users = PermissionScope.VisibleItems(partition.Users.Items, viewer, model);
         var passwordUsers = PermissionScope.VisibleItems(partition.PasswordUsers!.Items, viewer, model);
         var groups = PermissionScope.VisibleItems(partition.Groups.Items, viewer, model);
