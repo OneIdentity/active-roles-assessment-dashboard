@@ -339,11 +339,26 @@ public class ArPermissionModelServiceTests : IDisposable
     }
 
     [Theory]
-    [InlineData("19195a5a-6da0-11d0-afd3-00c04fd930c9", "LO")]
-    [InlineData("19195a5b-6da0-11d0-afd3-00c04fd930c9", "LO")]
     [InlineData("19195a5a-6da0-11d0-afd3-00c04fd930c9", "RP")]
     [InlineData("19195a5b-6da0-11d0-afd3-00c04fd930c9", "RP")]
-    public async Task Domain_list_and_read_permissions_apply_to_domain_dns_roots(string classGuid, string right)
+    public async Task Domain_read_without_list_object_does_not_make_roots_visible(string classGuid, string right)
+    {
+        var xml = $"<templates><template><attribute name=\"distinguishedName\"><value>{TemplateDn}</value></attribute>" +
+            $"<attribute name=\"edsaATEList\"><value>[A;;{right};;{classGuid}]</value></attribute></template></templates>";
+        _server.WithSearch(LinkFilter, [LinkItem("L1", "", TrusteeSid)]);
+        _server.WithSearch(TemplateFilter, [new JsonObject { ["name"] = "Read partition", ["edsvaEffectiveATEListXML"] = xml }], priority: 60);
+        var model = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
+        var viewer = new UserSidSet { Username = "viewer" };
+        viewer.Sids.Add(TrusteeSid);
+
+        Assert.False(PermissionScope.IsVisibleTo(["L1"], "domainDNS", viewer, model));
+        Assert.False(PermissionScope.IsVisibleTo(["L1"], "domain", viewer, model));
+    }
+
+    [Theory]
+    [InlineData("19195a5a-6da0-11d0-afd3-00c04fd930c9", "LO")]
+    [InlineData("19195a5b-6da0-11d0-afd3-00c04fd930c9", "LO")]
+    public async Task Domain_list_permissions_apply_to_domain_dns_roots(string classGuid, string right)
     {
         var xml = $"<templates><template><attribute name=\"distinguishedName\"><value>{TemplateDn}</value></attribute>" +
             $"<attribute name=\"edsaATEList\"><value>[A;;{right};;{classGuid}]</value></attribute></template></templates>";
@@ -505,8 +520,9 @@ public class ArPermissionModelServiceTests : IDisposable
     [Theory]
     [InlineData("[A;;CCDCLCSWRPWPDTLOCRCOSDRCWDWO;;]", "computer", true)]   // Full Control, all classes
     [InlineData("[A;;LO;;" + GroupClassGuid + "]", "group", true)]          // List Object on group
-    [InlineData("[A;;RP;;" + UserClassGuid + "]", "user", true)]            // Read all properties on user
-    [InlineData("[A;;RP;" + ObjectClassAttrGuid + ";" + UserClassGuid + "]", "user", true)] // Read objectClass
+    [InlineData("[A;;RPLORC;;" + UserClassGuid + "]", "user", true)]        // List Object with read rights
+    [InlineData("[A;;RP;;" + UserClassGuid + "]", "user", false)]           // Read all properties alone
+    [InlineData("[A;;RP;" + ObjectClassAttrGuid + ";" + UserClassGuid + "]", "user", false)] // Read objectClass alone
     [InlineData("[A;;RP;bf967953-0de6-11d0-a285-00aa003049e2;" + UserClassGuid + "]", "user", false)] // Read other attribute
     [InlineData("[A;;WP;;" + UserClassGuid + "]", "user", false)]           // Write only
     [InlineData("[A;;CCDC;;]", "user", false)]                              // Create/delete children
@@ -519,6 +535,20 @@ public class ArPermissionModelServiceTests : IDisposable
         var model = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
 
         Assert.Equal(expected, model.LinksByGuid["L1"].Template!.GrantsReadOn(objectClass));
+    }
+
+    [Theory]
+    [InlineData("[D;;RP;;" + UserClassGuid + "]")]
+    [InlineData("[D;;RP;" + ObjectClassAttrGuid + ";" + UserClassGuid + "]")]
+    public async Task Read_property_deny_does_not_remove_list_object_visibility(string denyAce)
+    {
+        _server.WithSearch(LinkFilter, [LinkItem("L1", "", TrusteeSid)]);
+        WithTemplate($"[A;;LO;;{UserClassGuid}]{denyAce}");
+
+        var template = (await Create().BuildAsync(FakeActiveRolesServer.ValidToken)).LinksByGuid["L1"].Template!;
+
+        Assert.False(template.DeniesReadOn("user"));
+        Assert.True(template.GrantsReadOn("user"));
     }
 
     [Fact]

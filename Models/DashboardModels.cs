@@ -2668,9 +2668,8 @@ public class DashboardSummary
     public bool EntraVisible { get; private set; } = true;
 
     /// <summary>
-    /// True when the viewer is permitted to see the Licensing dashboard, i.e. they can read
-    /// <c>edsManagedObjectStatisticsData</c> objects (List Object + Read objectClass, or Read all
-    /// properties). Defaults to true (admins / cache-cold direct queries see it); the per-user
+    /// True when the viewer is permitted to see the Licensing dashboard, i.e. they have List Object
+    /// on <c>edsManagedObjectStatisticsData</c> objects. Defaults to true (admins / cache-cold direct queries see it); the per-user
     /// projection sets it from the Active Roles permission model. Used to hide the Licensing tile
     /// and dashboard for viewers without that delegated read access.
     /// </summary>

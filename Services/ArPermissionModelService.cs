@@ -6,9 +6,9 @@ using Microsoft.Extensions.Options;
 namespace ActiveRolesDashboard.Services;
 
 /// <summary>
-/// Read/List grant summary for a single Access Template, reduced to what the visibility
-/// filter needs: which object classes (Targets) the template grants read on, and whether
-/// any Deny ACE is present for a class. Empirically validated against the "Custom: Help Desk -
+/// List Object grant summary for a single Access Template, reduced to what the visibility
+/// filter needs: which object classes (Targets) the template grants List Object on, and whether
+/// a List Object Deny is present for a class. Read Property rights do not affect visibility. Empirically validated against the "Custom: Help Desk -
 /// View Users and Groups" (Target = User, Group) and "Custom: View PROD domain" (Target =
 /// Domain-DNS) templates.
 /// </summary>
@@ -25,10 +25,10 @@ public sealed class AccessTemplateReadModel
     /// <summary>True when the direct list was read without usable effective nested-template evidence.</summary>
     public bool EffectivePermissionsUnavailable { get; init; }
 
-    /// <summary>Object classes (AR Target names, lowercased) the template grants Read/List on.</summary>
+    /// <summary>Object classes (AR Target names, lowercased) the template grants List Object on.</summary>
     public HashSet<string> AllowReadTargets { get; } = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Object classes (AR Target names, lowercased) explicitly Denied read by this template.</summary>
+    /// <summary>Object classes (AR Target names, lowercased) explicitly Denied List Object by this template.</summary>
     public HashSet<string> DenyReadTargets { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     public bool GrantsReadOn(string target) =>
@@ -96,8 +96,7 @@ public sealed class ArPermissionModel
     /// A single real <c>edsManagedObjectStatisticsData</c> object captured with the service account,
     /// reduced to the two things the visibility engine needs: the Access Template Link GUIDs
     /// effective on it and its structural class. Used to decide whether a viewer may see the
-    /// Licensing dashboard (they must have List Object + Read objectClass, or Read all properties,
-    /// on that class). Null when no statistics object exists / could be read.
+    /// Licensing dashboard (they must have List Object on that class). Null when no statistics object exists / could be read.
     /// </summary>
     public LicensingVisibilityProbe? LicensingProbe { get; init; }
 
@@ -114,8 +113,7 @@ public sealed class ArPermissionModel
 
     /// <summary>
     /// True when <paramref name="user"/> is permitted to see the Licensing dashboard: they must be
-    /// able to read a <c>edsManagedObjectStatisticsData</c> object (List Object + Read objectClass,
-    /// or Read all properties). Evaluated with the same Allow/Deny link engine used for AD objects
+    /// list a <c>edsManagedObjectStatisticsData</c> object (List Object). Evaluated with the same Allow/Deny link engine used for AD objects
     /// against the captured <see cref="LicensingProbe"/>. Returns false when no probe was captured
     /// (least-privilege default).
     /// </summary>
@@ -647,8 +645,8 @@ public class ArPermissionModelService
         //   [3]=ObjectType (a specific attribute / property-set / extended-right GUID; empty = all)
         //   [4]=InheritedObjectType (the CLASS the ACE applies to; empty = all classes)
         //
-        // The visibility approximation observes List Object, Read All Properties, or Read
-        // objectClass. Effective entries must first pass the stricter syntax check above; that check
+        // Visibility is decided by List Object alone: without it an object is not visible, whatever
+        // Read Property rights apply, and a List Object Deny hides it. Effective entries must first pass the stricter syntax check above; that check
         // does not prove complete Active Roles authorization or individual attribute access.
         var permissionValues = effectiveTemplates is null
             ? GetMulti(items[0], "edsaATEList")
@@ -670,15 +668,11 @@ public class ArPermissionModelService
                 if (!isAllow && !isDeny) continue;
 
                 var mask = fields[2].Trim();
-                var objectType = fields.Length > 3 ? fields[3].Trim() : string.Empty;   // specific attribute/right
                 var inheritedType = fields.Length > 4 ? fields[4].Trim().TrimEnd(']').Trim() : string.Empty; // target class
 
                 // A mask may contain rights from several categories. Do not lose a List Object
                 // deny merely because the same entry also contains a property or creation right.
-                bool grantsVisibility = mask.Contains("LO", StringComparison.OrdinalIgnoreCase)
-                    || (mask.Contains("RP", StringComparison.OrdinalIgnoreCase)
-                        && (string.IsNullOrEmpty(objectType) || IsObjectClassAttribute(objectType)));
-                if (!grantsVisibility) continue;
+                if (!mask.Contains("LO", StringComparison.OrdinalIgnoreCase)) continue;
 
                 // Missing or unknown class fields are not explicitly unscoped ACEs.
                 var target = fields.Length <= 4 ? string.Empty
@@ -698,11 +692,6 @@ public class ArPermissionModelService
 
         return model;
     }
-
-    // objectClass attribute schemaIDGUID (bf967a91-...) — an RP scoped to it means "Read objectClass".
-    private static bool IsObjectClassAttribute(string objectType) =>
-        !string.IsNullOrEmpty(objectType)
-        && objectType.Trim().StartsWith("bf967a91-0de6-11d0-a285-00aa003049e2", StringComparison.OrdinalIgnoreCase);
 
     // Splits an edsaATEList value into individual '[...]' ACE tokens (contents without the brackets).
     private static IEnumerable<string> SplitAceTokens(string ace)
@@ -988,8 +977,8 @@ public class ArPermissionModelService
 /// <summary>
 /// The single per-user visibility gate. An object is visible to a user when at least one Access
 /// Template Link effective on it (a) is trusteed to a SID the user holds (own SID or a nested
-/// group SID) and (b) links a template that grants read on the object's class, with no matching
-/// Deny. Every filtered item list — for both totals and drilldowns — flows through this predicate,
+/// group SID) and (b) links a template that grants List Object on the object's class, with no
+/// matching List Object Deny. Read Property rights neither grant nor remove visibility. Every filtered item list — for both totals and drilldowns — flows through this predicate,
 /// so Overview totals and all derived KPI counts stay consistent with what the user can actually
 /// see. AR admins bypass this entirely (handled by the caller).
 /// </summary>
