@@ -167,6 +167,7 @@ public class ArPermissionModelServiceTests : IDisposable
     [InlineData("bf967a8b-0de6-11d0-a285-00aa003049e2", "container")]
     [InlineData("bf967aa5-0de6-11d0-a285-00aa003049e2", "organizationalUnit")]
     [InlineData("89e31c12-8530-11d0-afda-00c04fd930c9", "foreignSecurityPrincipal")]
+    [InlineData("63b0f323-d477-4ca4-aed8-fce0e626080c", "edsManagedUnit")]
     public async Task Build_recognizes_schema_class_targets(string classGuid, string objectClass)
     {
         _server.WithSearch(LinkFilter, [LinkItem("L1", "", Base64Sid(TrusteeSid))]);
