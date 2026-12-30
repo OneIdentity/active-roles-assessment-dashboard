@@ -4,6 +4,7 @@ using ActiveRolesDashboard.Models;
 using ActiveRolesDashboard.Services;
 using ActiveRolesDashboard.Tests.Infrastructure;
 using Microsoft.Extensions.Logging.Abstractions;
+using WireMock.Matchers;
 using WireMock.RequestBuilders;
 using WireMock.ResponseBuilders;
 
@@ -268,6 +269,111 @@ public class ArPermissionModelServiceTests : IDisposable
         Assert.Equal(1, RequestsWithParam("base", "CN=Help Desk"));
     }
 
+    [Fact]
+    public async Task Build_applies_effective_nested_templates_to_shared_visibility()
+    {
+        const string nestedDn = "CN=Nested,CN=Access Templates,CN=Configuration";
+        const string secondDn = "CN=Nested Two,CN=Access Templates,CN=Configuration";
+        var xml = $"<templates><template><attribute name=\"name\"><value>Nested</value></attribute>" +
+            $"<attribute name=\"edsaATEList\"><value>[A;;LO;;{UserClassGuid}][D;;LO;;{GroupClassGuid}]</value></attribute>" +
+            $"<attribute name=\"distinguishedName\"><value>{nestedDn}</value></attribute></template>" +
+            $"<template><attribute name=\"edsaATEList\"><value>[A;;RP;;{GroupClassGuid}]</value></attribute>" +
+            $"<attribute name=\"distinguishedName\"><value>{secondDn}</value></attribute></template>" +
+            $"<template><attribute name=\"name\"><value>Help Desk</value></attribute>" +
+            $"<attribute name=\"distinguishedName\"><value>{TemplateDn}</value></attribute></template></templates>";
+        _server.WithSearch(LinkFilter, [LinkItem("L1", "", TrusteeSid)]);
+        _server.WithSearch(TemplateFilter, [new JsonObject { ["name"] = "Help Desk", ["edsvaEffectiveATEListXML"] = xml }], priority: 60);
+
+        var model = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
+
+        var template = model.LinksByGuid["L1"].Template!;
+        Assert.False(template.PermissionListResponseComplete);
+        Assert.NotNull(template.EffectiveTemplates);
+        Assert.Equal(3, template.EffectiveTemplates.Count);
+        Assert.Equal(nestedDn, template.EffectiveTemplates[0].DistinguishedName);
+        Assert.Equal($"[A;;LO;;{UserClassGuid}][D;;LO;;{GroupClassGuid}]", Assert.Single(template.EffectiveTemplates[0].PermissionValues));
+        Assert.Equal(secondDn, template.EffectiveTemplates[1].DistinguishedName);
+        Assert.Equal($"[A;;RP;;{GroupClassGuid}]", Assert.Single(template.EffectiveTemplates[1].PermissionValues));
+        Assert.Equal(TemplateDn, template.EffectiveTemplates[2].DistinguishedName);
+        Assert.Empty(template.EffectiveTemplates[2].PermissionValues);
+        Assert.True(template.GrantsReadOn("user"));
+        Assert.True(template.DeniesReadOn("group"));
+        Assert.False(template.GrantsReadOn("group"));
+        var viewer = new UserSidSet { Username = "viewer" };
+        viewer.Sids.Add(TrusteeSid);
+        Assert.True(PermissionScope.IsVisibleTo(["L1"], "user", viewer, model));
+        Assert.False(PermissionScope.IsVisibleTo(["L1"], "group", viewer, model));
+        Assert.Contains(_server.Requests, r => r.RequestMessage.Query != null
+            && r.RequestMessage.Query.TryGetValue("attributes", out var attributes)
+            && attributes.Contains("edsvaEffectiveATEListXML"));
+    }
+
+    [Fact]
+    public async Task Nested_deny_overrides_an_allow_from_another_effective_link()
+    {
+        var xml = $"<templates><template><attribute name=\"distinguishedName\"><value>{TemplateDn}</value></attribute></template>" +
+            $"<template><attribute name=\"distinguishedName\"><value>CN=Nested,CN=Access Templates,CN=Configuration</value></attribute>" +
+            $"<attribute name=\"edsaATEList\"><value>[D;;LO;;{UserClassGuid}]</value></attribute></template></templates>";
+        _server.WithSearch(LinkFilter, [LinkItem("L1", "", TrusteeSid)]);
+        _server.WithSearch(TemplateFilter, [new JsonObject { ["name"] = "Help Desk", ["edsvaEffectiveATEListXML"] = xml }], priority: 60);
+        var built = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
+        var allowTemplate = new AccessTemplateReadModel { Name = "Allow" };
+        allowTemplate.AllowReadTargets.Add("user");
+        var allowLink = new AccessTemplateLinkModel { LinkGuid = "L2", AccessTemplateName = "Allow", Template = allowTemplate };
+        allowLink.TrusteeSids.Add(TrusteeSid);
+        var model = new ArPermissionModel
+        {
+            LinksByGuid = new Dictionary<string, AccessTemplateLinkModel>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["L1"] = built.LinksByGuid["L1"],
+                ["L2"] = allowLink
+            }
+        };
+        var viewer = new UserSidSet { Username = "viewer" };
+        viewer.Sids.Add(TrusteeSid);
+
+        Assert.True(PermissionScope.IsVisibleTo(["L2"], "user", viewer, model));
+        Assert.False(PermissionScope.IsVisibleTo(["L2", "L1"], "user", viewer, model));
+    }
+
+    [Theory]
+    [InlineData("<templates/>")]
+    [InlineData("<templates><template/></templates>")]
+    [InlineData("<templates><unexpected/></templates>")]
+    [InlineData("<!DOCTYPE templates [<!ENTITY x SYSTEM 'file:///C:/test'>]><templates>&x;</templates>")]
+    [InlineData("<templates>")]
+    public async Task Build_does_not_accept_invalid_effective_xml_as_nested_evidence(string xml)
+    {
+        _server.WithSearch(LinkFilter, [LinkItem("L1", "", TrusteeSid)]);
+        _server.WithSearch(TemplateFilter,
+            [new JsonObject { ["name"] = "Help Desk", ["edsaATEList"] = "[A;;LO;;]", ["edsvaEffectiveATEListXML"] = xml }], priority: 60);
+
+        var model = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
+
+        var template = model.LinksByGuid["L1"].Template!;
+        Assert.Null(template.EffectiveTemplates);
+        Assert.True(template.PermissionListResponseComplete);
+        Assert.True(template.GrantsReadOn("user"));
+    }
+
+    [Fact]
+    public async Task Build_retries_direct_permissions_when_extended_template_query_fails()
+    {
+        _server.WithSearch(LinkFilter, [LinkItem("L1", "", TrusteeSid)]);
+        WithTemplate("[A;;LO;;]");
+        _server.Server.Given(Request.Create().WithUrl(new WildcardMatcher("*edsvaEffectiveATEListXML*"))
+                .UsingGet())
+            .AtPriority(1).RespondWith(Response.Create().WithStatusCode(400));
+
+        var model = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
+
+        var template = model.LinksByGuid["L1"].Template!;
+        Assert.Null(template.EffectiveTemplates);
+        Assert.True(template.PermissionListResponseComplete);
+        Assert.True(template.GrantsReadOn("user"));
+        Assert.Equal(4, RequestsWithParam("attributes", "edsvaEffectiveATEListXML"));
+    }
+
     [Theory]
     [InlineData("{\"items\":[{\"name\":\"Help Desk\",\"edsaATEList\":\"[A;;LO;;]\"}]}", true)]
     [InlineData("{\"items\":[{\"name\":\"Help Desk\",\"edsaATEList\":[]}]}", true)]
@@ -513,7 +619,7 @@ public class ArPermissionModelServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Resolve_marks_duplicate_account_names_ambiguous_without_changing_existing_selection()
+    public async Task Resolve_rejects_duplicate_account_names_without_selecting_either_user()
     {
         _server.WithSearch("samAccountName=jdoe",
         [
@@ -525,9 +631,9 @@ public class ArPermissionModelServiceTests : IDisposable
         var set = await Create().ResolveUserSidSetAsync(FakeActiveRolesServer.ValidToken, @"TEST\jdoe");
 
         Assert.False(set.UniqueUserSearchResult);
-        Assert.True(set.TokenGroupsResponseWellFormed);
-        Assert.Contains(OwnSid, set.Sids);
-        Assert.DoesNotContain(GroupSid, set.Sids);
+        Assert.False(set.TokenGroupsResponseWellFormed);
+        Assert.Empty(set.Sids);
+        Assert.DoesNotContain(_server.Requests, r => r.RequestMessage.Path == $"/api/objects/{UserGuid}");
     }
 
     [Fact]
@@ -541,8 +647,9 @@ public class ArPermissionModelServiceTests : IDisposable
         var set = await Create().ResolveUserSidSetAsync(FakeActiveRolesServer.ValidToken, "jdoe");
 
         Assert.False(set.UniqueUserSearchResult);
-        Assert.True(set.TokenGroupsResponseWellFormed);
-        Assert.Contains(OwnSid, set.Sids);
+        Assert.False(set.TokenGroupsResponseWellFormed);
+        Assert.Empty(set.Sids);
+        Assert.DoesNotContain(_server.Requests, r => r.RequestMessage.Path == $"/api/objects/{UserGuid}");
     }
 
     [Fact]
@@ -554,7 +661,8 @@ public class ArPermissionModelServiceTests : IDisposable
         var set = await Create().ResolveUserSidSetAsync(FakeActiveRolesServer.ValidToken, "jdoe");
 
         Assert.False(set.UniqueUserSearchResult);
-        Assert.Contains(OwnSid, set.Sids);
+        Assert.Empty(set.Sids);
+        Assert.DoesNotContain(_server.Requests, r => r.RequestMessage.Path == $"/api/objects/{UserGuid}");
     }
 
     [Fact]

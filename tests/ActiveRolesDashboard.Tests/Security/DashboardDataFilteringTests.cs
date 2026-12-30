@@ -9,6 +9,8 @@ using ActiveRolesDashboard.Tests.Infrastructure;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using WireMock.RequestBuilders;
+using WireMock.ResponseBuilders;
 
 namespace ActiveRolesDashboard.Tests.Security;
 
@@ -142,19 +144,24 @@ public class DashboardDataFilteringTests : IDisposable
         };
     }
 
-    private async Task<HttpClient> SignedIn()
+    private static async Task<HttpResponseMessage> Login(HttpClient client, string password = FakeActiveRolesServer.ValidPassword)
     {
-        var client = _app!.CreateNonRedirectingClient();
-        var login = new HttpRequestMessage(HttpMethod.Post, "/Login")
+        using var login = new HttpRequestMessage(HttpMethod.Post, "/Login")
         {
             Content = new FormUrlEncodedContent(new Dictionary<string, string>
             {
                 ["Username"] = FakeActiveRolesServer.ValidUser,
-                ["Password"] = FakeActiveRolesServer.ValidPassword
+                ["Password"] = password
             })
         };
         login.Headers.Accept.ParseAdd("application/json");
-        var response = await client.SendAsync(login);
+        return await client.SendAsync(login);
+    }
+
+    private async Task<HttpClient> SignedIn()
+    {
+        var client = _app!.CreateNonRedirectingClient();
+        using var response = await Login(client);
         Assert.Contains("/app/", await response.Content.ReadAsStringAsync());
         return client;
     }
@@ -206,6 +213,22 @@ public class DashboardDataFilteringTests : IDisposable
         using var client = await SignedIn();
 
         Assert.Equal(0, await TotalUsers(client));
+    }
+
+    [Fact]
+    public async Task Ambiguous_viewer_never_receives_the_first_matching_users_projection()
+    {
+        DelegatedApp();
+        _server.WithSearch("samAccountName=admin",
+        [
+            new JsonObject { ["objectGUID"] = UserGuid, ["objectSid"] = OwnSid, ["objectClass"] = "user", ["sAMAccountName"] = "admin" },
+            new JsonObject { ["objectGUID"] = "aaaaaaaa-0000-0000-0000-000000000001", ["objectSid"] = OtherSid, ["objectClass"] = "user", ["sAMAccountName"] = "admin" }
+        ], priority: 1);
+        _server.WithObject(UserGuid, new JsonObject { ["tokenGroups"] = new JsonArray(HelpDeskSid) });
+        using var client = await SignedIn();
+
+        Assert.Equal(0, await TotalUsers(client));
+        Assert.Equal(0, SidLookups());
     }
 
     [Fact]
@@ -354,6 +377,57 @@ public class DashboardDataFilteringTests : IDisposable
         await TotalUsers(client);
 
         Assert.Equal(1, SidLookups());
+    }
+
+    [Fact]
+    public async Task Reauthentication_refreshes_membership_and_the_cached_projection()
+    {
+        var app = DelegatedApp();
+        Directory(OwnSid, HelpDeskSid);
+        using var client = await SignedIn();
+        Assert.Equal(2, await TotalUsers(client));
+        Assert.Equal(1, SidLookups());
+        Assert.NotNull(app.Services.GetRequiredService<PerUserSummaryCache>().GetSummary(FakeActiveRolesServer.ValidUser));
+
+        _server.Server.Given(Request.Create().WithPath($"/api/objects/{UserGuid}").UsingGet())
+            .AtPriority(-1).RespondWith(Response.Create().WithStatusCode(200).WithHeader("Content-Type", "application/json")
+                .WithBody(new JsonObject { ["objectSid"] = OwnSid, ["tokenGroups"] = new JsonArray() }.ToJsonString()));
+        using var response = await Login(client);
+        Assert.Contains("/app/", await response.Content.ReadAsStringAsync());
+
+        Assert.Null(app.Services.GetRequiredService<PerUserSummaryCache>().GetSummary(FakeActiveRolesServer.ValidUser));
+        Assert.Equal(1, await TotalUsers(client));
+        Assert.Equal(2, SidLookups());
+    }
+
+    [Fact]
+    public async Task Failed_reauthentication_preserves_the_existing_session_and_projection()
+    {
+        var app = DelegatedApp();
+        Directory(OwnSid, HelpDeskSid);
+        using var client = await SignedIn();
+        Assert.Equal(2, await TotalUsers(client));
+
+        using var response = await Login(client, "wrong-password");
+        Assert.DoesNotContain("/app/", await response.Content.ReadAsStringAsync());
+        Assert.NotNull(app.Services.GetRequiredService<PerUserSummaryCache>().GetSummary(FakeActiveRolesServer.ValidUser));
+        Assert.Equal(2, await TotalUsers(client));
+        Assert.Equal(1, SidLookups());
+    }
+
+    [Fact]
+    public void Clearing_viewer_sid_cache_removes_both_formats_only()
+    {
+        var session = new DashboardDataServiceTests.InMemorySession();
+        session.SetString("ViewerSids", "legacy");
+        session.SetString("ViewerSidsV2", "current");
+        session.SetString("other", "retained");
+
+        DashboardDataService.ClearViewerSidSet(session);
+
+        Assert.Null(session.GetString("ViewerSids"));
+        Assert.Null(session.GetString("ViewerSidsV2"));
+        Assert.Equal("retained", session.GetString("other"));
     }
 
     [Fact]

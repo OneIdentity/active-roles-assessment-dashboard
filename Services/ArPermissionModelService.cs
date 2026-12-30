@@ -19,6 +19,9 @@ public sealed class AccessTemplateReadModel
     /// <summary>Whether the template search returned one object with a well-formed permission-list attribute.</summary>
     public bool PermissionListResponseComplete { get; init; }
 
+    /// <summary>Templates and raw ACE values from a structurally valid effective XML response, or null when unavailable.</summary>
+    public IReadOnlyList<EffectiveTemplateEntry>? EffectiveTemplates { get; init; }
+
     /// <summary>Object classes (AR Target names, lowercased) the template grants Read/List on.</summary>
     public HashSet<string> AllowReadTargets { get; } = new(StringComparer.OrdinalIgnoreCase);
 
@@ -469,13 +472,10 @@ public class ArPermissionModelService
                             || GetMulti(u, "objectClass").Any(c => string.Equals(c, "user", StringComparison.OrdinalIgnoreCase))))
             .ToList();
         result.UniqueUserSearchResult = searchPagesComplete && users.Count == 1;
-        if (users.Count > 1)
-            _logger.LogWarning("Account search for '{User}' returned {Count} user objects; the account is ambiguous.", username, users.Count);
-
-        if (users.Count == 0)
+        if (!result.UniqueUserSearchResult)
         {
-            _logger.LogWarning("Could not resolve SID set for user '{User}' (sam='{Sam}', base='{Base}').",
-                username, sam, DirectoryDn);
+            _logger.LogWarning("Cannot resolve SID set for user '{User}' (sam='{Sam}', base='{Base}'): account search returned {Count} user objects; response complete={Complete}.",
+                username, sam, DirectoryDn, users.Count, searchPagesComplete);
             return result;
         }
 
@@ -589,13 +589,29 @@ public class ArPermissionModelService
 
     private async Task<AccessTemplateReadModel?> LoadTemplateReadModelAsync(string serviceToken, string templateDn, CancellationToken ct)
     {
-        // Read the template's parsed permission list (edsaATEList) via base-scope search.
+        // Read both the direct list and the effective XML; retry the legacy query if the extended request fails.
         var pagesComplete = true;
         var items = await SearchAsync(
             serviceToken, templateDn, "(objectClass=*)", "base",
-            new[] { "name", "edsaATEList" }, ct, onIncomplete: () => pagesComplete = false);
+            new[] { "name", "edsaATEList", "edsvaEffectiveATEListXML" }, ct, onIncomplete: () => pagesComplete = false);
+        var effectiveResponseComplete = pagesComplete;
+        if (!pagesComplete)
+        {
+            _logger.LogWarning("Effective Access Template response for {TemplateDn} was incomplete; retrying the direct permission list.", templateDn);
+            pagesComplete = true;
+            items = await SearchAsync(
+                serviceToken, templateDn, "(objectClass=*)", "base",
+                new[] { "name", "edsaATEList" }, ct, onIncomplete: () => pagesComplete = false);
+        }
         if (items.Count == 0 || items[0].ValueKind != JsonValueKind.Object)
             return null;
+
+        IReadOnlyList<EffectiveTemplateEntry>? effectiveTemplates = null;
+        if (effectiveResponseComplete && items.Count == 1
+            && EffectiveAccessTemplateEvidence.TryParse(items[0], templateDn, out var parsedTemplates))
+            effectiveTemplates = parsedTemplates;
+        else
+            _logger.LogWarning("Effective Access Template XML for {TemplateDn} is missing or invalid; nested permission evidence is unavailable.", templateDn);
 
         var hasPermissionList = items[0].TryGetProperty("edsaATEList", out var permissionList)
             && (permissionList.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(permissionList.GetString())
@@ -604,7 +620,8 @@ public class ArPermissionModelService
         var model = new AccessTemplateReadModel
         {
             Name = GetAttr(items[0], "name"),
-            PermissionListResponseComplete = pagesComplete && items.Count == 1 && hasPermissionList
+            PermissionListResponseComplete = pagesComplete && items.Count == 1 && hasPermissionList,
+            EffectiveTemplates = effectiveTemplates
         };
 
         // edsaATEList encodes ACEs in an SDDL-like form, one per bracketed token, e.g.
@@ -624,7 +641,10 @@ public class ArPermissionModelService
         //   - Read all properties   (ObjectPropertyAccess RP with EMPTY ObjectType)
         //   - Read objectClass      (ObjectPropertyAccess RP whose ObjectType is objectClass) [nice-to-have]
         // Write/create/delete and per-attribute reads on OTHER attributes are ignored.
-        foreach (var ace in GetMulti(items[0], "edsaATEList"))
+        var permissionValues = effectiveTemplates is null
+            ? GetMulti(items[0], "edsaATEList")
+            : effectiveTemplates.SelectMany(template => template.PermissionValues);
+        foreach (var ace in permissionValues)
         {
             if (string.IsNullOrEmpty(ace)) continue;
 

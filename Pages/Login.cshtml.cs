@@ -19,8 +19,9 @@ public class LoginModel : PageModel
     private readonly DashboardCacheHolder _cache;
     private readonly DirectoryFactsResolver _directoryFacts;
     private readonly PerUserSummaryCache _userCache;
+    private readonly RoleService _roleService;
 
-    public LoginModel(RstsAuthService authService, IStringLocalizer<LoginModel> localizer, UserSettingsService userSettings, DashboardCacheHolder cache, DirectoryFactsResolver directoryFacts, PerUserSummaryCache userCache)
+    public LoginModel(RstsAuthService authService, IStringLocalizer<LoginModel> localizer, UserSettingsService userSettings, DashboardCacheHolder cache, DirectoryFactsResolver directoryFacts, PerUserSummaryCache userCache, RoleService roleService)
     {
         _authService = authService;
         _localizer = localizer;
@@ -28,6 +29,7 @@ public class LoginModel : PageModel
         _cache = cache;
         _directoryFacts = directoryFacts;
         _userCache = userCache;
+        _roleService = roleService;
     }
 
     [BindProperty]
@@ -87,10 +89,10 @@ public class LoginModel : PageModel
         var fresh = await _directoryFacts.ResolveFreshAsync(tokenResult.AccessToken, Username);
         var facts = fresh.Facts;
 
-        // If the resolved role/admin flag changed since the user last logged in, discard their
-        // role-scoped cached data blobs so the dashboard rebuilds from the shared superset under the
-        // new role on the first request. The freshly resolved facts themselves are retained.
-        if (fresh.Changed)
+        DashboardDataService.ClearViewerSidSet(HttpContext.Session);
+        var usesDelegatedVisibility = !facts.IsActiveRolesAdmin
+            && _roleService.GetPermissions(facts.Role).Contains(DashboardPermission.UseDelegatedPermissionsForVisibility);
+        if (fresh.Changed || usesDelegatedVisibility)
         {
             _userCache.ClearUserData(Username);
         }

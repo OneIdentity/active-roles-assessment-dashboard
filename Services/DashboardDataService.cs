@@ -81,7 +81,16 @@ public sealed class DashboardDataService
     private sealed record CachedViewerSidSet(string Username, string[] Sids,
         bool UniqueUserSearchResult, bool TokenGroupsResponseWellFormed);
 
+    private const string ViewerSidsSessionKey = "ViewerSidsV2";
+    private const string LegacyViewerSidsSessionKey = "ViewerSids";
+
     public static string? GetAccessToken(HttpContext http) => http.Session.GetString("AccessToken");
+
+    public static void ClearViewerSidSet(ISession session)
+    {
+        session.Remove(ViewerSidsSessionKey);
+        session.Remove(LegacyViewerSidsSessionKey);
+    }
 
     public string? GetCachedSummaryJson(HttpContext http) => _userSummaryCache.GetSummary(UserKey(http));
 
@@ -140,7 +149,7 @@ public sealed class DashboardDataService
         if (string.IsNullOrEmpty(username))
             return null;
 
-        var cached = http.Session.GetString("ViewerSidsV2");
+        var cached = http.Session.GetString(ViewerSidsSessionKey);
         if (cached != null)
         {
             var stored = JsonSerializer.Deserialize<CachedViewerSidSet>(cached)
@@ -157,7 +166,7 @@ public sealed class DashboardDataService
                 return set;
             }
         }
-        else if (http.Session.GetString("ViewerSids") is { } legacy)
+        else if (http.Session.GetString(LegacyViewerSidsSessionKey) is { } legacy)
         {
             var sids = JsonSerializer.Deserialize<string[]>(legacy) ?? Array.Empty<string>();
             var set = new UserSidSet { Username = username };
@@ -172,7 +181,7 @@ public sealed class DashboardDataService
         var resolved = await _permissionModelService.ResolveUserSidSetAsync(serviceToken, username, ct);
         var payload = new CachedViewerSidSet(username, resolved.Sids.ToArray(),
             resolved.UniqueUserSearchResult, resolved.TokenGroupsResponseWellFormed);
-        http.Session.SetString("ViewerSidsV2", JsonSerializer.Serialize(payload));
+        http.Session.SetString(ViewerSidsSessionKey, JsonSerializer.Serialize(payload));
         return resolved;
     }
 
