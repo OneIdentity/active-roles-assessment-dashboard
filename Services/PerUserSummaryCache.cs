@@ -181,5 +181,10 @@ public sealed class PerUserSummaryCache
 
     private static string RoleKey(string user) => $"pu-role::{Normalize(user)}";
 
-    private static string Normalize(string user) => (user ?? string.Empty).ToLowerInvariant();
+    private static string Normalize(string user)
+    {
+        if (string.IsNullOrWhiteSpace(user))
+            throw new InvalidOperationException("A viewer identity is required for per-user caching.");
+        return user.ToLowerInvariant();
+    }
 }

@@ -146,7 +146,7 @@ public sealed class DashboardDataService
             return null;
 
         var username = UserKey(http);
-        if (string.IsNullOrEmpty(username))
+        if (string.IsNullOrWhiteSpace(username))
             return null;
 
         var cached = http.Session.GetString(ViewerSidsSessionKey);
@@ -195,11 +195,8 @@ public sealed class DashboardDataService
             return true;
 
         var model = _cache.PermissionModel;
-        if (model is null)
-            return true;
-
         var viewer = await GetViewerSidSetAsync(http, access, ct);
-        return viewer is null || model.GrantsLicensingVisibility(viewer);
+        return viewer is not null && model.GrantsLicensingVisibility(viewer);
     }
 
     /// <summary>See <c>DashboardPageModel.CanViewExchangeAsync</c>.</summary>
@@ -285,11 +282,15 @@ public sealed class DashboardDataService
     /// </summary>
     public async Task<DashboardSummary> LoadFullSummaryAsync(HttpContext http, string token, DashboardAccess access, KpiSettings kpiSettings)
     {
+        var key = UserKey(http);
+        if (string.IsNullOrWhiteSpace(key))
+            throw new InvalidOperationException("Cannot load a dashboard summary without a viewer identity.");
+
         DashboardSummary summary;
         var snapshot = _cache.Current;
         if (snapshot is null)
         {
-            var fallbackSettings = _userSettingsService.Load(UserKey(http));
+            var fallbackSettings = _userSettingsService.Load(key);
             summary = await _arService.GetDashboardSummaryAsync(token, kpiSettings, fallbackSettings);
             summary.ExchangeVisible = await CanViewExchangeAsync(http, access, http.RequestAborted);
         }
@@ -297,19 +298,23 @@ public sealed class DashboardDataService
         {
             var superset = snapshot.Summary;
             var model = snapshot.PermissionModel;
-            var viewer = access.UsesFullVisibility ? null : await GetViewerSidSetAsync(http, access, http.RequestAborted);
-
-            summary = (viewer is not null && model is not null)
-                ? _perUserFilter.Filter(superset, viewer, model)
-                : superset;
-
-            summary.LicensingVisible = access.HasPermission(DashboardPermission.ViewLicensingDashboard)
-                || viewer is null || model is null || model.GrantsLicensingVisibility(viewer);
+            if (access.UsesFullVisibility)
+            {
+                summary = superset;
+                summary.LicensingVisible = true;
+            }
+            else
+            {
+                var viewer = await GetViewerSidSetAsync(http, access, http.RequestAborted)
+                    ?? throw new InvalidOperationException("Cannot load a delegated dashboard summary without a resolved viewer identity.");
+                summary = _perUserFilter.Filter(superset, viewer, model);
+                summary.LicensingVisible = access.HasPermission(DashboardPermission.ViewLicensingDashboard)
+                    || model.GrantsLicensingVisibility(viewer);
+            }
 
             summary.ExchangeVisible = await CanViewExchangeAsync(http, access, http.RequestAborted);
         }
 
-        var key = UserKey(http);
         _userSummaryCache.SetSummary(key, JsonSerializer.Serialize(summary.ToSessionCacheSafe()));
         _userSummaryCache.SetOverview(key, JsonSerializer.Serialize(new OverviewTotalsCache
         {

@@ -337,6 +337,77 @@ public class ArPermissionModelServiceTests : IDisposable
     }
 
     [Theory]
+    [InlineData("19195a5a-6da0-11d0-afd3-00c04fd930c9", "LO")]
+    [InlineData("19195a5b-6da0-11d0-afd3-00c04fd930c9", "LO")]
+    [InlineData("19195a5a-6da0-11d0-afd3-00c04fd930c9", "RP")]
+    [InlineData("19195a5b-6da0-11d0-afd3-00c04fd930c9", "RP")]
+    public async Task Domain_list_and_read_permissions_apply_to_domain_dns_roots(string classGuid, string right)
+    {
+        var xml = $"<templates><template><attribute name=\"distinguishedName\"><value>{TemplateDn}</value></attribute>" +
+            $"<attribute name=\"edsaATEList\"><value>[A;;{right};;{classGuid}]</value></attribute></template></templates>";
+        _server.WithSearch(LinkFilter, [LinkItem("L1", "", TrusteeSid)]);
+        _server.WithSearch(TemplateFilter, [new JsonObject { ["name"] = "View partition", ["edsvaEffectiveATEListXML"] = xml }], priority: 60);
+        var model = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
+        var viewer = new UserSidSet { Username = "viewer" };
+        viewer.Sids.Add(TrusteeSid);
+        var other = new UserSidSet { Username = "other" };
+        other.Sids.Add(GroupSid);
+
+        Assert.True(PermissionScope.IsVisibleTo(["L1"], "domainDNS", viewer, model));
+        Assert.False(PermissionScope.IsVisibleTo(["L1"], "user", viewer, model));
+        Assert.False(PermissionScope.IsVisibleTo(["L1"], "group", viewer, model));
+        Assert.False(PermissionScope.IsVisibleTo(["L1"], "domainDNS", other, model));
+        Assert.Equal(classGuid.StartsWith("19195a5a", StringComparison.Ordinal),
+            PermissionScope.IsVisibleTo(["L1"], "domain", viewer, model));
+    }
+
+    [Fact]
+    public async Task Domain_deny_overrides_domain_dns_allow()
+    {
+        var xml = $"<templates><template><attribute name=\"distinguishedName\"><value>{TemplateDn}</value></attribute>" +
+            "<attribute name=\"edsaATEList\"><value>[A;;LO;;19195a5b-6da0-11d0-afd3-00c04fd930c9]" +
+            "[D;;LO;;19195a5a-6da0-11d0-afd3-00c04fd930c9]</value></attribute></template></templates>";
+        _server.WithSearch(LinkFilter, [LinkItem("L1", "", TrusteeSid)]);
+        _server.WithSearch(TemplateFilter, [new JsonObject { ["name"] = "Deny partition", ["edsvaEffectiveATEListXML"] = xml }], priority: 60);
+        var model = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
+        var viewer = new UserSidSet { Username = "viewer" };
+        viewer.Sids.Add(TrusteeSid);
+
+        Assert.False(PermissionScope.IsVisibleTo(["L1"], "domainDNS", viewer, model));
+        Assert.True(model.LinksByGuid["L1"].Template!.DeniesReadOn("domainDNS"));
+        Assert.False(model.LinksByGuid["L1"].Template!.DeniesReadOn("user"));
+    }
+
+    [Fact]
+    public async Task Missing_effective_permissions_cannot_be_bypassed_by_another_link()
+    {
+        _server.WithSearch(LinkFilter, [LinkItem("L1", "", TrusteeSid)]);
+        WithTemplate("[A;;LO;;]");
+        var built = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
+        var allowTemplate = new AccessTemplateReadModel { Name = "Allow" };
+        allowTemplate.AllowReadTargets.Add("user");
+        var allowLink = new AccessTemplateLinkModel { LinkGuid = "L2", AccessTemplateName = "Allow", Template = allowTemplate };
+        allowLink.TrusteeSids.Add(TrusteeSid);
+        var model = new ArPermissionModel
+        {
+            LinksByGuid = new Dictionary<string, AccessTemplateLinkModel>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["L1"] = built.LinksByGuid["L1"],
+                ["L2"] = allowLink
+            }
+        };
+        var viewer = new UserSidSet { Username = "viewer" };
+        viewer.Sids.Add(TrusteeSid);
+        var unrelatedViewer = new UserSidSet { Username = "other" };
+        unrelatedViewer.Sids.Add(GroupSid);
+
+        Assert.True(PermissionScope.IsVisibleTo(["L2"], "user", viewer, model));
+        Assert.Throws<InvalidOperationException>(() => PermissionScope.IsVisibleTo(["L1", "L2"], "user", viewer, model));
+        Assert.Throws<InvalidOperationException>(() => PermissionScope.IsVisibleTo(["L2", "L1"], "user", viewer, model));
+        Assert.False(PermissionScope.IsVisibleTo(["L1"], "user", unrelatedViewer, model));
+    }
+
+    [Theory]
     [InlineData("<templates/>")]
     [InlineData("<templates><template/></templates>")]
     [InlineData("<templates><unexpected/></templates>")]
@@ -354,6 +425,10 @@ public class ArPermissionModelServiceTests : IDisposable
         Assert.Null(template.EffectiveTemplates);
         Assert.True(template.PermissionListResponseComplete);
         Assert.True(template.GrantsReadOn("user"));
+        Assert.True(template.EffectivePermissionsUnavailable);
+        var viewer = new UserSidSet { Username = "viewer" };
+        viewer.Sids.Add(TrusteeSid);
+        Assert.Throws<InvalidOperationException>(() => PermissionScope.IsVisibleTo(["L1"], "user", viewer, model));
     }
 
     [Fact]
@@ -371,6 +446,10 @@ public class ArPermissionModelServiceTests : IDisposable
         Assert.Null(template.EffectiveTemplates);
         Assert.True(template.PermissionListResponseComplete);
         Assert.True(template.GrantsReadOn("user"));
+        Assert.True(template.EffectivePermissionsUnavailable);
+        var viewer = new UserSidSet { Username = "viewer" };
+        viewer.Sids.Add(TrusteeSid);
+        Assert.Throws<InvalidOperationException>(() => PermissionScope.IsVisibleTo(["L1"], "user", viewer, model));
         Assert.Equal(4, RequestsWithParam("attributes", "edsvaEffectiveATEListXML"));
     }
 
@@ -476,7 +555,9 @@ public class ArPermissionModelServiceTests : IDisposable
     public async Task Unknown_or_missing_class_deny_prevents_grants_from_other_trusteed_links(string ace)
     {
         _server.WithSearch(LinkFilter, [LinkItem("L1", "", TrusteeSid)]);
-        WithTemplate(ace);
+        var xml = $"<templates><template><attribute name=\"distinguishedName\"><value>{TemplateDn}</value></attribute>" +
+            $"<attribute name=\"edsaATEList\"><value>{ace}</value></attribute></template></templates>";
+        _server.WithSearch(TemplateFilter, [new JsonObject { ["name"] = "Help Desk", ["edsvaEffectiveATEListXML"] = xml }], priority: 60);
         var deny = (await Create().BuildAsync(FakeActiveRolesServer.ValidToken)).LinksByGuid["L1"];
         var allowTemplate = new AccessTemplateReadModel { Name = "allow" };
         allowTemplate.AllowReadTargets.Add("Any");

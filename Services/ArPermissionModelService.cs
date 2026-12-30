@@ -22,6 +22,9 @@ public sealed class AccessTemplateReadModel
     /// <summary>Templates and raw ACE values from a structurally valid effective XML response, or null when unavailable.</summary>
     public IReadOnlyList<EffectiveTemplateEntry>? EffectiveTemplates { get; init; }
 
+    /// <summary>True when the direct list was read without usable effective nested-template evidence.</summary>
+    public bool EffectivePermissionsUnavailable { get; init; }
+
     /// <summary>Object classes (AR Target names, lowercased) the template grants Read/List on.</summary>
     public HashSet<string> AllowReadTargets { get; } = new(StringComparer.OrdinalIgnoreCase);
 
@@ -31,11 +34,15 @@ public sealed class AccessTemplateReadModel
     public bool GrantsReadOn(string target) =>
         !string.IsNullOrEmpty(target)
         && !DeniesReadOn(target)
-        && (AllowReadTargets.Contains(target) || AllowReadTargets.Contains("Any") || AllowReadTargets.Contains("All"));
+        && MatchesTarget(AllowReadTargets, target);
 
     public bool DeniesReadOn(string target) =>
         !string.IsNullOrEmpty(target)
-        && (DenyReadTargets.Contains(target) || DenyReadTargets.Contains("Any") || DenyReadTargets.Contains("All"));
+        && MatchesTarget(DenyReadTargets, target);
+
+    private static bool MatchesTarget(HashSet<string> targets, string target) =>
+        targets.Contains(target) || targets.Contains("Any") || targets.Contains("All")
+        || (target.Equals("domainDNS", StringComparison.OrdinalIgnoreCase) && targets.Contains("domain"));
 }
 
 /// <summary>
@@ -611,7 +618,7 @@ public class ArPermissionModelService
             && EffectiveAccessTemplateEvidence.TryParse(items[0], templateDn, out var parsedTemplates))
             effectiveTemplates = parsedTemplates;
         else
-            _logger.LogWarning("Effective Access Template XML for {TemplateDn} is missing or invalid; nested permission evidence is unavailable.", templateDn);
+            _logger.LogWarning("Effective Access Template XML for {TemplateDn} is missing or invalid; delegated visibility cannot be evaluated for matching trustees.", templateDn);
 
         var hasPermissionList = items[0].TryGetProperty("edsaATEList", out var permissionList)
             && (permissionList.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(permissionList.GetString())
@@ -621,7 +628,8 @@ public class ArPermissionModelService
         {
             Name = GetAttr(items[0], "name"),
             PermissionListResponseComplete = pagesComplete && items.Count == 1 && hasPermissionList,
-            EffectiveTemplates = effectiveTemplates
+            EffectiveTemplates = effectiveTemplates,
+            EffectivePermissionsUnavailable = effectiveTemplates is null
         };
 
         // edsaATEList encodes ACEs in an SDDL-like form, one per bracketed token, e.g.
@@ -754,6 +762,8 @@ public class ArPermissionModelService
         if (string.IsNullOrWhiteSpace(guid)) return string.Empty;
         return guid.Trim().ToLowerInvariant() switch
         {
+            "19195a5a-6da0-11d0-afd3-00c04fd930c9" => "domain",
+            "19195a5b-6da0-11d0-afd3-00c04fd930c9" => "domaindns",
             "bf967aba-0de6-11d0-a285-00aa003049e2" => "user",
             "bf967a9c-0de6-11d0-a285-00aa003049e2" => "group",
             "bf967a86-0de6-11d0-a285-00aa003049e2" => "computer",
@@ -1041,6 +1051,9 @@ public static class PermissionScope
             // The link must be trusteed to a SID the user holds (direct or via nested groups).
             if (!link.TrusteeSids.Overlaps(user.Sids))
                 continue;
+
+            if (link.Template.EffectivePermissionsUnavailable)
+                throw new InvalidOperationException("Cannot evaluate delegated visibility because effective Access Template permissions are unavailable.");
 
             if (link.Template.DeniesReadOn(objectClass))
                 sawDeny = true;
