@@ -894,6 +894,7 @@ public class ArPermissionModelService
         var permissionValues = effectiveTemplates is null
             ? GetMulti(items[0], "edsaATEList")
             : effectiveTemplates.SelectMany(template => template.PermissionValues);
+        var reportedClasses = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var ace in permissionValues)
         {
             if (string.IsNullOrEmpty(ace)) continue;
@@ -922,8 +923,9 @@ public class ArPermissionModelService
                     : string.IsNullOrWhiteSpace(inheritedType) ? "Any" : ClassNameFromGuid(inheritedType);
                 if (string.IsNullOrEmpty(target))
                 {
-                    _logger.LogWarning("Access template {TemplateDn} has a missing or unrecognized visibility class {ClassGuid}; {AceType} is handled conservatively.",
-                        templateDn, inheritedType, aceType);
+                    if (reportedClasses.Add($"{aceType}|{inheritedType}"))
+                        _logger.LogWarning("Access template {TemplateDn} has a missing or unrecognized visibility class {ClassGuid}; {AceType} is handled conservatively.",
+                            templateDn, inheritedType, aceType);
                     if (isDeny) model.DenyReadTargets.Add("Any");
                     continue;
                 }
@@ -968,7 +970,10 @@ public class ArPermissionModelService
             "bf967a86-0de6-11d0-a285-00aa003049e2" => "computer",
             "4828cc14-1437-45bc-9b07-ad6f015e5f28" => "inetorgperson",
             "bf967aa8-0de6-11d0-a285-00aa003049e2" => "printqueue",
-            "bf967a0a-0de6-11d0-a285-00aa003049e2" => "contact",
+            "5cb41ed0-0e4c-11d0-a286-00aa003049e2" => "contact",
+            "bf967a8b-0de6-11d0-a285-00aa003049e2" => "container",
+            "bf967aa5-0de6-11d0-a285-00aa003049e2" => "organizationalunit",
+            "89e31c12-8530-11d0-afda-00c04fd930c9" => "foreignsecurityprincipal",
             _ => string.Empty
         };
     }

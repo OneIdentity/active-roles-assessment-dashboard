@@ -163,6 +163,33 @@ public class ArPermissionModelServiceTests : IDisposable
     }
 
     [Theory]
+    [InlineData("5cb41ed0-0e4c-11d0-a286-00aa003049e2", "contact")]
+    [InlineData("bf967a8b-0de6-11d0-a285-00aa003049e2", "container")]
+    [InlineData("bf967aa5-0de6-11d0-a285-00aa003049e2", "organizationalUnit")]
+    [InlineData("89e31c12-8530-11d0-afda-00c04fd930c9", "foreignSecurityPrincipal")]
+    public async Task Build_recognizes_schema_class_targets(string classGuid, string objectClass)
+    {
+        _server.WithSearch(LinkFilter, [LinkItem("L1", "", Base64Sid(TrusteeSid))]);
+        WithTemplate($"[A;;LO;;{classGuid}]");
+
+        var model = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
+
+        Assert.True(model.LinksByGuid["L1"].Template!.GrantsReadOn(objectClass));
+        Assert.False(model.LinksByGuid["L1"].Template!.GrantsReadOn("user"));
+    }
+
+    [Fact]
+    public async Task Build_does_not_treat_the_pwdLastSet_attribute_guid_as_contact()
+    {
+        _server.WithSearch(LinkFilter, [LinkItem("L1", "", Base64Sid(TrusteeSid))]);
+        WithTemplate("[A;;LO;;bf967a0a-0de6-11d0-a285-00aa003049e2]");
+
+        var model = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
+
+        Assert.False(model.LinksByGuid["L1"].Template!.GrantsReadOn("contact"));
+    }
+
+    [Theory]
     [InlineData("null")]
     [InlineData("[]")]
     [InlineData("[\"S-1-5-21-100-200-300-1105\",42]")]
