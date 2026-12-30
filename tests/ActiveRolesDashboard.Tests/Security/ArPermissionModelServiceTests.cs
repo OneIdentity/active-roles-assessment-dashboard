@@ -806,9 +806,6 @@ public class ArPermissionModelServiceTests : IDisposable
     [InlineData("[]", true)]
     [InlineData("\"S-1-5-32-545\"", true)]
     [InlineData("null", false)]
-    [InlineData("[\"S-1-5-32-545\",42]", false)]
-    [InlineData("[\"S-1-invalid\"]", false)]
-    [InlineData("{}", false)]
     public async Task Resolve_tracks_token_group_response_shape(string json, bool expected)
     {
         WithUserSearch();
@@ -819,6 +816,42 @@ public class ArPermissionModelServiceTests : IDisposable
         Assert.True(set.UniqueUserSearchResult);
         Assert.Equal(expected, set.TokenGroupsResponseWellFormed);
         Assert.Contains(OwnSid, set.Sids);
+    }
+
+    [Theory]
+    [InlineData("[\"S-1-5-32-545\",42]")]
+    [InlineData("[\"S-1-5-32-545\",\"S-1-invalid\"]")]
+    [InlineData("{}")]
+    [InlineData("\"not-a-sid\"")]
+    public async Task Resolve_rejects_malformed_token_groups_without_using_partial_membership(string json)
+    {
+        WithUserSearch();
+        _server.WithObject(UserGuid, new JsonObject
+        {
+            ["tokenGroups"] = JsonNode.Parse(json),
+            ["memberOf"] = new JsonArray("CN=Helpdesk,DC=test,DC=local")
+        });
+
+        await Assert.ThrowsAsync<InvalidDataException>(() => Create().ResolveUserSidSetAsync(FakeActiveRolesServer.ValidToken, "jdoe"));
+        Assert.Equal(0, RequestsWithParam("filter", "(objectClass=group)"));
+    }
+
+    [Fact]
+    public async Task Resolve_does_not_replace_empty_token_groups_with_direct_member_of()
+    {
+        WithUserSearch();
+        _server.WithObject(UserGuid, new JsonObject
+        {
+            ["tokenGroups"] = new JsonArray(),
+            ["memberOf"] = new JsonArray("CN=Helpdesk,DC=test,DC=local")
+        });
+        _server.WithSearch("objectClass=group", [new JsonObject { ["objectSid"] = GroupSid }], priority: 45);
+
+        var set = await Create().ResolveUserSidSetAsync(FakeActiveRolesServer.ValidToken, "jdoe");
+
+        Assert.True(set.TokenGroupsResponseWellFormed);
+        Assert.Equal([OwnSid], set.Sids);
+        Assert.Equal(0, RequestsWithParam("filter", "(objectClass=group)"));
     }
 
     [Fact]

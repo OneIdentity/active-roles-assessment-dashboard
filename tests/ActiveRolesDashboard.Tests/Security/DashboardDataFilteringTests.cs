@@ -307,6 +307,21 @@ public class DashboardDataFilteringTests : IDisposable
     }
 
     [Fact]
+    public async Task Malformed_token_groups_are_not_cached_as_a_partial_viewer_sid_set()
+    {
+        var app = DelegatedApp();
+        Directory(OwnSid);
+        _server.WithObject(UserGuid, new JsonObject { ["tokenGroups"] = new JsonArray(HelpDeskSid, 42) });
+        var http = ViewerHttp();
+        var data = app.Services.GetRequiredService<DashboardDataService>();
+
+        await Assert.ThrowsAsync<InvalidDataException>(() => data.GetViewerSidSetAsync(http, new DashboardAccess()));
+        Assert.Null(http.Session.GetString("ViewerSidsV2"));
+        await Assert.ThrowsAsync<InvalidDataException>(() => data.GetViewerSidSetAsync(http, new DashboardAccess()));
+        Assert.Equal(2, SidLookups());
+    }
+
+    [Fact]
     public async Task Viewer_sid_cache_preserves_missing_token_group_evidence()
     {
         var app = DelegatedApp();

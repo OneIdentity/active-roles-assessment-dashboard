@@ -506,14 +506,21 @@ public class ArPermissionModelService
             result.Sids.Add(ownSid);
 
         // Step 2: fetch the full object by GUID with includeAttributes=all to obtain tokenGroups,
-        // which cannot be requested via search (AR REST bug). This is the authoritative, transitive
-        // set of group SIDs computed by AD, so it supersedes any memberOf walking.
+        // which cannot be requested via search (AR REST bug). A well-formed response does not by
+        // itself establish that the group set is complete or equivalent to the authenticated token.
         var objectGuid = NormalizeGuid(GetAttr(searchHit, "objectGUID"));
         var full = await GetObjectAllAttributesAsync(serviceToken, objectGuid, ct);
 
         if (full is { } fullObj)
         {
+            var hasTokenGroups = fullObj.TryGetProperty("tokenGroups", out var tokenGroups)
+                && tokenGroups.ValueKind != JsonValueKind.Null;
             result.TokenGroupsResponseWellFormed = HasValidSidValues(fullObj, "tokenGroups", allowEmpty: true);
+            if (hasTokenGroups && !result.TokenGroupsResponseWellFormed)
+            {
+                _logger.LogWarning("Cannot resolve SID set for '{User}': tokenGroups contains malformed SID evidence.", username);
+                throw new InvalidDataException("The directory returned invalid tokenGroups membership evidence.");
+            }
             if (result.Sids.Count == 0)
             {
                 var fullOwnSid = SidToString(GetAttr(fullObj, "objectSid"));
@@ -521,16 +528,15 @@ public class ArPermissionModelService
                     result.Sids.Add(fullOwnSid);
             }
 
-            foreach (var sid in GetMulti(fullObj, "tokenGroups"))
+            if (result.TokenGroupsResponseWellFormed)
             {
-                var s = SidToString(sid);
-                if (!string.IsNullOrEmpty(s))
-                    result.Sids.Add(s);
+                foreach (var sid in GetMulti(fullObj, "tokenGroups"))
+                    result.Sids.Add(SidToString(sid));
             }
         }
 
-        // Fallback: if tokenGroups was unavailable, walk memberOf and resolve group SIDs.
-        if (result.Sids.Count <= 1 && full is { } memberSource)
+        // Direct memberOf is only a fallback when tokenGroups is absent, not a complete group set.
+        if (!result.TokenGroupsResponseWellFormed && full is { } memberSource)
         {
             var memberOf = GetMulti(memberSource, "memberOf");
             _logger.LogDebug("User '{User}' has {Count} memberOf entries (tokenGroups unavailable, walking memberOf).", username, memberOf.Count);
