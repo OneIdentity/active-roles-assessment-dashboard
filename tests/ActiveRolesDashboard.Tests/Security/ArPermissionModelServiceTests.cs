@@ -70,13 +70,16 @@ public class ArPermissionModelServiceTests : IDisposable
     {
         var empty = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
         Assert.True(empty.AccessTemplateLinkPagesComplete);
+        Assert.True(empty.ObservedLinkIdentitiesAndTrusteesValid);
         Assert.False(ArPermissionModel.Empty.AccessTemplateLinkPagesComplete);
+        Assert.False(ArPermissionModel.Empty.ObservedLinkIdentitiesAndTrusteesValid);
 
         _server.WithSearch(LinkFilter, [LinkItem("L1", "", TrusteeSid), LinkItem("L2", "", TrusteeSid)], pageSize: 1);
         WithTemplate("[A;;LO;;]");
         var model = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
 
         Assert.True(model.AccessTemplateLinkPagesComplete);
+        Assert.True(model.ObservedLinkIdentitiesAndTrusteesValid);
         Assert.Equal(2, model.LinksByGuid.Count);
     }
 
@@ -152,9 +155,79 @@ public class ArPermissionModelServiceTests : IDisposable
         Assert.Same(byName, model.LinksByGuid["aaaaaaaa-0000-0000-0000-000000000001"]);
         Assert.Contains(TrusteeSid, byName.TrusteeSids);
         Assert.Equal(TemplateDn, byName.AccessTemplateName);
+        Assert.True(model.ObservedLinkIdentitiesAndTrusteesValid);
         Assert.NotNull(byName.Template);
         Assert.True(byName.Template!.GrantsReadOn("user"));
         Assert.False(byName.Template.GrantsReadOn("group"));
+    }
+
+    [Theory]
+    [InlineData("null")]
+    [InlineData("[]")]
+    [InlineData("[\"S-1-5-21-100-200-300-1105\",42]")]
+    [InlineData("\"S-1-not-a-sid\"")]
+    [InlineData("\"AQ==\"")]
+    public async Task Build_marks_invalid_observed_trustee_data(string trusteeJson)
+    {
+        var link = LinkItem("L1", "", TrusteeSid);
+        link["edsaTrusteeSID"] = JsonNode.Parse(trusteeJson);
+        _server.WithSearch(LinkFilter, [link]);
+        WithTemplate("[A;;LO;;]");
+
+        var model = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
+
+        Assert.True(model.AccessTemplateLinkPagesComplete);
+        Assert.True(model.ObservedLinkTemplateResponsesComplete);
+        Assert.False(model.ObservedLinkIdentitiesAndTrusteesValid);
+    }
+
+    [Fact]
+    public async Task Build_accepts_valid_trustee_sid_arrays()
+    {
+        var link = LinkItem("L1", "", TrusteeSid);
+        link["edsaTrusteeSID"] = new JsonArray(TrusteeSid, Base64Sid(GroupSid));
+        _server.WithSearch(LinkFilter, [link]);
+        WithTemplate("[A;;LO;;]");
+
+        var model = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
+
+        Assert.True(model.ObservedLinkIdentitiesAndTrusteesValid);
+        Assert.Equal(new[] { TrusteeSid, GroupSid }.Order(), model.LinksByGuid["L1"].TrusteeSids.Order());
+    }
+
+    [Fact]
+    public async Task Build_marks_duplicate_link_aliases_incomplete()
+    {
+        const string sharedGuid = "aaaaaaaa-0000-0000-0000-000000000001";
+        _server.WithSearch(LinkFilter,
+        [
+            LinkItem("L1", sharedGuid, TrusteeSid),
+            LinkItem(sharedGuid.ToUpperInvariant(), "", TrusteeSid)
+        ]);
+        WithTemplate("[A;;LO;;]");
+
+        var model = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
+
+        Assert.True(model.AccessTemplateLinkPagesComplete);
+        Assert.True(model.ObservedLinkTemplateResponsesComplete);
+        Assert.False(model.ObservedLinkIdentitiesAndTrusteesValid);
+    }
+
+    [Theory]
+    [InlineData("{\"items\":[42]}")]
+    [InlineData("{\"items\":[{\"edsaTrusteeSID\":\"S-1-5-32-545\"}]}")]
+    [InlineData("{\"items\":[{\"name\":[\"L1\",\"L2\"],\"edsaTrusteeSID\":\"S-1-5-32-545\"}]}")]
+    [InlineData("{\"items\":[{\"name\":\"L1\",\"objectGUID\":\"invalid\",\"edsaTrusteeSID\":\"S-1-5-32-545\"}]}")]
+    [InlineData("{\"items\":[{\"name\":\"L1\"}]}")]
+    public async Task Build_marks_malformed_link_identities_incomplete(string response)
+    {
+        _server.WithSearchRawBody(LinkFilter, response);
+        WithTemplate("[A;;LO;;]");
+
+        var model = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
+
+        Assert.True(model.AccessTemplateLinkPagesComplete);
+        Assert.False(model.ObservedLinkIdentitiesAndTrusteesValid);
     }
 
     [Fact]
@@ -404,6 +477,8 @@ public class ArPermissionModelServiceTests : IDisposable
 
         Assert.Equal(username, set.Username);
         Assert.Equal(new[] { OwnSid, GroupSid, "S-1-5-32-545" }.Order(), set.Sids.Order());
+        Assert.True(set.UniqueUserSearchResult);
+        Assert.True(set.TokenGroupsResponseWellFormed);
         Assert.Contains(_server.Requests, r => r.RequestMessage.Path == $"/api/objects/{UserGuid}"
             && r.RequestMessage.Query!["includeAttributes"].Contains("all"));
         Assert.DoesNotContain(_server.Requests, r => r.RequestMessage.Query != null
@@ -418,6 +493,70 @@ public class ArPermissionModelServiceTests : IDisposable
         Assert.True(RequestsWithParam("filter", @"samAccountName=j\2a\28doe\29") > 0);
     }
 
+    [Theory]
+    [InlineData("[]", true)]
+    [InlineData("\"S-1-5-32-545\"", true)]
+    [InlineData("null", false)]
+    [InlineData("[\"S-1-5-32-545\",42]", false)]
+    [InlineData("[\"S-1-invalid\"]", false)]
+    [InlineData("{}", false)]
+    public async Task Resolve_tracks_token_group_response_shape(string json, bool expected)
+    {
+        WithUserSearch();
+        _server.WithObject(UserGuid, new JsonObject { ["tokenGroups"] = JsonNode.Parse(json) });
+
+        var set = await Create().ResolveUserSidSetAsync(FakeActiveRolesServer.ValidToken, "jdoe");
+
+        Assert.True(set.UniqueUserSearchResult);
+        Assert.Equal(expected, set.TokenGroupsResponseWellFormed);
+        Assert.Contains(OwnSid, set.Sids);
+    }
+
+    [Fact]
+    public async Task Resolve_marks_duplicate_account_names_ambiguous_without_changing_existing_selection()
+    {
+        _server.WithSearch("samAccountName=jdoe",
+        [
+            new JsonObject { ["objectGUID"] = UserGuid, ["objectSid"] = OwnSid, ["objectClass"] = "user" },
+            new JsonObject { ["objectGUID"] = "aaaaaaaa-2222-3333-4444-555555555555", ["objectSid"] = GroupSid, ["objectClass"] = "user" }
+        ]);
+        _server.WithObject(UserGuid, new JsonObject { ["tokenGroups"] = new JsonArray() });
+
+        var set = await Create().ResolveUserSidSetAsync(FakeActiveRolesServer.ValidToken, @"TEST\jdoe");
+
+        Assert.False(set.UniqueUserSearchResult);
+        Assert.True(set.TokenGroupsResponseWellFormed);
+        Assert.Contains(OwnSid, set.Sids);
+        Assert.DoesNotContain(GroupSid, set.Sids);
+    }
+
+    [Fact]
+    public async Task Resolve_marks_partial_account_search_incomplete_even_with_one_user()
+    {
+        _server.WithSearchRawBody("samAccountName=jdoe", $"{{\"items\":[{{\"objectGUID\":\"{UserGuid}\",\"objectSid\":\"{OwnSid}\",\"objectClass\":\"user\"}}],\"nextPage\":\"failed-user-page\"}}");
+        _server.Server.Given(Request.Create().WithPath("/api/objects").UsingGet().WithParam("nextPage", "failed-user-page"))
+            .AtPriority(1).RespondWith(Response.Create().WithStatusCode(500));
+        _server.WithObject(UserGuid, new JsonObject { ["tokenGroups"] = new JsonArray() });
+
+        var set = await Create().ResolveUserSidSetAsync(FakeActiveRolesServer.ValidToken, "jdoe");
+
+        Assert.False(set.UniqueUserSearchResult);
+        Assert.True(set.TokenGroupsResponseWellFormed);
+        Assert.Contains(OwnSid, set.Sids);
+    }
+
+    [Fact]
+    public async Task Resolve_marks_non_object_search_result_incomplete()
+    {
+        _server.WithSearchRawBody("samAccountName=jdoe", $"{{\"items\":[42,{{\"objectGUID\":\"{UserGuid}\",\"objectSid\":\"{OwnSid}\",\"objectClass\":\"user\"}}]}}");
+        _server.WithObject(UserGuid, new JsonObject { ["tokenGroups"] = new JsonArray() });
+
+        var set = await Create().ResolveUserSidSetAsync(FakeActiveRolesServer.ValidToken, "jdoe");
+
+        Assert.False(set.UniqueUserSearchResult);
+        Assert.Contains(OwnSid, set.Sids);
+    }
+
     [Fact]
     public async Task Resolve_falls_back_to_member_of_when_token_groups_unavailable()
     {
@@ -430,6 +569,8 @@ public class ArPermissionModelServiceTests : IDisposable
 
         Assert.Contains(OwnSid, set.Sids);
         Assert.Contains(GroupSid, set.Sids);
+        Assert.True(set.UniqueUserSearchResult);
+        Assert.False(set.TokenGroupsResponseWellFormed);
         Assert.Equal(1, RequestsWithParam("filter", "(objectClass=group)"));
     }
 
@@ -452,6 +593,8 @@ public class ArPermissionModelServiceTests : IDisposable
         var set = await Create().ResolveUserSidSetAsync(FakeActiveRolesServer.ValidToken, @"TEST\ghost");
 
         Assert.Empty(set.Sids);
+        Assert.False(set.UniqueUserSearchResult);
+        Assert.False(set.TokenGroupsResponseWellFormed);
         // Tries both attribute casings and the class-agnostic fallback before giving up.
         Assert.Equal(3, _server.Requests.Count(r => r.RequestMessage.Path == "/api/objects"));
     }
@@ -467,6 +610,8 @@ public class ArPermissionModelServiceTests : IDisposable
         var set = await Create().ResolveUserSidSetAsync(FakeActiveRolesServer.ValidToken, "jdoe");
 
         Assert.Equal([OwnSid], set.Sids);
+        Assert.True(set.UniqueUserSearchResult);
+        Assert.False(set.TokenGroupsResponseWellFormed);
     }
 
     public void Dispose() => _server.Dispose();

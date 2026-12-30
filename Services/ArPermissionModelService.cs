@@ -70,6 +70,12 @@ public sealed class ArPermissionModel
     public bool ObservedLinkTemplateResponsesComplete { get; init; }
 
     /// <summary>
+    /// Whether observed links have usable, non-conflicting identities and well-formed trustee SIDs.
+    /// This does not certify enumeration, template interpretation, membership, or authorization.
+    /// </summary>
+    public bool ObservedLinkIdentitiesAndTrusteesValid { get; init; }
+
+    /// <summary>
     /// A single real <c>edsManagedObjectStatisticsData</c> object captured with the service account,
     /// reduced to the two things the visibility engine needs: the Access Template Link GUIDs
     /// effective on it and its structural class. Used to decide whether a viewer may see the
@@ -140,6 +146,18 @@ public sealed class UserSidSet
 {
     public required string Username { get; init; }
     public HashSet<string> Sids { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Whether all account search pages were well-formed and returned exactly one user object.
+    /// The search uses the bare account name and does not verify the authenticated domain or identity.
+    /// </summary>
+    public bool UniqueUserSearchResult { get; internal set; }
+
+    /// <summary>
+    /// Whether the fetched object contained a well-formed tokenGroups attribute. This does not
+    /// certify group membership, token equivalence, or that the object is the authenticated user.
+    /// </summary>
+    public bool TokenGroupsResponseWellFormed { get; internal set; }
 }
 
 /// <summary>
@@ -197,10 +215,19 @@ public class ArPermissionModelService
         var templateCache = new Dictionary<string, AccessTemplateReadModel?>(StringComparer.OrdinalIgnoreCase);
         var linksByGuid = new Dictionary<string, AccessTemplateLinkModel>(StringComparer.OrdinalIgnoreCase);
         var templateResponsesComplete = true;
+        var linkIdentitiesAndTrusteesValid = true;
 
         foreach (var item in linkItems)
         {
             ct.ThrowIfCancellationRequested();
+
+            if (item.ValueKind != JsonValueKind.Object)
+            {
+                templateResponsesComplete = false;
+                linkIdentitiesAndTrusteesValid = false;
+                _logger.LogWarning("An Access Template Link response contains a non-object item.");
+                continue;
+            }
 
             // Objects reference their effective links by the link's CN (the value that appears in
             // edsvaATLinksEffective, e.g. CN=<name>,CN=AT Links,...). For AR-generated custom links
@@ -208,14 +235,25 @@ public class ArPermissionModelService
             // the CN (name). We index by name AND by normalized objectGUID so lookups succeed no
             // matter which form an object's effective-link DN carries.
             var name = GetAttr(item, "name");
-            var objectGuid = NormalizeGuid(GetAttr(item, "objectGUID"));
+            var rawObjectGuid = GetAttr(item, "objectGUID");
+            var objectGuid = NormalizeGuid(rawObjectGuid);
 
             var linkGuid = !string.IsNullOrEmpty(name) ? name : objectGuid;
-            if (string.IsNullOrEmpty(linkGuid))
+            if (string.IsNullOrWhiteSpace(linkGuid))
             {
                 templateResponsesComplete = false;
+                linkIdentitiesAndTrusteesValid = false;
                 _logger.LogWarning("An Access Template Link has no usable identity; its template response cannot be checked.");
                 continue;
+            }
+
+            if (!HasValidOptionalSingleString(item, "name")
+                || !HasValidOptionalSingleString(item, "objectGUID")
+                || (!string.IsNullOrEmpty(rawObjectGuid) && !Guid.TryParse(rawObjectGuid, out _))
+                || !HasValidTrusteeSids(item))
+            {
+                linkIdentitiesAndTrusteesValid = false;
+                _logger.LogWarning("Access Template Link {LinkId} has malformed identity or trustee SID data.", linkGuid);
             }
 
             var templateDn = GetAttr(item, "edsvaAccessTemplateDN");
@@ -253,10 +291,15 @@ public class ArPermissionModelService
 
             // Register under both keys so an object referencing the link by either CN or objectGUID
             // resolves to the same link model.
-            if (!string.IsNullOrEmpty(name))
-                linksByGuid[name] = link;
-            if (!string.IsNullOrEmpty(objectGuid))
-                linksByGuid[objectGuid] = link;
+            foreach (var key in new[] { name, objectGuid }.OfType<string>().Where(key => key.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                if (linksByGuid.ContainsKey(key))
+                {
+                    linkIdentitiesAndTrusteesValid = false;
+                    _logger.LogWarning("Multiple Access Template Links have the same identity {LinkId}.", key);
+                }
+                linksByGuid[key] = link;
+            }
         }
 
         _logger.LogInformation("Built AR permission model: {LinkCount} AT links, {TemplateCount} templates.",
@@ -269,7 +312,8 @@ public class ArPermissionModelService
             LinksByGuid = linksByGuid,
             LicensingProbe = licensingProbe,
             AccessTemplateLinkPagesComplete = linkPagesComplete,
-            ObservedLinkTemplateResponsesComplete = templateResponsesComplete
+            ObservedLinkTemplateResponsesComplete = templateResponsesComplete,
+            ObservedLinkIdentitiesAndTrusteesValid = linkIdentitiesAndTrusteesValid
         };
     }
 
@@ -390,29 +434,43 @@ public class ArPermissionModelService
         // standard AD 'sAMAccountName'. Using the wrong casing silently returns zero rows. Try the
         // AR casing first, then the standard casing, then a class-agnostic fallback, filtering to the
         // user class client-side so a resolvable account is never silently missed.
+        var searchPagesComplete = true;
         var users = await SearchAsync(
             serviceToken, DirectoryDn,
-            $"(&(objectClass=user)(samAccountName={escaped}))", "sub", attrs, ct);
+            $"(&(objectClass=user)(samAccountName={escaped}))", "sub", attrs, ct,
+            onIncomplete: () => searchPagesComplete = false);
 
         if (users.Count == 0)
         {
             users = await SearchAsync(
                 serviceToken, DirectoryDn,
-                $"(&(objectClass=user)(sAMAccountName={escaped}))", "sub", attrs, ct);
+                $"(&(objectClass=user)(sAMAccountName={escaped}))", "sub", attrs, ct,
+                onIncomplete: () => searchPagesComplete = false);
         }
 
         if (users.Count == 0)
         {
             users = await SearchAsync(
                 serviceToken, DirectoryDn,
-                $"(samAccountName={escaped})", "sub", attrs, ct);
+                $"(samAccountName={escaped})", "sub", attrs, ct,
+                onIncomplete: () => searchPagesComplete = false);
+        }
+
+        if (users.Any(u => u.ValueKind != JsonValueKind.Object))
+        {
+            searchPagesComplete = false;
+            _logger.LogWarning("Account search for '{User}' returned a non-object item.", username);
         }
 
         // Keep only genuine user objects (the simpler filter may also return group/contact matches).
         users = users
-            .Where(u => string.Equals(GetAttr(u, "objectClass"), "user", StringComparison.OrdinalIgnoreCase)
-                        || GetMulti(u, "objectClass").Any(c => string.Equals(c, "user", StringComparison.OrdinalIgnoreCase)))
+            .Where(u => u.ValueKind == JsonValueKind.Object
+                        && (string.Equals(GetAttr(u, "objectClass"), "user", StringComparison.OrdinalIgnoreCase)
+                            || GetMulti(u, "objectClass").Any(c => string.Equals(c, "user", StringComparison.OrdinalIgnoreCase))))
             .ToList();
+        result.UniqueUserSearchResult = searchPagesComplete && users.Count == 1;
+        if (users.Count > 1)
+            _logger.LogWarning("Account search for '{User}' returned {Count} user objects; the account is ambiguous.", username, users.Count);
 
         if (users.Count == 0)
         {
@@ -436,6 +494,7 @@ public class ArPermissionModelService
 
         if (full is { } fullObj)
         {
+            result.TokenGroupsResponseWellFormed = HasValidSidValues(fullObj, "tokenGroups", allowEmpty: true);
             if (result.Sids.Count == 0)
             {
                 var fullOwnSid = SidToString(GetAttr(fullObj, "objectSid"));
@@ -836,6 +895,51 @@ public class ArPermissionModelService
                 if (e.ValueKind == JsonValueKind.String)
                     list.Add(e.GetString() ?? string.Empty);
         return list;
+    }
+
+    private static bool HasValidOptionalSingleString(JsonElement item, string name)
+    {
+        if (!item.TryGetProperty(name, out var value)) return true;
+        if (value.ValueKind == JsonValueKind.Array && value.GetArrayLength() == 1)
+            value = value[0];
+        if (value.ValueKind != JsonValueKind.String) return false;
+        var text = value.GetString();
+        return text != null && (text.Length == 0 || !string.IsNullOrWhiteSpace(text));
+    }
+
+    private static bool HasValidTrusteeSids(JsonElement item) =>
+        HasValidSidValues(item, "edsaTrusteeSID", allowEmpty: false);
+
+    private static bool HasValidSidValues(JsonElement item, string name, bool allowEmpty)
+    {
+        if (!item.TryGetProperty(name, out var value)) return false;
+        if (value.ValueKind == JsonValueKind.String) return IsValidSid(value.GetString());
+        return value.ValueKind == JsonValueKind.Array && (allowEmpty || value.GetArrayLength() > 0)
+            && value.EnumerateArray().All(sid => sid.ValueKind == JsonValueKind.String && IsValidSid(sid.GetString()));
+    }
+
+    private static bool IsValidSid(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return false;
+        try
+        {
+            if (LooksLikeSid(raw))
+            {
+                var sid = new System.Security.Principal.SecurityIdentifier(raw);
+                if (!string.Equals(raw, sid.Value, StringComparison.OrdinalIgnoreCase)) return false;
+            }
+            else
+            {
+                var bytes = Convert.FromBase64String(raw);
+                var sid = new System.Security.Principal.SecurityIdentifier(bytes, 0);
+                if (sid.BinaryLength != bytes.Length) return false;
+            }
+            return true;
+        }
+        catch (Exception ex) when (ex is ArgumentException or FormatException or IndexOutOfRangeException)
+        {
+            return false;
+        }
     }
 
     private static string? NormalizeGuid(string raw)
