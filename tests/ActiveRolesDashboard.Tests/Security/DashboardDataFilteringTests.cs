@@ -1,9 +1,12 @@
 using System.Net;
+using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using ActiveRolesDashboard.Models;
 using ActiveRolesDashboard.Services;
+using ActiveRolesDashboard.Tests.DataLoading;
 using ActiveRolesDashboard.Tests.Infrastructure;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
@@ -250,6 +253,94 @@ public class DashboardDataFilteringTests : IDisposable
     }
 
     // ---------------------------------------------------------------- caching and isolation
+
+    private static DefaultHttpContext ViewerHttp(string username = FakeActiveRolesServer.ValidUser) => new()
+    {
+        User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, username)], "Test")),
+        Session = new DashboardDataServiceTests.InMemorySession()
+    };
+
+    [Fact]
+    public async Task Viewer_sid_cache_preserves_response_evidence()
+    {
+        var app = DelegatedApp();
+        Directory(OwnSid, HelpDeskSid);
+        var http = ViewerHttp();
+        var data = app.Services.GetRequiredService<DashboardDataService>();
+        var access = new DashboardAccess();
+
+        var first = await data.GetViewerSidSetAsync(http, access);
+        var second = await data.GetViewerSidSetAsync(http, access);
+
+        Assert.NotNull(first);
+        Assert.NotNull(second);
+        Assert.True(first.UniqueUserSearchResult);
+        Assert.True(first.TokenGroupsResponseWellFormed);
+        Assert.True(second.UniqueUserSearchResult);
+        Assert.True(second.TokenGroupsResponseWellFormed);
+        Assert.Equal(first.Sids.Order(), second.Sids.Order());
+        Assert.Equal(1, SidLookups());
+    }
+
+    [Fact]
+    public async Task Viewer_sid_cache_preserves_missing_token_group_evidence()
+    {
+        var app = DelegatedApp();
+        Directory(OwnSid);
+        _server.WithObject(UserGuid, new JsonObject { ["objectSid"] = OwnSid });
+        var http = ViewerHttp();
+        var data = app.Services.GetRequiredService<DashboardDataService>();
+
+        var first = await data.GetViewerSidSetAsync(http, new DashboardAccess());
+        var second = await data.GetViewerSidSetAsync(http, new DashboardAccess());
+
+        Assert.NotNull(first);
+        Assert.NotNull(second);
+        Assert.True(first.UniqueUserSearchResult);
+        Assert.False(first.TokenGroupsResponseWellFormed);
+        Assert.True(second.UniqueUserSearchResult);
+        Assert.False(second.TokenGroupsResponseWellFormed);
+        Assert.Equal(first.Sids.Order(), second.Sids.Order());
+        Assert.Equal(1, SidLookups());
+    }
+
+    [Fact]
+    public async Task Legacy_viewer_sid_cache_has_no_response_evidence()
+    {
+        var app = DelegatedApp();
+        var http = ViewerHttp();
+        http.Session.SetString("ViewerSids", JsonSerializer.Serialize(new[] { OwnSid, HelpDeskSid }));
+
+        var set = await app.Services.GetRequiredService<DashboardDataService>()
+            .GetViewerSidSetAsync(http, new DashboardAccess());
+
+        Assert.NotNull(set);
+        Assert.Equal(new[] { OwnSid, HelpDeskSid }.Order(), set.Sids.Order());
+        Assert.False(set.UniqueUserSearchResult);
+        Assert.False(set.TokenGroupsResponseWellFormed);
+        Assert.Empty(_server.Requests);
+    }
+
+    [Fact]
+    public async Task Viewer_sid_cache_is_not_reused_for_another_username()
+    {
+        var app = DelegatedApp();
+        Directory(OwnSid, HelpDeskSid);
+        var http = ViewerHttp();
+        var data = app.Services.GetRequiredService<DashboardDataService>();
+        var first = await data.GetViewerSidSetAsync(http, new DashboardAccess());
+        http.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, @"TEST\other")], "Test"));
+
+        var second = await data.GetViewerSidSetAsync(http, new DashboardAccess());
+
+        Assert.NotNull(first);
+        Assert.NotNull(second);
+        Assert.True(first.UniqueUserSearchResult);
+        Assert.Equal(@"TEST\other", second.Username);
+        Assert.Empty(second.Sids);
+        Assert.False(second.UniqueUserSearchResult);
+        Assert.False(second.TokenGroupsResponseWellFormed);
+    }
 
     [Fact]
     public async Task Viewer_sids_are_resolved_once_per_session()

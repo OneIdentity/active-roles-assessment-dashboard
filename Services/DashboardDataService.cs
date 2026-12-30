@@ -78,6 +78,9 @@ public sealed class DashboardDataService
 
     private static string UserKey(HttpContext http) => http.User.Identity?.Name ?? string.Empty;
 
+    private sealed record CachedViewerSidSet(string Username, string[] Sids,
+        bool UniqueUserSearchResult, bool TokenGroupsResponseWellFormed);
+
     public static string? GetAccessToken(HttpContext http) => http.Session.GetString("AccessToken");
 
     public string? GetCachedSummaryJson(HttpContext http) => _userSummaryCache.GetSummary(UserKey(http));
@@ -137,12 +140,28 @@ public sealed class DashboardDataService
         if (string.IsNullOrEmpty(username))
             return null;
 
-        var cached = http.Session.GetString("ViewerSids");
+        var cached = http.Session.GetString("ViewerSidsV2");
         if (cached != null)
         {
-            var sids = JsonSerializer.Deserialize<string[]>(cached) ?? Array.Empty<string>();
+            var stored = JsonSerializer.Deserialize<CachedViewerSidSet>(cached)
+                ?? throw new InvalidDataException("The cached viewer SID set is invalid.");
+            if (string.Equals(stored.Username, username, StringComparison.OrdinalIgnoreCase))
+            {
+                var set = new UserSidSet
+                {
+                    Username = username,
+                    UniqueUserSearchResult = stored.UniqueUserSearchResult,
+                    TokenGroupsResponseWellFormed = stored.TokenGroupsResponseWellFormed
+                };
+                set.Sids.UnionWith(stored.Sids);
+                return set;
+            }
+        }
+        else if (http.Session.GetString("ViewerSids") is { } legacy)
+        {
+            var sids = JsonSerializer.Deserialize<string[]>(legacy) ?? Array.Empty<string>();
             var set = new UserSidSet { Username = username };
-            foreach (var sid in sids) set.Sids.Add(sid);
+            set.Sids.UnionWith(sids);
             return set;
         }
 
@@ -151,7 +170,9 @@ public sealed class DashboardDataService
             return null;
 
         var resolved = await _permissionModelService.ResolveUserSidSetAsync(serviceToken, username, ct);
-        http.Session.SetString("ViewerSids", JsonSerializer.Serialize(resolved.Sids.ToArray()));
+        var payload = new CachedViewerSidSet(username, resolved.Sids.ToArray(),
+            resolved.UniqueUserSearchResult, resolved.TokenGroupsResponseWellFormed);
+        http.Session.SetString("ViewerSidsV2", JsonSerializer.Serialize(payload));
         return resolved;
     }
 
