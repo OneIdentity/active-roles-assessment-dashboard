@@ -71,7 +71,8 @@ public static class AdLdsVisibility
     }
 
     private static bool IsVisible(JsonElement item, UserSidSet viewer, ArPermissionModel model) =>
-        PermissionScope.IsVisibleTo(ReadLinks(item), SegmentAttributes.ClassOf(item), viewer, model);
+        PermissionScope.IsVisibleTo(ReadLinks(item), SegmentAttributes.ClassOf(item), viewer, model,
+            item.TryGetProperty("distinguishedName", out var dn) && dn.ValueKind == JsonValueKind.String ? dn.GetString() : null);
 
     // Strict: silently skipping an unreadable link could drop a Deny. An absent value means no links.
     private static IReadOnlyList<string> ReadLinks(JsonElement item)

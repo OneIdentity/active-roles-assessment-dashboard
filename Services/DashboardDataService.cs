@@ -79,9 +79,11 @@ public sealed class DashboardDataService
     private static string UserKey(HttpContext http) => http.User.Identity?.Name ?? string.Empty;
 
     private sealed record CachedViewerSidSet(string Username, string[] Sids,
-        bool UniqueUserSearchResult, bool TokenGroupsResponseWellFormed);
+        bool UniqueUserSearchResult, bool TokenGroupsResponseWellFormed,
+        string? DistinguishedName = null, string[]? PrincipalDns = null, bool PrincipalDnsComplete = false);
 
-    private const string ViewerSidsSessionKey = "ViewerSidsV2";
+    private const string ViewerSidsSessionKey = "ViewerSidsV3";
+    private const string PreviousViewerSidsSessionKey = "ViewerSidsV2";
     private const string LegacyViewerSidsSessionKey = "ViewerSids";
 
     public static string? GetAccessToken(HttpContext http) => http.Session.GetString("AccessToken");
@@ -89,6 +91,7 @@ public sealed class DashboardDataService
     public static void ClearViewerSidSet(ISession session)
     {
         session.Remove(ViewerSidsSessionKey);
+        session.Remove(PreviousViewerSidsSessionKey);
         session.Remove(LegacyViewerSidsSessionKey);
     }
 
@@ -160,9 +163,12 @@ public sealed class DashboardDataService
                 {
                     Username = username,
                     UniqueUserSearchResult = stored.UniqueUserSearchResult,
-                    TokenGroupsResponseWellFormed = stored.TokenGroupsResponseWellFormed
+                    TokenGroupsResponseWellFormed = stored.TokenGroupsResponseWellFormed,
+                    DistinguishedName = stored.DistinguishedName ?? string.Empty,
+                    PrincipalDnsComplete = stored.PrincipalDnsComplete && stored.PrincipalDns is not null
                 };
                 set.Sids.UnionWith(stored.Sids);
+                set.PrincipalDns.UnionWith(stored.PrincipalDns ?? []);
                 return set;
             }
         }
@@ -180,7 +186,8 @@ public sealed class DashboardDataService
 
         var resolved = await _permissionModelService.ResolveUserSidSetAsync(serviceToken, username, ct);
         var payload = new CachedViewerSidSet(username, resolved.Sids.ToArray(),
-            resolved.UniqueUserSearchResult, resolved.TokenGroupsResponseWellFormed);
+            resolved.UniqueUserSearchResult, resolved.TokenGroupsResponseWellFormed,
+            resolved.DistinguishedName, resolved.PrincipalDns.ToArray(), resolved.PrincipalDnsComplete);
         http.Session.SetString(ViewerSidsSessionKey, JsonSerializer.Serialize(payload));
         return resolved;
     }

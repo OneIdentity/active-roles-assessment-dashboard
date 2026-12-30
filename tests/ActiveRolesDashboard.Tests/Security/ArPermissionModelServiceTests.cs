@@ -790,21 +790,126 @@ public class ArPermissionModelServiceTests : IDisposable
         Assert.Null(model.LicensingProbe);
     }
 
+    // ------------------------------------------------------------------ Owner references
+
+    private const string ViewerDn = "CN=jdoe,OU=Staff,DC=test,DC=local";
+    private const string GroupDn = "CN=Help Desk,OU=Groups,DC=test,DC=local";
+    private const string OwnedDn = "CN=Sales,OU=Groups,DC=test,DC=local";
+
+    [Fact]
+    public async Task Build_collects_owner_references_for_placeholders_on_visibility_links()
+    {
+        _server.WithSearch(LinkFilter, [LinkItem("P", "", Base64Sid(WellKnownTrustees.PrimaryOwner)), LinkItem("U", "", TrusteeSid)]);
+        WithTemplate($"[A;;LO;;{GroupClassGuid}]");
+        _server.WithSearch("managedBy=*", [new JsonObject { ["distinguishedName"] = OwnedDn, ["managedBy"] = ViewerDn }], priority: 10);
+
+        var model = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
+
+        Assert.Equal([ViewerDn], model.OwnerReferences!.ReferencesOf(WellKnownTrustees.PrimaryOwner, OwnedDn));
+        Assert.Empty(model.OwnerReferences.ReferencesOf(WellKnownTrustees.PrimaryOwner, GroupDn)!);
+        Assert.Null(model.OwnerReferences.ReferencesOf(WellKnownTrustees.Manager, OwnedDn));
+        Assert.Equal(1, RequestsWithParam("base", AdLdsPartitionDiscovery.BaseDn));
+        Assert.Equal(2, RequestsWithParam("filter", "managedBy=*"));
+        Assert.Equal(0, RequestsWithParam("filter", "manager=*"));
+        Assert.Equal(0, RequestsWithParam("filter", "edsvaSecondaryOwners=*"));
+    }
+
+    [Fact]
+    public async Task Build_skips_owner_references_for_placeholders_without_visibility_rights()
+    {
+        _server.WithSearch(LinkFilter, [LinkItem("P", "", Base64Sid(WellKnownTrustees.PrimaryOwner))]);
+        var xml = $"<templates><template><attribute name=\"distinguishedName\"><value>{TemplateDn}</value></attribute>" +
+            $"<attribute name=\"edsaATEList\"><value>[A;;RP;;{GroupClassGuid}]</value></attribute></template></templates>";
+        _server.WithSearch(TemplateFilter, [new JsonObject { ["name"] = "Help Desk", ["edsvaEffectiveATEListXML"] = xml }], priority: 60);
+
+        var model = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
+
+        Assert.False(model.LinksByGuid["P"].Template!.EffectivePermissionsUnavailable);
+        Assert.Empty(model.OwnerReferences!.ReferencesByPlaceholder);
+        Assert.Equal(0, RequestsWithParam("filter", "managedBy=*"));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("{\"items\":[{\"distinguishedName\":\"CN=Sales,OU=Groups,DC=test,DC=local\",\"edsvaSecondaryOwners\":42}]}")]
+    [InlineData("{\"items\":[{\"edsvaSecondaryOwners\":\"CN=jdoe,OU=Staff,DC=test,DC=local\"}]}")]
+    public async Task Build_leaves_placeholder_undeterminable_when_owner_search_is_incomplete(string? response)
+    {
+        _server.WithSearch(LinkFilter, [LinkItem("P", "", Base64Sid(WellKnownTrustees.SecondaryOwners))]);
+        WithTemplate($"[D;;LO;;{GroupClassGuid}]");
+        if (response is null)
+            _server.WithSearchError("edsvaSecondaryOwners=*", 500);
+        else
+            _server.WithSearchRawBody("edsvaSecondaryOwners=*", response, priority: 10);
+
+        var model = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
+
+        Assert.Null(model.OwnerReferences!.ReferencesOf(WellKnownTrustees.SecondaryOwners, OwnedDn));
+    }
+
     // ------------------------------------------------------------------ ResolveUserSidSetAsync
 
-    private void WithUserSearch(string filterContains = "samAccountName=jdoe", string objectSid = OwnSid) =>
-        _server.WithSearch(filterContains,
+    private void WithUserSearch(string filterContains = "samAccountName=jdoe", string objectSid = OwnSid, string? distinguishedName = null)
+    {
+        var user = new JsonObject
+        {
+            ["objectGUID"] = UserGuid,
+            ["objectSid"] = Base64Sid(objectSid),
+            ["objectClass"] = new JsonArray("top", "person", "organizationalPerson", "user"),
+            ["sAMAccountName"] = "jdoe",
+            ["userPrincipalName"] = "jdoe@test.local",
+            [SegmentAttributes.DomainAttribute] = "TEST",
+        };
+        if (distinguishedName is not null)
+            user["distinguishedName"] = distinguishedName;
+        _server.WithSearch(filterContains, [user]);
+    }
+
+    [Fact]
+    public async Task Resolve_records_viewer_and_token_group_dns_within_the_viewers_domain()
+    {
+        WithUserSearch(distinguishedName: ViewerDn);
+        _server.WithObject(UserGuid, new JsonObject
+        {
+            ["objectSid"] = Base64Sid(OwnSid),
+            ["tokenGroups"] = new JsonArray(Base64Sid(GroupSid), "S-1-5-32-545"),
+        });
+        _server.WithSearch("objectSid=",
         [
-            new JsonObject
-            {
-                ["objectGUID"] = UserGuid,
-                ["objectSid"] = Base64Sid(objectSid),
-                ["objectClass"] = new JsonArray("top", "person", "organizationalPerson", "user"),
-                ["sAMAccountName"] = "jdoe",
-                ["userPrincipalName"] = "jdoe@test.local",
-                [SegmentAttributes.DomainAttribute] = "TEST",
-            }
-        ]);
+            new JsonObject { ["distinguishedName"] = GroupDn, ["objectSid"] = Base64Sid(GroupSid) },
+            new JsonObject { ["distinguishedName"] = "CN=Users,CN=Builtin,DC=test,DC=local", ["objectSid"] = "S-1-5-32-545" },
+            new JsonObject { ["distinguishedName"] = "CN=Users,CN=Builtin,DC=child,DC=test,DC=local", ["objectSid"] = "S-1-5-32-545" },
+            new JsonObject { ["distinguishedName"] = "CN=Unrelated,DC=test,DC=local", ["objectSid"] = TrusteeSid },
+        ], priority: 10);
+
+        var set = await Create().ResolveUserSidSetAsync(FakeActiveRolesServer.ValidToken, "jdoe");
+
+        Assert.Equal(ViewerDn, set.DistinguishedName);
+        Assert.Equal(new[] { ViewerDn, GroupDn, "CN=Users,CN=Builtin,DC=test,DC=local" }.Order(), set.PrincipalDns.Order());
+        Assert.True(set.PrincipalDnsComplete);
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public async Task Resolve_marks_principal_dns_incomplete_without_failing(bool withViewerDn, bool groupSearchFails)
+    {
+        WithUserSearch(distinguishedName: withViewerDn ? ViewerDn : null);
+        _server.WithObject(UserGuid, new JsonObject
+        {
+            ["objectSid"] = Base64Sid(OwnSid),
+            ["tokenGroups"] = new JsonArray(Base64Sid(GroupSid)),
+        });
+        if (groupSearchFails)
+            _server.WithSearchError("objectSid=", 500);
+
+        var set = await Create().ResolveUserSidSetAsync(FakeActiveRolesServer.ValidToken, "jdoe");
+
+        Assert.Equal(new[] { OwnSid, GroupSid }.Order(), set.Sids.Order());
+        Assert.False(set.PrincipalDnsComplete);
+        Assert.Equal(withViewerDn ? [ViewerDn] : Array.Empty<string>(), set.PrincipalDns.ToArray());
+    }
 
     private Task AssertResolutionFails(string username) => Assert.ThrowsAsync<InvalidDataException>(
         () => Create().ResolveUserSidSetAsync(FakeActiveRolesServer.ValidToken, username));

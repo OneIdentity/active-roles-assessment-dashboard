@@ -189,11 +189,13 @@ public class SupersetLoaderHostedService : BackgroundService
             // Collect the unfiltered superset with the service-account identity.
             var summary = await _arService.GetDashboardSummaryAsync(token).ConfigureAwait(false);
 
-            // Capture the permission model (AT links + template read grants) from the same view.
-            var permissionModel = await _permissionModelService.BuildAsync(token, ct).ConfigureAwait(false);
-
             // Keep AD LDS collection failures in its inventory instead of failing the AD superset.
             var adLdsInventory = await _arService.GetAdLdsInventoryAsync(token).ConfigureAwait(false);
+
+            // Capture the permission model (AT links + template read grants) from the same view.
+            // It is built after every visibility-filtered collection so its owner-reference index
+            // covers each collected object; an object it has not seen would be read as unowned.
+            var permissionModel = await _permissionModelService.BuildAsync(token, ct).ConfigureAwait(false);
 
             // Publish the base superset FIRST - BEFORE loading Entra group membership - so the
             // "Building cache..." overlay clears and the dashboard renders as soon as the core data

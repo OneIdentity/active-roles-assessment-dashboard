@@ -162,7 +162,7 @@ public class DashboardDataServiceTests : IDisposable
         })];
         Cache.Publish(new DashboardSupersetSnapshot(superset, DateTimeOffset.UtcNow, permissionModel: model));
         var http = Http();
-        http.Session.SetString("ViewerSidsV2", JsonSerializer.Serialize(new
+        http.Session.SetString("ViewerSidsV3", JsonSerializer.Serialize(new
         {
             Username = "TEST\\alice", Sids = new[] { sid }, UniqueUserSearchResult = true, TokenGroupsResponseWellFormed = true
         }));

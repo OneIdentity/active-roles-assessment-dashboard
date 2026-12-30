@@ -93,6 +93,12 @@ public sealed class ArPermissionModel
     /// </summary>
     public LicensingVisibilityProbe? LicensingProbe { get; init; }
 
+    /// <summary>
+    /// Owner references for the Active Roles placeholder trustees on visibility-relevant links, or null
+    /// when not collected; placeholder trustees are undeterminable without it.
+    /// </summary>
+    public OwnerReferenceIndex? OwnerReferences { get; init; }
+
     public static ArPermissionModel Empty { get; } = new()
     {
         LinksByGuid = new Dictionary<string, AccessTemplateLinkModel>(StringComparer.OrdinalIgnoreCase)
@@ -112,7 +118,7 @@ public sealed class ArPermissionModel
     /// </summary>
     public bool GrantsLicensingVisibility(UserSidSet user)
         => LicensingProbe is { } probe
-           && PermissionScope.IsVisibleTo(probe.EffectiveLinkGuids, probe.ObjectClass, user, this);
+           && PermissionScope.IsVisibleTo(probe.EffectiveLinkGuids, probe.ObjectClass, user, this, probe.Dn);
 
     /// <summary>
     /// True when <paramref name="user"/> matches a trustee on a link with a loaded template.
@@ -141,6 +147,83 @@ public sealed class LicensingVisibilityProbe
 {
     public required IReadOnlyList<string> EffectiveLinkGuids { get; init; }
     public required string ObjectClass { get; init; }
+    public string Dn { get; init; } = string.Empty;
+}
+
+/// <summary>
+/// Owner references (managedBy, Active Roles secondary owners, manager) collected with the service
+/// account under the AD and AD LDS roots, for each Active Roles placeholder trustee whose collection
+/// completed. Active Roles substitutes these placeholders with the referenced principals during its
+/// access check.
+/// </summary>
+public sealed class OwnerReferenceIndex
+{
+    /// <summary>Placeholder SID -> object DN -> referenced principal DNs. Only completely collected placeholders are present.</summary>
+    public required IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyList<string>>> ReferencesByPlaceholder { get; init; }
+
+    /// <summary>The Active Roles configuration root; objects under it were not searched.</summary>
+    public string ConfigurationDn { get; init; } = "CN=Configuration";
+
+    /// <summary>
+    /// The principals <paramref name="placeholderSid"/> stands for on <paramref name="objectDn"/>,
+    /// or null when that cannot be determined.
+    /// </summary>
+    public IReadOnlyList<string>? ReferencesOf(string placeholderSid, string? objectDn)
+    {
+        if (string.IsNullOrWhiteSpace(objectDn)
+            || string.Equals(objectDn, ConfigurationDn, StringComparison.OrdinalIgnoreCase)
+            || objectDn.EndsWith("," + ConfigurationDn, StringComparison.OrdinalIgnoreCase)
+            || !ReferencesByPlaceholder.TryGetValue(placeholderSid, out var byDn))
+            return null;
+        return byDn.TryGetValue(objectDn, out var references) ? references : [];
+    }
+}
+
+/// <summary>
+/// Trustee SIDs that are not resolved from a viewer's objectSid and tokenGroups, and how the
+/// visibility gate treats them.
+/// </summary>
+public static class WellKnownTrustees
+{
+    public const string Everyone = "S-1-1-0";
+    public const string AuthenticatedUsers = "S-1-5-11";
+    public const string Self = "S-1-5-10";
+
+    // Active Roles built-in placeholders under CN=Well-Known Accounts by ActiveRoles Server.
+    public const string PrimaryOwner = "S-1-107144191112803-1-1";
+    public const string SecondaryOwners = "S-1-107144191112803-1-2";
+    public const string Manager = "S-1-107144191112803-1-3";
+
+    private static readonly HashSet<string> NotInViewerToken = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "S-1-0-0", "S-1-5-7", "S-1-5-9", "S-1-5-18", "S-1-5-19", "S-1-5-20"
+    };
+
+    private static readonly string[] DirectoryResolvedPrefixes =
+    [
+        "S-1-5-21-", "S-1-5-32-", "S-1-5-80-", "S-1-5-83-", "S-1-12-1-"
+    ];
+
+    /// <summary>Every signed-in viewer's token holds Everyone and Authenticated Users.</summary>
+    public static bool IsHeldByEveryViewer(string sid) =>
+        string.Equals(sid, Everyone, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(sid, AuthenticatedUsers, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The owner attribute an Active Roles placeholder stands for, or null for other SIDs.</summary>
+    public static string? OwnerAttributeOf(string sid) =>
+        string.Equals(sid, PrimaryOwner, StringComparison.OrdinalIgnoreCase) ? "managedBy"
+        : string.Equals(sid, SecondaryOwners, StringComparison.OrdinalIgnoreCase) ? "edsvaSecondaryOwners"
+        : string.Equals(sid, Manager, StringComparison.OrdinalIgnoreCase) ? "manager"
+        : null;
+
+    /// <summary>
+    /// True when the viewer holds <paramref name="sid"/> only if it is in their resolved objectSid and
+    /// tokenGroups (directory principals and service, system or anonymous identities). Other
+    /// well-known SIDs depend on the logon or the object and cannot be determined.
+    /// </summary>
+    public static bool IsResolvedFromDirectory(string sid) =>
+        NotInViewerToken.Contains(sid)
+        || DirectoryResolvedPrefixes.Any(prefix => sid.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
 }
 
 /// <summary>
@@ -165,6 +248,15 @@ public sealed class UserSidSet
     /// certify group membership, token equivalence, or that the object is the authenticated user.
     /// </summary>
     public bool TokenGroupsResponseWellFormed { get; internal set; }
+
+    /// <summary>The viewer's own DN, used to resolve the Self trustee. Empty when unknown.</summary>
+    public string DistinguishedName { get; set; } = string.Empty;
+
+    /// <summary>DNs of the viewer and of the groups in their token, used to resolve Active Roles owner placeholders.</summary>
+    public HashSet<string> PrincipalDns { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Whether the viewer and every token SID resolved to a DN; otherwise an unmatched placeholder is undeterminable.</summary>
+    public bool PrincipalDnsComplete { get; set; }
 }
 
 /// <summary>
@@ -321,15 +413,97 @@ public class ArPermissionModelService
             linksByGuid.Count, templateCache.Count);
 
         var licensingProbe = await BuildLicensingProbeAsync(serviceToken, ct);
+        var ownerReferences = await BuildOwnerReferenceIndexAsync(serviceToken, linksByGuid.Values, ct);
 
         return new ArPermissionModel
         {
             LinksByGuid = linksByGuid,
             LicensingProbe = licensingProbe,
+            OwnerReferences = ownerReferences,
             AccessTemplateLinkPagesComplete = linkPagesComplete,
             ObservedLinkTemplateResponsesComplete = templateResponsesComplete,
             ObservedLinkIdentitiesAndTrusteesValid = linkIdentitiesAndTrusteesValid
         };
+    }
+
+    /// <summary>
+    /// Collects owner references for each Active Roles placeholder trustee on a link that can affect
+    /// visibility. A placeholder whose searches fail or return malformed data is left out, so it
+    /// stays undeterminable.
+    /// </summary>
+    private async Task<OwnerReferenceIndex> BuildOwnerReferenceIndexAsync(
+        string serviceToken, IEnumerable<AccessTemplateLinkModel> links, CancellationToken ct)
+    {
+        var placeholders = links.Distinct()
+            .Where(link => link.Template is null || link.Template.EffectivePermissionsUnavailable
+                || link.Template.AllowReadTargets.Count > 0 || link.Template.DenyReadTargets.Count > 0)
+            .SelectMany(link => link.TrusteeSids)
+            .Where(sid => WellKnownTrustees.OwnerAttributeOf(sid) is not null)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var referencesByPlaceholder = new Dictionary<string, IReadOnlyDictionary<string, IReadOnlyList<string>>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var placeholder in placeholders)
+        {
+            var attribute = WellKnownTrustees.OwnerAttributeOf(placeholder)!;
+            var complete = true;
+            var byDn = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase);
+            foreach (var baseDn in new[] { DirectoryDn, AdLdsPartitionDiscovery.BaseDn })
+            {
+                try
+                {
+                    var items = await SearchAsync(
+                        serviceToken, baseDn, $"({attribute}=*)", "sub", new[] { "distinguishedName", attribute }, ct,
+                        onIncomplete: () => complete = false);
+                    foreach (var item in items)
+                    {
+                        if (!TryReadOwnerReferences(item, attribute, out var dn, out var references))
+                        {
+                            complete = false;
+                            continue;
+                        }
+                        byDn[dn] = byDn.TryGetValue(dn, out var existing)
+                            ? existing.Concat(references).Distinct(StringComparer.OrdinalIgnoreCase).ToList()
+                            : references;
+                    }
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+                {
+                    complete = false;
+                    _logger.LogWarning(ex, "Owner reference search for {Attribute} under {BaseDn} failed.", attribute, baseDn);
+                }
+            }
+
+            if (complete)
+            {
+                referencesByPlaceholder[placeholder] = byDn;
+                _logger.LogInformation("Collected {Attribute} owner references for placeholder {Placeholder}: {Count} objects.",
+                    attribute, placeholder, byDn.Count);
+            }
+            else
+            {
+                _logger.LogWarning("Owner references for placeholder {Placeholder} ({Attribute}) are incomplete; links trusteed to it cannot grant visibility and hide objects where they could deny it.",
+                    placeholder, attribute);
+            }
+        }
+
+        return new OwnerReferenceIndex { ReferencesByPlaceholder = referencesByPlaceholder, ConfigurationDn = ConfigDn };
+    }
+
+    private static bool TryReadOwnerReferences(JsonElement item, string attribute, out string dn, out IReadOnlyList<string> references)
+    {
+        dn = string.Empty;
+        references = [];
+        if (item.ValueKind != JsonValueKind.Object || !HasValidOptionalSingleString(item, "distinguishedName"))
+            return false;
+        dn = GetAttr(item, "distinguishedName");
+        if (dn.Length == 0 || !item.TryGetProperty(attribute, out var value))
+            return false;
+        var values = value.ValueKind == JsonValueKind.Array ? value.EnumerateArray().ToArray() : [value];
+        if (values.Length == 0 || values.Any(v => v.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(v.GetString())))
+            return false;
+        references = values.Select(v => v.GetString()!).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        return true;
     }
 
     /// <summary>
@@ -397,7 +571,7 @@ public class ArPermissionModelService
             var items = await SearchAsync(
                 serviceToken, ManagedObjectStatisticsBaseDn,
                 "(objectClass=edsManagedObjectStatisticsData)", "sub",
-                new[] { "name", "objectClass", SegmentAttributes.EffectiveLinksAttribute }, ct);
+                new[] { "name", "distinguishedName", "objectClass", SegmentAttributes.EffectiveLinksAttribute }, ct);
 
             if (items.Count == 0)
             {
@@ -409,7 +583,8 @@ public class ArPermissionModelService
             var probe = new LicensingVisibilityProbe
             {
                 EffectiveLinkGuids = SegmentAttributes.EffectiveLinksOf(probeItem).ToList(),
-                ObjectClass = SegmentAttributes.ClassOf(probeItem)
+                ObjectClass = SegmentAttributes.ClassOf(probeItem),
+                Dn = GetAttr(probeItem, "distinguishedName")
             };
 
             _logger.LogInformation(
@@ -445,7 +620,7 @@ public class ArPermissionModelService
         //   1. SEARCH (without tokenGroups) to locate the account and get its objectGUID.
         //   2. GET the single object by GUID with includeAttributes=all to obtain tokenGroups
         //      (includeAttributes=all only works on a single-object GET, not on a search).
-        var attrs = new[] { "objectGUID", "objectSid", "objectClass", "sAMAccountName", "userPrincipalName", SegmentAttributes.DomainAttribute };
+        var attrs = new[] { "objectGUID", "objectSid", "objectClass", "sAMAccountName", "userPrincipalName", "distinguishedName", SegmentAttributes.DomainAttribute };
 
         // The virtual provider is case-sensitive for samAccountName. UPNs are searched intact;
         // DOMAIN\\name searches are matched against the returned NetBIOS domain before using a SID.
@@ -526,11 +701,78 @@ public class ArPermissionModelService
             _logger.LogWarning("Cannot resolve SID set for '{User}': tokenGroups is missing or malformed.", username);
             throw new InvalidDataException("The directory returned missing or invalid tokenGroups, so group membership is unknown.");
         }
-        foreach (var sid in GetMulti(fullObj, "tokenGroups"))
-            result.Sids.Add(SidToString(sid));
+        var tokenGroupSids = GetMulti(fullObj, "tokenGroups").Select(SidToString).ToList();
+        foreach (var sid in tokenGroupSids)
+            result.Sids.Add(sid);
 
-        _logger.LogInformation("Resolved {Count} SIDs for user '{User}'.", result.Sids.Count, username);
+        if (HasValidOptionalSingleString(searchHit, "distinguishedName"))
+            result.DistinguishedName = GetAttr(searchHit, "distinguishedName");
+        await ResolvePrincipalDnsAsync(serviceToken, result, tokenGroupSids, ct);
+
+        _logger.LogInformation("Resolved {Count} SIDs for user '{User}' ({DnCount} principal DNs, complete={Complete}).",
+            result.Sids.Count, username, result.PrincipalDns.Count, result.PrincipalDnsComplete);
         return result;
+    }
+
+    /// <summary>
+    /// Resolves the viewer's DN and the DNs of their token groups, so Active Roles owner placeholders
+    /// can be matched against managedBy, manager and secondary-owner references. Failures leave
+    /// <see cref="UserSidSet.PrincipalDnsComplete"/> false rather than throwing.
+    /// </summary>
+    private async Task ResolvePrincipalDnsAsync(string serviceToken, UserSidSet result, IReadOnlyCollection<string> groupSids, CancellationToken ct)
+    {
+        var complete = result.DistinguishedName.Length > 0;
+        if (complete)
+            result.PrincipalDns.Add(result.DistinguishedName);
+        var viewerDomain = DomainOf(result.DistinguishedName);
+
+        var pending = groupSids.Where(sid => sid.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var resolved = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var batch in pending.Chunk(20))
+        {
+            var batchSids = new HashSet<string>(batch, StringComparer.OrdinalIgnoreCase);
+            var filter = "(|" + string.Concat(batch.Select(sid => $"(objectSid={EscapeLdapValue(sid)})")) + ")";
+            try
+            {
+                var items = await SearchAsync(
+                    serviceToken, DirectoryDn, filter, "sub", new[] { "distinguishedName", "objectSid" }, ct,
+                    onIncomplete: () => complete = false);
+                foreach (var item in items)
+                {
+                    if (item.ValueKind != JsonValueKind.Object) continue;
+                    var sid = SidToString(GetAttr(item, "objectSid"));
+                    var dn = GetAttr(item, "distinguishedName");
+                    if (dn.Length == 0 || !batchSids.Contains(sid)) continue;
+                    // BUILTIN aliases share their SID across domains; only the viewer's own domain's is in the token.
+                    if (sid.StartsWith("S-1-5-32-", StringComparison.OrdinalIgnoreCase)
+                        && (viewerDomain is null || !string.Equals(DomainOf(dn), viewerDomain, StringComparison.OrdinalIgnoreCase)))
+                        continue;
+                    result.PrincipalDns.Add(dn);
+                    resolved.Add(sid);
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+            {
+                complete = false;
+                _logger.LogWarning(ex, "Resolving group DNs for '{User}' failed.", result.Username);
+            }
+        }
+
+        var unresolved = pending.Count(sid => !resolved.Contains(sid));
+        if (unresolved > 0)
+        {
+            complete = false;
+            _logger.LogInformation("{Count} token group SIDs for '{User}' did not resolve to a directory object.", unresolved, result.Username);
+        }
+        result.PrincipalDnsComplete = complete;
+    }
+
+    // The DC= suffix of a DN, or null when it has none.
+    private static string? DomainOf(string dn)
+    {
+        if (dn.StartsWith("DC=", StringComparison.OrdinalIgnoreCase)) return dn;
+        var index = dn.IndexOf(",DC=", StringComparison.OrdinalIgnoreCase);
+        return index < 0 ? null : dn[(index + 1)..];
     }
 
     /// <summary>
@@ -1006,18 +1248,24 @@ public static class PermissionScope
     /// <c>objectClass</c> (the shape returned by the service-account collection).
     /// </summary>
     public static bool IsVisibleTo(JsonElement element, UserSidSet user, ArPermissionModel model)
-        => IsVisibleTo(SegmentAttributes.EffectiveLinksOf(element), SegmentAttributes.ClassOf(element), user, model);
+        => IsVisibleTo(SegmentAttributes.EffectiveLinksOf(element), SegmentAttributes.ClassOf(element), user, model, DnOf(element));
 
     /// <summary>Evaluates visibility for a typed item that has been enriched during collection.</summary>
     public static bool IsVisibleTo(IPermissionScoped item, UserSidSet user, ArPermissionModel model)
-        => item != null && IsVisibleTo(item.EffectiveLinkGuids, item.ObjectClass, user, model);
+        => item != null && IsVisibleTo(item.EffectiveLinkGuids, item.ObjectClass, user, model, DnOf(item));
 
-    /// <summary>Core evaluation over an object's effective link GUIDs and structural class.</summary>
+    /// <summary>
+    /// Core evaluation over an object's effective link GUIDs, structural class and DN. The DN resolves
+    /// the Self trustee and Active Roles owner placeholders; without it they are undeterminable.
+    /// A link whose trustee cannot be determined never grants visibility and hides the object when its
+    /// template could deny List Object.
+    /// </summary>
     public static bool IsVisibleTo(
         IEnumerable<string> effectiveLinkGuids,
         string objectClass,
         UserSidSet user,
-        ArPermissionModel model)
+        ArPermissionModel model,
+        string? objectDn = null)
     {
         if (user == null || model == null || effectiveLinkGuids == null)
             return false;
@@ -1031,8 +1279,16 @@ public static class PermissionScope
                 throw new InvalidOperationException("Cannot evaluate delegated visibility because an effective Access Template Link is unavailable.");
 
             // The link must be trusteed to a SID the user holds (direct or via nested groups).
-            if (!link.TrusteeSids.Overlaps(user.Sids))
+            var match = MatchLink(link, user, model, objectDn);
+            if (match == TrusteeMatch.No)
                 continue;
+
+            if (match == TrusteeMatch.Unknown)
+            {
+                if (link.Template is null || link.Template.EffectivePermissionsUnavailable || link.Template.DeniesReadOn(objectClass))
+                    sawDeny = true;
+                continue;
+            }
 
             if (link.Template is null)
                 throw new InvalidOperationException("Cannot evaluate delegated visibility because a matching Access Template is unavailable.");
@@ -1049,6 +1305,85 @@ public static class PermissionScope
         // Deny (from a link the user is trusteed on) wins over any Allow.
         return sawAllow && !sawDeny;
     }
+
+    private enum TrusteeMatch { No, Unknown, Yes }
+
+    private static TrusteeMatch MatchLink(AccessTemplateLinkModel link, UserSidSet user, ArPermissionModel model, string? objectDn)
+    {
+        var result = TrusteeMatch.No;
+        foreach (var sid in link.TrusteeSids)
+        {
+            var match = MatchTrustee(sid, user, model, objectDn);
+            if (match == TrusteeMatch.Yes)
+                return match;
+            if (match == TrusteeMatch.Unknown)
+                result = match;
+        }
+        return result;
+    }
+
+    private static TrusteeMatch MatchTrustee(string sid, UserSidSet user, ArPermissionModel model, string? objectDn)
+    {
+        if (user.Sids.Contains(sid) || WellKnownTrustees.IsHeldByEveryViewer(sid))
+            return TrusteeMatch.Yes;
+
+        if (string.Equals(sid, WellKnownTrustees.Self, StringComparison.OrdinalIgnoreCase))
+        {
+            if (string.IsNullOrWhiteSpace(objectDn) || string.IsNullOrWhiteSpace(user.DistinguishedName))
+                return TrusteeMatch.Unknown;
+            return string.Equals(objectDn, user.DistinguishedName, StringComparison.OrdinalIgnoreCase)
+                ? TrusteeMatch.Yes
+                : TrusteeMatch.No;
+        }
+
+        if (WellKnownTrustees.OwnerAttributeOf(sid) is not null)
+        {
+            var references = model.OwnerReferences?.ReferencesOf(sid, objectDn);
+            if (references is null)
+                return TrusteeMatch.Unknown;
+            foreach (var reference in references)
+            {
+                if (user.PrincipalDns.Contains(reference))
+                    return TrusteeMatch.Yes;
+                if (ForeignPrincipalSid(reference) is { } foreignSid
+                    && (user.Sids.Contains(foreignSid) || WellKnownTrustees.IsHeldByEveryViewer(foreignSid)))
+                    return TrusteeMatch.Yes;
+            }
+            return references.Count == 0 || user.PrincipalDnsComplete ? TrusteeMatch.No : TrusteeMatch.Unknown;
+        }
+
+        return WellKnownTrustees.IsResolvedFromDirectory(sid) ? TrusteeMatch.No : TrusteeMatch.Unknown;
+    }
+
+    // The SID named by a CN=<SID>,CN=ForeignSecurityPrincipals,... reference, or null.
+    private static string? ForeignPrincipalSid(string dn)
+    {
+        var parts = dn.Split(',', 3);
+        if (parts.Length < 2
+            || !parts[0].StartsWith("CN=S-1-", StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(parts[1].Trim(), "CN=ForeignSecurityPrincipals", StringComparison.OrdinalIgnoreCase))
+            return null;
+        return parts[0][3..].Trim();
+    }
+
+    private static string DnOf(JsonElement element) =>
+        element.ValueKind == JsonValueKind.Object
+        && element.TryGetProperty("distinguishedName", out var dn) && dn.ValueKind == JsonValueKind.String
+            ? dn.GetString() ?? string.Empty
+            : string.Empty;
+
+    /// <summary>Reads the DN of a typed permission-scoped item (property names vary by type).</summary>
+    internal static string DnOf(IPermissionScoped item) => item switch
+    {
+        ADUserAccountDetailInfo u => u.Dn,
+        ExpiringUserInfo e => e.Dn,
+        ComputerBreakdownInfo c => c.Dn,
+        GovernanceKpiInfo k => k.Dn,
+        DomainInfo d => d.Dn,
+        ServerInfo => string.Empty, // ServerInfo has no DN
+        DomainControllerInfo dc => dc.Dn,
+        _ => string.Empty
+    } ?? string.Empty;
 
     /// <summary>
     /// Filters a sequence of raw AR items to those visible to <paramref name="user"/>. Returns the

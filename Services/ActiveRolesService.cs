@@ -613,17 +613,7 @@ public class ActiveRolesService
     }
 
     /// <summary>Reads the DN of a typed permission-scoped item (property names vary by type).</summary>
-    private static string DnOf(IPermissionScoped item) => item switch
-    {
-        ADUserAccountDetailInfo u => u.Dn,
-        ExpiringUserInfo e => e.Dn,
-        ComputerBreakdownInfo c => c.Dn,
-        GovernanceKpiInfo k => k.Dn,
-        DomainInfo d => d.Dn,
-        ServerInfo => string.Empty, // ServerInfo has no DN; scope stays empty (admin-only visibility)
-        DomainControllerInfo dc => dc.Dn,
-        _ => string.Empty
-    };
+    private static string DnOf(IPermissionScoped item) => PermissionScope.DnOf(item);
 
     /// <summary>Writes scope onto a typed permission-scoped item (setters are type-specific).</summary>
     private static void SetScope(IPermissionScoped item, IReadOnlyCollection<string> links, string objectClass)

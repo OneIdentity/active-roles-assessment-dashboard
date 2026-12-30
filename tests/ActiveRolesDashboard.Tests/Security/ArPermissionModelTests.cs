@@ -227,6 +227,163 @@ public class ArPermissionModelTests
         Assert.Empty(PermissionScope.VisibleItems((IEnumerable<Scoped>)null!, user, model));
     }
 
+    // ------------------------------------------------------------------ Well-known trustees
+
+    private const string ViewerDn = "CN=jdoe,OU=Staff,DC=test,DC=local";
+    private const string GroupDn = "CN=Help Desk,OU=Groups,DC=test,DC=local";
+    private const string ObjectDn = "CN=Target,OU=Groups,DC=test,DC=local";
+    private const string OtherDn = "CN=Other,OU=Staff,DC=test,DC=local";
+
+    private static UserSidSet Viewer(bool principalDnsComplete = true)
+    {
+        var viewer = User(UserSid, GroupSid);
+        viewer.DistinguishedName = ViewerDn;
+        viewer.PrincipalDns.Add(ViewerDn);
+        viewer.PrincipalDns.Add(GroupDn);
+        viewer.PrincipalDnsComplete = principalDnsComplete;
+        return viewer;
+    }
+
+    private static OwnerReferenceIndex Owners(string placeholder, string objectDn, params string[] references) => new()
+    {
+        ReferencesByPlaceholder = new Dictionary<string, IReadOnlyDictionary<string, IReadOnlyList<string>>>(StringComparer.OrdinalIgnoreCase)
+        {
+            [placeholder] = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase) { [objectDn] = references }
+        }
+    };
+
+    private static ArPermissionModel WithOwners(OwnerReferenceIndex? owners, params AccessTemplateLinkModel[] links) => new()
+    {
+        LinksByGuid = links.ToDictionary(l => l.LinkGuid, StringComparer.OrdinalIgnoreCase),
+        OwnerReferences = owners
+    };
+
+    [Theory]
+    [InlineData(WellKnownTrustees.Everyone)]
+    [InlineData(WellKnownTrustees.AuthenticatedUsers)]
+    public void Everyone_and_authenticated_users_apply_to_every_viewer(string sid)
+    {
+        var allow = Link("A", Template(allow: ["user"]), UserSid);
+
+        Assert.True(PermissionScope.IsVisibleTo(["W"], "user", User(UserSid), Model(null, Link("W", Template(allow: ["user"]), sid))));
+        Assert.False(PermissionScope.IsVisibleTo(["A", "W"], "user", User(UserSid), Model(null, allow, Link("W", Template(deny: ["user"]), sid))));
+    }
+
+    [Fact]
+    public void Self_applies_only_to_the_viewers_own_object()
+    {
+        var model = Model(null, Link("S", Template(allow: ["user"]), WellKnownTrustees.Self));
+
+        Assert.True(PermissionScope.IsVisibleTo(["S"], "user", Viewer(), model, ViewerDn.ToUpperInvariant()));
+        Assert.False(PermissionScope.IsVisibleTo(["S"], "user", Viewer(), model, OtherDn));
+        Assert.False(PermissionScope.IsVisibleTo(["S"], "user", Viewer(), model));
+    }
+
+    [Fact]
+    public void Self_deny_hides_the_object_when_either_dn_is_unknown()
+    {
+        var model = Model(null,
+            Link("A", Template(allow: ["user"]), UserSid),
+            Link("S", Template(deny: ["user"]), WellKnownTrustees.Self));
+
+        Assert.True(PermissionScope.IsVisibleTo(["A", "S"], "user", Viewer(), model, OtherDn));
+        Assert.False(PermissionScope.IsVisibleTo(["A", "S"], "user", Viewer(), model, ViewerDn));
+        Assert.False(PermissionScope.IsVisibleTo(["A", "S"], "user", Viewer(), model));
+        Assert.False(PermissionScope.IsVisibleTo(["A", "S"], "user", User(UserSid), model, OtherDn));
+    }
+
+    [Theory]
+    [InlineData(WellKnownTrustees.PrimaryOwner)]
+    [InlineData(WellKnownTrustees.SecondaryOwners)]
+    [InlineData(WellKnownTrustees.Manager)]
+    public void Owner_placeholder_matches_the_viewer_their_groups_or_a_foreign_principal(string placeholder)
+    {
+        var link = Link("P", Template(allow: ["group"]), placeholder);
+        bool Visible(params string[] references) => PermissionScope.IsVisibleTo(
+            ["P"], "group", Viewer(), WithOwners(Owners(placeholder, ObjectDn, references), link), ObjectDn);
+
+        Assert.True(Visible(ViewerDn));
+        Assert.True(Visible(OtherDn, GroupDn.ToUpperInvariant()));
+        Assert.True(Visible($"CN={GroupSid},CN=ForeignSecurityPrincipals,DC=other,DC=local"));
+        Assert.False(Visible(OtherDn));
+        Assert.False(Visible());
+    }
+
+    [Fact]
+    public void Owner_placeholder_does_not_carry_over_to_other_objects_or_placeholders()
+    {
+        var owners = Owners(WellKnownTrustees.PrimaryOwner, ObjectDn, ViewerDn);
+        var primary = WithOwners(owners, Link("P", Template(allow: ["group"]), WellKnownTrustees.PrimaryOwner));
+        var manager = WithOwners(owners, Link("M", Template(allow: ["group"]), WellKnownTrustees.Manager));
+
+        Assert.True(PermissionScope.IsVisibleTo(["P"], "group", Viewer(), primary, ObjectDn));
+        Assert.False(PermissionScope.IsVisibleTo(["P"], "group", Viewer(), primary, OtherDn));
+        Assert.False(PermissionScope.IsVisibleTo(["M"], "group", Viewer(), manager, ObjectDn));
+    }
+
+    [Fact]
+    public void Undeterminable_owner_placeholder_hides_on_deny_and_never_grants()
+    {
+        var allow = Link("A", Template(allow: ["group"]), UserSid);
+        var deny = Link("D", Template(deny: ["group"]), WellKnownTrustees.PrimaryOwner);
+        const string configDn = "CN=Stats,CN=Configuration";
+        bool Visible(OwnerReferenceIndex? owners, UserSidSet viewer, string? dn, params AccessTemplateLinkModel[] links)
+            => PermissionScope.IsVisibleTo(links.Select(l => l.LinkGuid), "group", viewer, WithOwners(owners, links), dn);
+
+        Assert.True(Visible(Owners(WellKnownTrustees.PrimaryOwner, ObjectDn, OtherDn), Viewer(), ObjectDn, allow, deny));
+        Assert.False(Visible(Owners(WellKnownTrustees.PrimaryOwner, ObjectDn, OtherDn), Viewer(principalDnsComplete: false), ObjectDn, allow, deny));
+        Assert.True(Visible(Owners(WellKnownTrustees.PrimaryOwner, ObjectDn), Viewer(principalDnsComplete: false), ObjectDn, allow, deny));
+        Assert.False(Visible(null, Viewer(), ObjectDn, allow, deny));
+        Assert.False(Visible(Owners(WellKnownTrustees.PrimaryOwner, ObjectDn, OtherDn), Viewer(), null, allow, deny));
+        Assert.False(Visible(Owners(WellKnownTrustees.PrimaryOwner, configDn, OtherDn), Viewer(), configDn, allow, deny));
+        Assert.False(Visible(Owners(WellKnownTrustees.PrimaryOwner, ObjectDn, OtherDn), Viewer(principalDnsComplete: false), ObjectDn,
+            Link("P", Template(allow: ["group"]), WellKnownTrustees.PrimaryOwner)));
+    }
+
+    [Theory]
+    [InlineData("S-1-5-4")]
+    [InlineData("S-1-5-15")]
+    [InlineData("S-1-3-0")]
+    [InlineData("S-1-107144191112803-1-9")]
+    public void Context_dependent_trustee_hides_on_possible_deny_and_never_grants(string sid)
+    {
+        var allow = Link("A", Template(allow: ["user"]), UserSid);
+        bool Visible(params AccessTemplateLinkModel[] links)
+            => PermissionScope.IsVisibleTo(links.Select(l => l.LinkGuid), "user", Viewer(), Model(null, links), ObjectDn);
+
+        Assert.False(Visible(allow, Link("D", Template(deny: ["user"]), sid)));
+        Assert.False(Visible(allow, Link("D", null, sid)));
+        Assert.True(Visible(allow, Link("D", Template(deny: ["group"]), sid)));
+        Assert.False(Visible(Link("D", Template(allow: ["user"]), sid)));
+    }
+
+    [Theory]
+    [InlineData("S-1-5-18")]
+    [InlineData("S-1-5-32-544")]
+    [InlineData("S-1-5-7")]
+    public void Directory_resolved_trustee_outside_the_token_does_not_apply(string sid)
+    {
+        var model = Model(null, Link("A", Template(allow: ["user"]), UserSid), Link("D", Template(deny: ["user"]), sid));
+
+        Assert.True(PermissionScope.IsVisibleTo(["A", "D"], "user", Viewer(), model, ObjectDn));
+    }
+
+    [Fact]
+    public void Raw_and_typed_items_supply_their_dn()
+    {
+        var model = Model(null, Link("S", Template(allow: ["user"]), WellKnownTrustees.Self));
+        var raw = JsonSerializer.SerializeToElement(new Dictionary<string, object>
+        {
+            ["objectClass"] = "user",
+            ["distinguishedName"] = ViewerDn,
+            [SegmentAttributes.EffectiveLinksAttribute] = "CN=S,CN=AT Links,CN=Configuration"
+        });
+
+        Assert.True(model.IsVisible(raw, Viewer()));
+        Assert.True(model.IsVisible(new ADUserAccountDetailInfo { Dn = ViewerDn, EffectiveLinkGuids = ["S"], ObjectClass = "user" }, Viewer()));
+        Assert.False(model.IsVisible(new ADUserAccountDetailInfo { Dn = OtherDn, EffectiveLinkGuids = ["S"], ObjectClass = "user" }, Viewer()));
+    }
+
     // ------------------------------------------------------------------ ArPermissionModel
 
     [Fact]

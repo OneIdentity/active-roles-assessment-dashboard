@@ -301,6 +301,8 @@ public class DashboardDataFilteringTests : IDisposable
     {
         var app = DelegatedApp();
         Directory(OwnSid, HelpDeskSid);
+        _server.WithSearch("objectSid=",
+            [new JsonObject { ["distinguishedName"] = "CN=Help Desk,DC=test,DC=local", ["objectSid"] = HelpDeskSid }], priority: 10);
         var http = ViewerHttp();
         var data = app.Services.GetRequiredService<DashboardDataService>();
         var access = new DashboardAccess();
@@ -315,6 +317,9 @@ public class DashboardDataFilteringTests : IDisposable
         Assert.True(second.UniqueUserSearchResult);
         Assert.True(second.TokenGroupsResponseWellFormed);
         Assert.Equal(first.Sids.Order(), second.Sids.Order());
+        Assert.Equal("CN=Admin,DC=test,DC=local", second.DistinguishedName);
+        Assert.Equal(new[] { "CN=Admin,DC=test,DC=local", "CN=Help Desk,DC=test,DC=local" }.Order(), second.PrincipalDns.Order());
+        Assert.True(second.PrincipalDnsComplete);
         Assert.Equal(1, SidLookups());
     }
 
@@ -328,7 +333,7 @@ public class DashboardDataFilteringTests : IDisposable
         var data = app.Services.GetRequiredService<DashboardDataService>();
 
         await Assert.ThrowsAsync<InvalidDataException>(() => data.GetViewerSidSetAsync(http, new DashboardAccess()));
-        Assert.Null(http.Session.GetString("ViewerSidsV2"));
+        Assert.Null(http.Session.GetString("ViewerSidsV3"));
         await Assert.ThrowsAsync<InvalidDataException>(() => data.GetViewerSidSetAsync(http, new DashboardAccess()));
         Assert.Equal(2, SidLookups());
     }
@@ -343,7 +348,7 @@ public class DashboardDataFilteringTests : IDisposable
         var data = app.Services.GetRequiredService<DashboardDataService>();
 
         await Assert.ThrowsAsync<InvalidDataException>(() => data.GetViewerSidSetAsync(http, new DashboardAccess()));
-        Assert.Null(http.Session.GetString("ViewerSidsV2"));
+        Assert.Null(http.Session.GetString("ViewerSidsV3"));
         await Assert.ThrowsAsync<InvalidDataException>(() => data.GetViewerSidSetAsync(http, new DashboardAccess()));
         Assert.Equal(2, SidLookups());
     }
@@ -431,17 +436,19 @@ public class DashboardDataFilteringTests : IDisposable
     }
 
     [Fact]
-    public void Clearing_viewer_sid_cache_removes_both_formats_only()
+    public void Clearing_viewer_sid_cache_removes_all_formats_only()
     {
         var session = new DashboardDataServiceTests.InMemorySession();
         session.SetString("ViewerSids", "legacy");
-        session.SetString("ViewerSidsV2", "current");
+        session.SetString("ViewerSidsV2", "previous");
+        session.SetString("ViewerSidsV3", "current");
         session.SetString("other", "retained");
 
         DashboardDataService.ClearViewerSidSet(session);
 
         Assert.Null(session.GetString("ViewerSids"));
         Assert.Null(session.GetString("ViewerSidsV2"));
+        Assert.Null(session.GetString("ViewerSidsV3"));
         Assert.Equal("retained", session.GetString("other"));
     }
 
