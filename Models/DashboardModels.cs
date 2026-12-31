@@ -3852,6 +3852,15 @@ public class AdLdsOverviewTotals
     /// <summary>True when <paramref name="kpiKey"/> is one of the AD LDS hidden KPIs.</summary>
     public static bool IsKpi(string kpiKey) => Metrics.Any(m => string.Equals(m.KpiId, kpiKey, StringComparison.OrdinalIgnoreCase));
 
+    public const string UnavailableError = "AD LDS is not available.";
+
+    /// <summary>
+    /// Reports the AD LDS KPIs as errors unless <paramref name="available"/>. With no partitions the
+    /// KPIs sum to zero, which must not read as a clean result.
+    /// </summary>
+    public static Func<string, (int Count, string? Error)> Gate(Func<string, (int Count, string? Error)> lookup, bool available) =>
+        available ? lookup : key => IsKpi(key) ? (0, UnavailableError) : lookup(key);
+
     /// <summary>True when at least one partition is present and discovery or visibility succeeded.</summary>
     [JsonIgnore]
     public bool IsAvailable => Error == null && Partitions.Count > 0;

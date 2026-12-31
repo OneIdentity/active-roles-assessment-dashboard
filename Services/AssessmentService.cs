@@ -79,7 +79,8 @@ public class AssessmentService
 
         double weightedPenalty = 0;
         double maxPenalty = 0;
-        var kpiLookup = _exclusions.LookupFor(summary);
+        // AD LDS rules are not applicable without an available AD LDS partition.
+        var kpiLookup = AdLdsOverviewTotals.Gate(_exclusions.LookupFor(summary), summary.AdLdsTotals?.IsAvailable == true);
 
         foreach (var rule in ruleSet.Rules.Where(r => r.Types.Contains(type)))
         {

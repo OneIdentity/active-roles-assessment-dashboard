@@ -355,6 +355,93 @@ public class AssessmentServiceTests : IDisposable
         Assert.DoesNotContain(model.Sections.SelectMany(s => s.Tiles), t => t.Label == "N/A");
     }
 
+    // --- AD LDS -----------------------------------------------------------------
+
+    private static readonly (string RuleId, string AdEquivalent)[] AdLdsRules =
+    [
+        ("LDS-PasswordNotRequired", "SEC-PasswordNotRequired"),
+        ("LDS-PasswordNeverExpires", "SEC-PasswordNeverExpires"),
+        ("LDS-PasswordExpired", "HYG-ExpiredUsers"),
+        ("LDS-LockedUsers", "HYG-UserAccountLockedOut")
+    ];
+
+    private static AssessmentRule Rule(string id) => AssessmentRuleLibrary.All.Single(r => r.Id == id);
+
+    private static DashboardSummary AdLdsSummary(bool available, int count)
+    {
+        var summary = new DashboardSummary
+        {
+            AdLdsTotals = available
+                ? new AdLdsOverviewTotals { Partitions = [new AdLdsOverviewPartition { NamingContext = "DC=app" }] }
+                : new AdLdsOverviewTotals()
+        };
+        foreach (var key in AdLdsOverviewTotals.KpiIds)
+            summary.KpiResults[key] = new Models.Definitions.KpiResult(count, null);
+        return summary;
+    }
+
+    [Fact]
+    public void Ad_lds_rules_join_the_frameworks_of_their_ad_equivalents_except_active_directory()
+    {
+        foreach (var (id, equivalent) in AdLdsRules)
+        {
+            var rule = Rule(id);
+            var expected = Rule(equivalent).Types.Where(t => t != AssessmentType.ActiveDirectory).Append(AssessmentType.AdLds);
+
+            Assert.True(AdLdsOverviewTotals.IsKpi(rule.KpiKey), id);
+            Assert.Equal(expected.OrderBy(t => t), rule.Types.OrderBy(t => t));
+        }
+        Assert.Equal(AdLdsRules.Select(r => r.RuleId).Order(),
+            AssessmentRuleLibrary.ForType(AssessmentType.AdLds).Select(r => r.Id).Order());
+        Assert.DoesNotContain(AssessmentRuleLibrary.ForType(AssessmentType.ActiveDirectory), r => AdLdsOverviewTotals.IsKpi(r.KpiKey));
+    }
+
+    [Theory]
+    [InlineData(AssessmentType.AdLds)]
+    [InlineData(AssessmentType.Nis2)]
+    [InlineData(AssessmentType.Gdpr)]
+    public void Ad_lds_rules_are_not_applicable_without_available_partitions(AssessmentType type)
+    {
+        var withoutAdLds = _service.Evaluate(AdLdsSummary(available: false, count: 50), type);
+        var adLdsChecks = withoutAdLds.Categories.SelectMany(c => c.Checks).Where(c => c.RuleId.StartsWith("LDS-")).ToList();
+
+        Assert.NotEmpty(adLdsChecks);
+        Assert.All(adLdsChecks, c =>
+        {
+            Assert.Equal(AssessmentStatus.NotApplicable, c.Status);
+            Assert.Equal(AdLdsOverviewTotals.UnavailableError, c.Error);
+        });
+    }
+
+    [Fact]
+    public void Ad_lds_rules_score_partition_counts_when_available()
+    {
+        var clean = _service.Evaluate(AdLdsSummary(available: true, count: 0), AssessmentType.AdLds);
+        var risky = _service.Evaluate(AdLdsSummary(available: true, count: 50), AssessmentType.AdLds);
+
+        Assert.Equal((4, 4, 0, "A"), (clean.TotalChecks, clean.PassCount, clean.NotApplicableCount, clean.Grade));
+        Assert.Equal((4, 0), (risky.FailCount, risky.NotApplicableCount));
+        Assert.Equal(50, Check(risky, "LDS-LockedUsers").Count);
+    }
+
+    [Fact]
+    public void Missing_ad_lds_gives_frameworks_no_free_passes()
+    {
+        DashboardSummary WithAdFailure(bool available)
+        {
+            var summary = AdLdsSummary(available, count: 0);
+            summary.KpiResults["PasswordNotRequired"] = new Models.Definitions.KpiResult(3, null);
+            return summary;
+        }
+
+        var unavailable = _service.Evaluate(WithAdFailure(available: false), AssessmentType.Nis2);
+        var clean = _service.Evaluate(WithAdFailure(available: true), AssessmentType.Nis2);
+
+        Assert.Equal(clean.PassCount - 3, unavailable.PassCount);
+        Assert.Equal(clean.NotApplicableCount + 3, unavailable.NotApplicableCount);
+        Assert.True(unavailable.Score < clean.Score);
+    }
+
     public void Dispose()
     {
         try { Directory.Delete(_root, true); } catch { }

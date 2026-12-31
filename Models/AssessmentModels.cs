@@ -30,7 +30,8 @@ public enum AssessmentType
     Fadp,
     PciDss,
     ActiveRoles,
-    Exchange
+    Exchange,
+    AdLds
 }
 
 /// <summary>Display metadata for assessment types (labels shown in the UI and stored files).</summary>
@@ -62,7 +63,8 @@ public static class AssessmentTypeInfo
         AssessmentType.Fadp,
         AssessmentType.PciDss,
         AssessmentType.ActiveRoles,
-        AssessmentType.Exchange
+        AssessmentType.Exchange,
+        AssessmentType.AdLds
     };
 
     public static string DisplayName(AssessmentType type) =>
@@ -96,12 +98,13 @@ public static class AssessmentTypeInfo
         AssessmentType.PciDss => "PCI DSS (Requirements 7 & 8 - Access Control)",
         AssessmentType.ActiveRoles => "Active Roles Configuration",
         AssessmentType.Exchange => "Exchange (On-Premises)",
+        AssessmentType.AdLds => "AD LDS (Application Users)",
         _ => type.ToString()
     };
 
     /// <summary>
     /// Optional scope/disclaimer text for an assessment type. Returned as a non-empty string
-    /// only for frameworks that need an explicit scope statement (currently Entra, GDPR, DORA, HIPAA, SOX, TSA, CAF, Cyber Essentials, Cyber Essentials Plus, DSPT, DfE Cyber Standards, HDS, BSI/KRITIS, CyFun, FADP, NIST SP 800-171 and Exchange); empty otherwise.
+    /// only for frameworks that need an explicit scope statement (currently Entra, GDPR, DORA, HIPAA, SOX, TSA, CAF, Cyber Essentials, Cyber Essentials Plus, DSPT, DfE Cyber Standards, HDS, BSI/KRITIS, CyFun, FADP, NIST SP 800-171, Exchange and AD LDS); empty otherwise.
     /// Shown as a banner in the Assessments UI and as a leading section in exported reports.
     /// </summary>
     public static string Description(AssessmentType type)
@@ -272,6 +275,14 @@ public static class AssessmentTypeInfo
             "does NOT assess mail flow, transport rules, connectors, anti-spam/anti-malware, client access, TLS/" +
             "encryption, journaling content, Exchange server patch level, or Exchange Online / Microsoft 365 " +
             "workloads, and it is not a determination of Exchange security posture.",
+        AssessmentType.AdLds =>
+            "This assessment evaluates AD LDS (Active Directory Lightweight Directory Services) application-user " +
+            "indicators surfaced through Active Roles across the AD LDS partitions Active Roles manages: users " +
+            "where a password is not required, non-expiring and expired passwords, and locked-out users. Bind " +
+            "proxy users are excluded because their credentials are held in Active Directory. When no AD LDS " +
+            "partition is available, its checks are reported as not applicable. It does NOT assess AD LDS " +
+            "instance configuration, schema, replication, partition ACLs, password policy, or the applications " +
+            "that use AD LDS, and it is not a determination of AD LDS security posture.",
         _ => string.Empty
     };
 }
@@ -521,6 +532,17 @@ public static class AssessmentRuleLibrary
     // distribution-group ownership/emptiness). These give admins a focused "how healthy is my
     // Exchange org?" scorecard analogous to the Active Directory and Active Roles assessments.
     private static readonly AssessmentType[] ExchangeOnly = { AssessmentType.Exchange };
+
+    // AD LDS application-user rules join the frameworks of their AD equivalents. The AD
+    // assessment is excluded because it is scoped to AD domains (as with Entra); the AD LDS
+    // assessment is always included.
+    private static readonly AssessmentType[] AdLdsOnly = { AssessmentType.AdLds };
+    private static readonly AssessmentType[] AdLdsCredentialComplianceGdpr = WithAdLds(CredentialComplianceGdpr);
+    private static readonly AssessmentType[] AdLdsComplianceGdpr = WithAdLds(ComplianceGdpr);
+    private static readonly AssessmentType[] AdLdsComplianceNoCis = WithAdLds(ComplianceNoCis);
+
+    private static AssessmentType[] WithAdLds(AssessmentType[] types) =>
+        types.Where(t => t != AssessmentType.ActiveDirectory).Prepend(AssessmentType.AdLds).ToArray();
 
     public static readonly IReadOnlyList<AssessmentRule> All = new List<AssessmentRule>
     {
@@ -1597,6 +1619,55 @@ public static class AssessmentRuleLibrary
             Types = ExchangeDelegation,
             WarnThreshold = 10, FailThreshold = 25,
             Recommendation = "Review Send on Behalf delegations. While messages are marked as sent on behalf of the owner (preserving some accountability), excessive delegation still broadens mailbox access. Remove delegations that are no longer needed and re-attest the remainder periodically."
+        },
+
+        // --- AD LDS application users ----------------------------------------
+        // AD LDS equivalents of the AD credential and account rules. Counts cover application
+        // users only (bind proxies are excluded) and are not applicable when no AD LDS
+        // partition is available.
+        new()
+        {
+            Id = "LDS-PasswordNotRequired",
+            Title = "AD LDS application users where a password is not required",
+            CategoryName = "AD LDS Application Users",
+            KpiKey = AdLdsOverviewTotals.PasswordNotRequiredKpiId,
+            Severity = AssessmentSeverity.Critical,
+            Types = AdLdsCredentialComplianceGdpr,
+            WarnThreshold = 1, FailThreshold = 1,
+            Recommendation = "Clear ms-DS-UserPasswordNotRequired on AD LDS application users so every account requires a password."
+        },
+        new()
+        {
+            Id = "LDS-PasswordNeverExpires",
+            Title = "AD LDS application users whose password never expires",
+            CategoryName = "AD LDS Application Users",
+            KpiKey = AdLdsOverviewTotals.PasswordNeverExpiresKpiId,
+            Severity = AssessmentSeverity.Medium,
+            Types = AdLdsComplianceGdpr,
+            WarnThreshold = 5, FailThreshold = 25,
+            Recommendation = "Limit non-expiring AD LDS passwords (msDS-UserDontExpirePassword) to approved application service identities with strong secrets."
+        },
+        new()
+        {
+            Id = "LDS-PasswordExpired",
+            Title = "AD LDS application users with an expired password",
+            CategoryName = "AD LDS Application Users",
+            KpiKey = AdLdsOverviewTotals.PasswordExpiredKpiId,
+            Severity = AssessmentSeverity.Medium,
+            Types = AdLdsComplianceNoCis,
+            WarnThreshold = 1, FailThreshold = 10,
+            Recommendation = "Reset or remove AD LDS application users whose password has expired; unused accounts add attack surface."
+        },
+        new()
+        {
+            Id = "LDS-LockedUsers",
+            Title = "Currently locked-out AD LDS application users",
+            CategoryName = "AD LDS Application Users",
+            KpiKey = AdLdsOverviewTotals.LockedUsersKpiId,
+            Severity = AssessmentSeverity.Low,
+            Types = AdLdsOnly,
+            WarnThreshold = 5, FailThreshold = 20,
+            Recommendation = "Investigate repeated AD LDS lockouts; they can indicate misconfiguration or password guessing against the application directory."
         }
     };
     /// <summary>Returns the rules applicable to the given assessment type.</summary>

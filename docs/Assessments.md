@@ -90,6 +90,7 @@ Every framework is honestly **scoped**: it evaluates only the identity/access an
 | `PciDss` | PCI DSS (Requirements 7 & 8 - Access Control) | ✔ |
 | `ActiveRoles` | Active Roles Configuration | — |
 | `Exchange` | Exchange (On-Premises) | ✔ |
+| `AdLds` | AD LDS (Application Users) | ✔ |
 
 ### Rule groupings (which frameworks share rules)
 
@@ -106,6 +107,8 @@ Rules are assigned to reusable framework groupings so a control can be defined o
 | `EntraGovernance` | Entra, NIS2, CIS, NIST, NEN 7510, ISO 27001, GDPR, FADP, DORA, HIPAA, SOX, TSA, CAF, Cyber Essentials, Cyber Essentials Plus, DSPT, DfE, HDS, BSI/KRITIS, CyFun, PCI DSS, 800-171 (**AD excluded** — it has its own AD-scoped group/user rules) |
 | `ExchangeDelegation` | Exchange + NIS2, CIS, NIST, NEN 7510, ISO 27001, GDPR, FADP, DORA, HIPAA, SOX, TSA, CAF, Cyber Essentials, Cyber Essentials Plus, DSPT, DfE, HDS, BSI/KRITIS, CyFun, PCI DSS, 800-171 (**AD, Entra and Active Roles excluded** — mailbox delegation is an Exchange data-access surface, not a directory-object concern) |
 | `ExchangeOnly` | Exchange only (product-scoped mailbox / group hygiene rules) |
+| `AdLdsCredentialComplianceGdpr` / `AdLdsComplianceGdpr` / `AdLdsComplianceNoCis` | AD LDS + the matching AD grouping (`CredentialComplianceGdpr` / `ComplianceGdpr` / `ComplianceNoCis`) (**AD excluded** — it is scoped to AD domains) |
+| `AdLdsOnly` | AD LDS only |
 | `ActiveRolesGdpr` | Active Roles + GDPR, FADP, DORA, HIPAA, SOX, TSA, CAF, Cyber Essentials, Cyber Essentials Plus, DSPT, DfE, HDS, BSI/KRITIS, CyFun, PCI DSS, 800-171 |
 | `ActiveRolesDora` | Active Roles, DORA |
 | `AdOnly` | AD only |
@@ -237,6 +240,19 @@ Mailbox delegation grants one identity access to another's mailbox. It is legiti
 | `EXO-SendAsDelegation` | Mailboxes with Send As delegation | `ExchangeSendAsKpi` | High | 5 / 15 | ExchangeDelegation |
 | `EXO-SendOnBehalfDelegation` | Mailboxes with Send on Behalf delegation | `ExchangeSendOnBehalfKpi` | Medium | 10 / 25 | ExchangeDelegation |
 
+### AD LDS Application Users
+
+AD LDS equivalents of the AD credential and account rules. Each rule joins the frameworks of its AD equivalent (except the Active Directory assessment) and the AD LDS assessment. Counts cover AD LDS **application users** across the partitions Active Roles manages; bind proxy users are excluded because their credentials are held in AD. The counts reuse the AD LDS inventory already collected for the dashboard Overview. When no AD LDS partition is available (none managed, collection failure, or no AD LDS visibility for the viewer), these rules are **Not Applicable**, so missing AD LDS never earns a Pass.
+
+| Rule Id | Title | KPI Key | Severity | Warn/Fail | Applies to |
+|---------|-------|---------|----------|-----------|-----------|
+| `LDS-PasswordNotRequired` | AD LDS application users where a password is not required | `AdLdsExposurePasswordNotRequired` | Critical | 1 / 1 | AdLdsCredentialComplianceGdpr (as `SEC-PasswordNotRequired`) |
+| `LDS-PasswordNeverExpires` | AD LDS application users whose password never expires | `AdLdsExposurePasswordNeverExpires` | Medium | 5 / 25 | AdLdsComplianceGdpr (as `SEC-PasswordNeverExpires`) |
+| `LDS-PasswordExpired` | AD LDS application users with an expired password | `AdLdsExposurePasswordExpired` | Medium | 1 / 10 | AdLdsComplianceNoCis (as `HYG-ExpiredUsers`) |
+| `LDS-LockedUsers` | Currently locked-out AD LDS application users | `AdLdsExposureLockedUsers` | Low | 5 / 20 | AdLdsOnly (as `HYG-UserAccountLockedOut`) |
+
+The standalone assessment tool runs only the Active Directory, Entra ID and Exchange assessments, so it does not evaluate these rules.
+
 ### Active Roles Configuration
 
 | Rule Id | Title | KPI Key | Severity | Warn/Fail | Comparison | Applies to |
@@ -336,5 +352,9 @@ Computed from enriched telemetry rather than a single object search:
 | `ExchangeFullAccessDelegatesKpi` | Mailboxes with Full Access delegation (user-to-user) | Exchange mailbox `msExchMailboxSecurityDescriptor` (shared/room/equipment self-entries excluded) |
 | `ExchangeSendAsKpi` | Mailboxes with Send As delegation | Exchange mailbox `nTSecurityDescriptor` Send-As ACEs |
 | `ExchangeSendOnBehalfKpi` | Mailboxes with Send on Behalf delegation | Exchange mailbox `publicDelegates` |
+| `AdLdsExposurePasswordNotRequired` | AD LDS application users where a password is not required | AD LDS inventory `ms-DS-UserPasswordNotRequired` |
+| `AdLdsExposurePasswordNeverExpires` | AD LDS application users whose password never expires | AD LDS inventory `msDS-UserDontExpirePassword` |
+| `AdLdsExposurePasswordExpired` | AD LDS application users with an expired password | AD LDS inventory `msDS-UserPasswordExpired` |
+| `AdLdsExposureLockedUsers` | Locked-out AD LDS application users | AD LDS inventory `ms-DS-UserAccountAutoLocked` |
 
 > A KPI that errors or cannot be collected causes its rule(s) to be reported as **Not Applicable** rather than failing.
