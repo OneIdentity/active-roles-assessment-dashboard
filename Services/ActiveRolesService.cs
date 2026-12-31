@@ -177,11 +177,13 @@ public class ActiveRolesService
     }
 
 
-    public async Task<DashboardSummary> GetDashboardSummaryAsync(string token, KpiSettings? kpiSettings = null, UserSettings? userSettings = null, bool skipOverviewTotals = false, OverviewTotalsCache? cachedTotals = null)
+    public async Task<DashboardSummary> GetDashboardSummaryAsync(string token, KpiSettings? kpiSettings = null, UserSettings? userSettings = null, bool skipOverviewTotals = false, OverviewTotalsCache? cachedTotals = null, AdLdsOverviewTotals? adLdsTotals = null)
     {
         var settings = kpiSettings ?? new KpiSettings();
         var config = _configMonitor.CurrentValue;
         var summary = new DashboardSummary();
+        if (adLdsTotals is not null)
+            summary.AdLdsTotals = adLdsTotals;
         summary.EntraLargeGroupMemberThreshold = config.Entra.LargeGroupMemberThreshold;
         summary.DynamicGroupExpensiveRuleThreshold = config.DynamicGroupExpensiveRuleThreshold;
 

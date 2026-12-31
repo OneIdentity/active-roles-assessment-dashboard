@@ -2369,6 +2369,23 @@ public class DashboardSummary
     }
 
     /// <summary>
+    /// Returns a shallow per-viewer copy whose result dictionaries are independent, so applying a
+    /// segment filter, re-evaluating KPIs or setting viewer flags never changes this (shared) instance.
+    /// </summary>
+    public DashboardSummary CopyForViewer()
+    {
+        var clone = (DashboardSummary)MemberwiseClone();
+        clone.KpiResults = KpiResults;
+        clone.CollectedDatasets = CollectedDatasets;
+        clone.DefinitionDetailTables = DefinitionDetailTables;
+        lock (ExchangeKpis)
+        {
+            clone.ExchangeKpis = new Dictionary<string, GovernanceKpiSummary>(ExchangeKpis, StringComparer.OrdinalIgnoreCase);
+        }
+        return clone;
+    }
+
+    /// <summary>
     /// Shared staleness guard: true when this summary's Entra group membership has not finished
     /// loading, so the membership-dependent Entra Groups KPIs (Empty Groups, No Group Owner,
     /// Guest-Containing Groups, Single-Owner Groups, Large Groups) may be inaccurate. Consumed by
@@ -2400,6 +2417,8 @@ public class DashboardSummary
             map["Computers"] = new(Computers.Items, Computers.Error);
             if (EntraTotals is not null)
                 map[EntraTotalsSummary.DatasetId] = new(EntraTotals.ToDatasetItems(), EntraTotals.Error);
+            foreach (var (id, dataset) in (AdLdsTotals ?? new AdLdsOverviewTotals()).ToDatasets())
+                map[id] = dataset;
             return map;
         }
     }
@@ -2512,6 +2531,9 @@ public class DashboardSummary
     public ADGroupsSummary ADGroups { get; set; } = new();
     public ComputersSummary Computers { get; set; } = new();
     public EntraTotalsSummary EntraTotals { get; set; } = new();
+
+    /// <summary>AD LDS counts contributing to the main overview, already scoped to the viewer.</summary>
+    public AdLdsOverviewTotals AdLdsTotals { get; set; } = new();
     public DomainControllersSummary DomainControllers { get; set; } = new();
     public ComputerBreakdownSummary ComputerClients { get; set; } = new();
     public ComputerBreakdownSummary ComputerServers { get; set; } = new();
@@ -2708,6 +2730,7 @@ public class DashboardSummary
 
         var effectiveDomains = FilterByDomain(filter.DomainSelection);
         EntraTotals = EntraTotals.Filter(filter.TenantSelection);
+        AdLdsTotals = (AdLdsTotals ?? new AdLdsOverviewTotals()).Filter(filter.PartitionSelection);
 
         AdVisible = effectiveDomains.Count > 0;
         EntraVisible = EntraTotals.Tenants.Count > 0;
@@ -2743,12 +2766,14 @@ public class DashboardSummary
         "ADUserAccounts" =>
         [
             ("Active Directory", ADUserAccounts.Error != null ? 0 : ADUserAccounts.TotalCount),
-            ("Entra ID", EntraTotals.Error != null ? 0 : EntraTotals.CountFor(EntraObjectType.User))
+            ("Entra ID", EntraTotals.Error != null ? 0 : EntraTotals.CountFor(EntraObjectType.User)),
+            .. AdLdsSplit(AdLdsTotals?.UsersDataset())
         ],
         "ADGroups" =>
         [
             ("Active Directory", ADGroups.Error != null ? 0 : ADGroups.TotalCount),
-            ("Entra ID", EntraTotals.Error != null ? 0 : EntraGroupsTotal)
+            ("Entra ID", EntraTotals.Error != null ? 0 : EntraGroupsTotal),
+            .. AdLdsSplit(AdLdsTotals?.GroupsDataset())
         ],
         "Computers" =>
         [
@@ -2789,6 +2814,13 @@ public class DashboardSummary
             : EntraGroupsByTenant().ToList(),
         _ => []
     };
+
+    // AD LDS appears only when partitions exist and the count is available, so environments
+    // without AD LDS (or with failed collection) get no empty slice.
+    private static IEnumerable<(string Source, int Count)> AdLdsSplit(Definitions.DatasetResult? dataset) =>
+        dataset is { Error: null, Items.Count: > 0 }
+            ? [(AdLdsOverviewTotals.SourceName, dataset.Items.Sum(i => i.GetProperty(AdLdsOverviewTotals.CountAttribute).GetInt32()))]
+            : [];
 
     /// <summary>
     /// Returns a detail table (columns + rows) for a KPI, for use in exports.
@@ -3741,6 +3773,89 @@ public class OverviewTotalsCache
     public ADGroupsSummary ADGroups { get; set; } = new();
     public ComputersSummary Computers { get; set; } = new();
     public EntraTotalsSummary EntraTotals { get; set; } = new();
+    public AdLdsOverviewTotals AdLdsTotals { get; set; } = new();
+}
+
+/// <summary>Application user and group counts of one AD LDS application partition.</summary>
+public class AdLdsOverviewPartition
+{
+    public string ConfigurationNamingContext { get; set; } = string.Empty;
+    public string NamingContext { get; set; } = string.Empty;
+    /// <summary>Partition root name, or null when it could not be read.</summary>
+    public string? DisplayName { get; set; }
+    public int ApplicationUsers { get; set; }
+    public string? ApplicationUsersError { get; set; }
+    public int Groups { get; set; }
+    public string? GroupsError { get; set; }
+
+    /// <summary>Opaque segment id combining the configuration and application partition.</summary>
+    [JsonIgnore]
+    public string Id => AdLdsOverviewTotals.PartitionId(ConfigurationNamingContext, NamingContext);
+}
+
+/// <summary>
+/// AD LDS application users (bind proxies excluded) and groups per partition for the main
+/// dashboard overview. Built from the already-collected AD LDS inventory and kept as counts only,
+/// so the per-user summary cache does not grow with the partition size. Without partitions the
+/// totals contribute nothing; an error makes the overview leave AD LDS out.
+/// </summary>
+public class AdLdsOverviewTotals
+{
+    public const string UsersDatasetId = "AdLdsOverviewUserCounts";
+    public const string GroupsDatasetId = "AdLdsOverviewGroupCounts";
+    public const string CountAttribute = "count";
+    public const string SourceName = "AD LDS";
+
+    public List<AdLdsOverviewPartition> Partitions { get; set; } = new();
+
+    /// <summary>Discovery or visibility failure that makes every AD LDS count unavailable.</summary>
+    public string? Error { get; set; }
+
+    public static string PartitionId(string configurationNamingContext, string namingContext) =>
+        JsonSerializer.Serialize(new[] { configurationNamingContext, namingContext });
+
+    /// <summary>Reduces the partitions to the resolved selection.</summary>
+    public AdLdsOverviewTotals Filter(SegmentSelection selection)
+    {
+        if (Error != null)
+            return this;
+        var effective = new HashSet<string>(selection.Resolve(Partitions.Select(p => p.Id)), StringComparer.OrdinalIgnoreCase);
+        if (effective.Count == Partitions.Count)
+            return this;
+        return new AdLdsOverviewTotals { Partitions = Partitions.Where(p => effective.Contains(p.Id)).ToList() };
+    }
+
+    public Definitions.DatasetResult UsersDataset() => Dataset(p => (p.ApplicationUsers, p.ApplicationUsersError));
+
+    public Definitions.DatasetResult GroupsDataset() => Dataset(p => (p.Groups, p.GroupsError));
+
+    /// <summary>Both overview datasets keyed by dataset id.</summary>
+    public Dictionary<string, Definitions.DatasetResult> ToDatasets() => new(StringComparer.OrdinalIgnoreCase)
+    {
+        [UsersDatasetId] = UsersDataset(),
+        [GroupsDatasetId] = GroupsDataset()
+    };
+
+    // Any failed partition fails the whole metric, as on the AD LDS dashboard.
+    private Definitions.DatasetResult Dataset(Func<AdLdsOverviewPartition, (int Count, string? Error)> metric)
+    {
+        if (Error != null)
+            return Definitions.DatasetResult.Failed(Error);
+        var items = new List<JsonElement>(Partitions.Count);
+        foreach (var partition in Partitions)
+        {
+            var (count, error) = metric(partition);
+            if (error != null)
+                return Definitions.DatasetResult.Failed(error);
+            items.Add(JsonSerializer.SerializeToElement(new Dictionary<string, object>
+            {
+                ["partition"] = partition.NamingContext,
+                ["configurationPartition"] = partition.ConfigurationNamingContext,
+                [CountAttribute] = count
+            }));
+        }
+        return new Definitions.DatasetResult(items, null);
+    }
 }
 
 public class DomainControllersSummary

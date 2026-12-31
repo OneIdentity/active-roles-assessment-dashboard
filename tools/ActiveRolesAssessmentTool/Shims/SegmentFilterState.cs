@@ -10,7 +10,11 @@ public class SegmentFilterState
 
     public List<string>? Tenants { get; set; }
 
+    public List<string>? Partitions { get; set; }
+
     public SegmentSelection DomainSelection => SegmentSelection.ExplicitOf(Domains);
 
     public SegmentSelection TenantSelection => SegmentSelection.ExplicitOf(Tenants);
+
+    public SegmentSelection PartitionSelection => SegmentSelection.ExplicitOf(Partitions);
 }

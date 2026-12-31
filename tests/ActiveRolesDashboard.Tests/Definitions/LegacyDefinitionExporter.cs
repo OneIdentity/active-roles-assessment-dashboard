@@ -189,8 +189,8 @@ internal static class LegacyDefinitionExporter
     public static readonly IReadOnlyDictionary<string, (string[] Sources, CompositeAggregate Aggregate)> MigratedComposites =
         new Dictionary<string, (string[], CompositeAggregate)>(StringComparer.OrdinalIgnoreCase)
         {
-            ["ADUserAccounts"] = (["AdOverviewUsers", "EntraOverviewUsers"], CompositeAggregate.Sum),
-            ["ADGroups"] = (["AdOverviewGroups", "EntraOverviewGroups"], CompositeAggregate.Sum),
+            ["ADUserAccounts"] = (["AdOverviewUsers", "EntraOverviewUsers", "AdLdsOverviewUsers"], CompositeAggregate.Sum),
+            ["ADGroups"] = (["AdOverviewGroups", "EntraOverviewGroups", "AdLdsOverviewGroups"], CompositeAggregate.Sum),
             ["MainTotalMailboxes"] = (["ExchangeTotalMailboxes"], CompositeAggregate.First),
         };
 

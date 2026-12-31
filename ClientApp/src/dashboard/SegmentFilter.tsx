@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import type { SegmentFilterView } from './api';
+import type { SegmentDimension, SegmentFilterView, SegmentPartition } from './api';
 import { t } from './strings';
 
-type Dimension = 'Domain' | 'Tenant';
+type Dimension = SegmentDimension;
 
 interface SelectorProps {
   label: string;
@@ -77,9 +77,18 @@ export function SegmentSelector({ label, available, selected, displayLabel, onAp
   );
 }
 
+/** Partition name, qualified by its naming contexts when the name is missing or ambiguous. */
+function partitionLabel(partition: SegmentPartition, all: SegmentPartition[]) {
+  if (!partition.displayName) return `${partition.namingContext} (${t.adLds.nameUnavailable})`;
+  const name = partition.displayName.toLocaleLowerCase();
+  const duplicate = all.filter((item) => item.displayName?.toLocaleLowerCase() === name).length > 1;
+  return duplicate ? `${partition.displayName} (${partition.namingContext}; ${partition.configurationNamingContext})` : partition.displayName;
+}
+
 /** React port of `Pages/Shared/_SegmentFilter.cshtml`. */
 export function SegmentFilter({ filter, onApply }: { filter: SegmentFilterView; onApply: (dimension: Dimension, segments: string[]) => void }) {
   if (!filter.enabled) return null;
+  const partitions = filter.availablePartitions ?? [];
   return (
     <div className="segment-filter react-segment-bar">
       {filter.availableDomains.length > 0 && (
@@ -89,6 +98,15 @@ export function SegmentFilter({ filter, onApply }: { filter: SegmentFilterView; 
       {filter.availableTenants.length > 0 && (
         <SegmentSelector label={t.tenants} available={filter.availableTenants}
           selected={filter.selectedTenants} onApply={(segments) => onApply('Tenant', segments)} />
+      )}
+      {partitions.length > 0 && (
+        <SegmentSelector label={t.adLdsPartitions} available={partitions.map((p) => p.id)}
+          selected={filter.selectedPartitions ?? []}
+          displayLabel={(id) => {
+            const partition = partitions.find((p) => p.id === id);
+            return partition ? partitionLabel(partition, partitions) : id;
+          }}
+          onApply={(segments) => onApply('Partition', segments)} />
       )}
     </div>
   );

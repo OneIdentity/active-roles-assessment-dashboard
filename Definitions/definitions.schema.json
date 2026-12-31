@@ -13,7 +13,7 @@
   },
   "$defs": {
     "id": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*$" },
-    "dataSource": { "enum": [ "ActiveDirectory", "ActiveRoles", "EntraId", "Exchange", "Licensing" ] },
+    "dataSource": { "enum": [ "ActiveDirectory", "ActiveRoles", "EntraId", "Exchange", "Licensing", "AdLds" ] },
     "sortOrder": { "enum": [ "Custom", "AtoZ", "ZtoA", "CustomThenAtoZ" ] },
     "stringList": { "type": "array", "items": { "type": "string" } },
     "base": {

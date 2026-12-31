@@ -10,7 +10,8 @@ public enum DataSource
     ActiveRoles,
     EntraId,
     Exchange,
-    Licensing
+    Licensing,
+    AdLds
 }
 
 /// <summary>Transport used to retrieve data. Only the Active Roles REST API is supported.</summary>

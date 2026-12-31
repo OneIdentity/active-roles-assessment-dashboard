@@ -104,6 +104,35 @@ public static class AdLdsKpiProjection
         return result;
     }
 
+    /// <summary>
+    /// Counts application users (bind proxies excluded) and groups per partition for the main
+    /// overview, applying the same item validation as the AD LDS dashboard KPIs.
+    /// </summary>
+    public static Models.AdLdsOverviewTotals CreateOverviewTotals(AdLdsInventory inventory)
+    {
+        if (inventory.DiscoveryError is { } discoveryError)
+            return new Models.AdLdsOverviewTotals { Error = discoveryError };
+        var totals = new Models.AdLdsOverviewTotals();
+        foreach (var partition in inventory.Partitions)
+        {
+            var single = new AdLdsInventory([partition], null);
+            var (users, usersError) = CollectItems(single,
+                p => p.PasswordUsers ?? DatasetResult.Failed(AdLdsLocalizer.Text("PasswordNotCollected")), "PasswordUsers");
+            var (groups, groupsError) = CollectItems(single, p => p.Groups, "Groups");
+            totals.Partitions.Add(new Models.AdLdsOverviewPartition
+            {
+                ConfigurationNamingContext = partition.Partition.ConfigurationNamingContext,
+                NamingContext = partition.Partition.NamingContext,
+                DisplayName = AdLdsInventoryCollector.ReadPartitionName(partition).Name,
+                ApplicationUsers = users.Count,
+                ApplicationUsersError = usersError,
+                Groups = groups.Count,
+                GroupsError = groupsError
+            });
+        }
+        return totals;
+    }
+
     private static IEnumerable<string> AllKeys() =>
         new[] { "AdLdsPartitions", "AdLdsPartitionInstances", "AdLdsTotalUsers", "AdLdsTotalGroups", "AdLdsAppPasswordNotRequired", "AdLdsAppPasswordNeverExpires", "AdLdsAppPasswordExpired" }.Concat(StateMetrics.Select(m => m.Key));
 

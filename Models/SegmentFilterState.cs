@@ -25,11 +25,20 @@ public class SegmentFilterState
     /// <summary>Selected Entra tenant names. Null ⇒ all tenants; empty ⇒ no tenants.</summary>
     public List<string>? Tenants { get; set; }
 
+    /// <summary>
+    /// Selected AD LDS partition ids (<see cref="AdLdsOverviewTotals.PartitionId"/>).
+    /// Null ⇒ all partitions; empty ⇒ no partitions.
+    /// </summary>
+    public List<string>? Partitions { get; set; }
+
     /// <summary>The AD domain selection as a <see cref="SegmentSelection"/> (empty ⇒ none).</summary>
     public SegmentSelection DomainSelection => SegmentSelection.ExplicitOf(Domains);
 
     /// <summary>The Entra tenant selection as a <see cref="SegmentSelection"/> (empty ⇒ none).</summary>
     public SegmentSelection TenantSelection => SegmentSelection.ExplicitOf(Tenants);
+
+    /// <summary>The AD LDS partition selection as a <see cref="SegmentSelection"/> (empty ⇒ none).</summary>
+    public SegmentSelection PartitionSelection => SegmentSelection.ExplicitOf(Partitions);
 }
 
 /// <summary>

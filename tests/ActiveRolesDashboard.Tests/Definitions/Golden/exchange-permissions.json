@@ -5,6 +5,8 @@
   "kpi:AccessTemplates": "0",
   "kpi:AccountOperators": "0",
   "kpi:ActiveRolesAdmins": "0",
+  "kpi:AdLdsOverviewGroups": "0",
+  "kpi:AdLdsOverviewUsers": "0",
   "kpi:AdOverviewComputers": "0",
   "kpi:AdOverviewGroups": "0",
   "kpi:AdOverviewUsers": "0",
