@@ -976,6 +976,7 @@ public class ArPermissionModelService
             "89e31c12-8530-11d0-afda-00c04fd930c9" => "foreignsecurityprincipal",
             // Active Roles class from CN=Schema,CN=Application Configuration,CN=Configuration.
             "63b0f323-d477-4ca4-aed8-fce0e626080c" => "edsmanagedunit",
+            "63b0f3db-d477-4ca4-aed8-fce0e626080c" => "edsmanagedobjectstatisticsdata",
             _ => string.Empty
         };
     }

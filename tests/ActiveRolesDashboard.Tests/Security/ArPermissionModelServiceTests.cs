@@ -168,6 +168,7 @@ public class ArPermissionModelServiceTests : IDisposable
     [InlineData("bf967aa5-0de6-11d0-a285-00aa003049e2", "organizationalUnit")]
     [InlineData("89e31c12-8530-11d0-afda-00c04fd930c9", "foreignSecurityPrincipal")]
     [InlineData("63b0f323-d477-4ca4-aed8-fce0e626080c", "edsManagedUnit")]
+    [InlineData("63b0f3db-d477-4ca4-aed8-fce0e626080c", "edsManagedObjectStatisticsData")]
     public async Task Build_recognizes_schema_class_targets(string classGuid, string objectClass)
     {
         _server.WithSearch(LinkFilter, [LinkItem("L1", "", Base64Sid(TrusteeSid))]);
@@ -798,6 +799,33 @@ public class ArPermissionModelServiceTests : IDisposable
         Assert.NotNull(model.LicensingProbe);
         Assert.Equal(["L9"], model.LicensingProbe!.EffectiveLinkGuids);
         Assert.Equal("edsmanagedobjectstatisticsdata", model.LicensingProbe.ObjectClass);
+    }
+
+    [Fact]
+    public async Task Managed_object_statistics_template_grants_licensing_visibility()
+    {
+        var xml = $"<templates><template><attribute name=\"distinguishedName\"><value>{TemplateDn}</value></attribute>" +
+            "<attribute name=\"edsaATEList\"><value>[A;;LO;;63b0f3db-d477-4ca4-aed8-fce0e626080c]</value></attribute></template></templates>";
+        _server.WithSearch(LinkFilter, [LinkItem("L9", "", TrusteeSid)]);
+        _server.WithSearch(TemplateFilter, [new JsonObject { ["name"] = "View statistics", ["edsvaEffectiveATEListXML"] = xml }], priority: 60);
+        _server.WithSearch(LicensingFilter,
+        [
+            new JsonObject
+            {
+                ["name"] = "Stats",
+                ["objectClass"] = new JsonArray("top", "edsManagedObjectStatisticsData"),
+                [SegmentAttributes.EffectiveLinksAttribute] = new JsonArray("CN=L9,CN=AT Links,CN=Configuration"),
+            }
+        ], priority: 10);
+
+        var model = await Create().BuildAsync(FakeActiveRolesServer.ValidToken);
+
+        var viewer = new UserSidSet { Username = "viewer" };
+        viewer.Sids.Add(TrusteeSid);
+        var other = new UserSidSet { Username = "other" };
+        other.Sids.Add(GroupSid);
+        Assert.True(model.GrantsLicensingVisibility(viewer));
+        Assert.False(model.GrantsLicensingVisibility(other));
     }
 
     [Fact]
