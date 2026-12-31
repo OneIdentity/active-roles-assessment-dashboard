@@ -101,9 +101,10 @@ public class AttackExposureModel : DashboardPageModel
         var fromLabel = DescribeSnapshot(fromSnapshot.Header);
 
         // "current" is a reserved To value meaning compare against the live exposure view.
+        // Snapshots carry no AD LDS counts, so compare like for like without AD LDS.
         if (string.Equals(ToId, "current", StringComparison.OrdinalIgnoreCase))
         {
-            Comparison = _mitre.Compare(fromView, Exposure, fromLabel, "Current", toIsCurrent: true);
+            Comparison = _mitre.Compare(fromView, _mitre.Build(Summary, includeAdLds: false), fromLabel, "Current", toIsCurrent: true);
             return;
         }
 

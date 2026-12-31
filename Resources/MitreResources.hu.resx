@@ -65,6 +65,8 @@
   <data name="Rat_T1110_PasswordNotRequired" xml:space="preserve"><value>Jelszót nem igénylő fiókok.</value></data>
   <data name="Rat_T1110_PasswordNeverExpires" xml:space="preserve"><value>Elavult, nem cserélt hitelesítő adatok.</value></data>
   <data name="Rat_T1110_StalePasswords" xml:space="preserve"><value>A régóta nem módosított jelszavakat nagyobb eséllyel találják ki, használják újra, vagy már ismertté váltak.</value></data>
+  <data name="Rat_T1110_AdLdsExposurePasswordNotRequired" xml:space="preserve"><value>Jelszót nem igénylő AD LDS-alkalmazásfelhasználók.</value></data>
+  <data name="Rat_T1110_AdLdsExposurePasswordNeverExpires" xml:space="preserve"><value>Elavult, nem cserélt hitelesítő adatokkal rendelkező AD LDS-alkalmazásfelhasználók.</value></data>
   <data name="Rat_T1078.002_DomainAdmins" xml:space="preserve"><value>A tartományi rendszergazdák teljes irányítással rendelkeznek a tartomány felett.</value></data>
   <data name="Rat_T1078.002_EnterpriseAdmins" xml:space="preserve"><value>A vállalati rendszergazdák az egész erdő felett irányítással rendelkeznek.</value></data>
   <data name="Rat_T1078.002_AdminCount" xml:space="preserve"><value>Védettként/kiemeltként megjelölt fiókok.</value></data>
@@ -88,6 +90,8 @@
   <data name="Rat_T1484.001_BackupOperators" xml:space="preserve"><value>A biztonsági mentési operátorok bármely fájlt olvashatnak/visszaállíthatnak (jogosultság-emelési útvonal).</value></data>
   <data name="Rat_T1078_ExpiredUsers" xml:space="preserve"><value>Még létező lejárt fiókok.</value></data>
   <data name="Rat_T1078_UserAccountLockedOut" xml:space="preserve"><value>A zárolt fiókok aktív támadásra utalhatnak.</value></data>
+  <data name="Rat_T1078_AdLdsExposurePasswordExpired" xml:space="preserve"><value>Még létező, lejárt jelszavú AD LDS-alkalmazásfelhasználók.</value></data>
+  <data name="Rat_T1078_AdLdsExposureLockedUsers" xml:space="preserve"><value>A zárolt AD LDS-alkalmazásfelhasználók aktív támadásra utalhatnak.</value></data>
   <data name="Rat_T1069_NoGroupOwner" xml:space="preserve"><value>A tulajdonos nélküli csoportokat senki nem vizsgálja felül.</value></data>
   <data name="Rat_T1069_EntraNoGroupOwner" xml:space="preserve"><value>A tulajdonos nélküli Entra-csoportok felülvizsgálatlan, feltérképezhető hozzáférési hatókört adnak hozzá.</value></data>
   <data name="Rat_T1069_EmptyGroups" xml:space="preserve"><value>Az üres csoportok zajt okoznak a feltérképezésben.</value></data>

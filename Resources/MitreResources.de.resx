@@ -65,6 +65,8 @@
   <data name="Rat_T1110_PasswordNotRequired" xml:space="preserve"><value>Konten ohne Kennwortpflicht.</value></data>
   <data name="Rat_T1110_PasswordNeverExpires" xml:space="preserve"><value>Veraltete, nicht rotierende Anmeldeinformationen.</value></data>
   <data name="Rat_T1110_StalePasswords" xml:space="preserve"><value>Lange nicht geänderte Kennwörter werden eher erraten, wiederverwendet oder sind bereits offengelegt.</value></data>
+  <data name="Rat_T1110_AdLdsExposurePasswordNotRequired" xml:space="preserve"><value>AD LDS-Anwendungsbenutzer ohne Kennwortpflicht.</value></data>
+  <data name="Rat_T1110_AdLdsExposurePasswordNeverExpires" xml:space="preserve"><value>AD LDS-Anwendungsbenutzer mit veralteten, nicht rotierenden Anmeldeinformationen.</value></data>
   <data name="Rat_T1078.002_DomainAdmins" xml:space="preserve"><value>Domänen-Admins haben die volle Kontrolle über die Domäne.</value></data>
   <data name="Rat_T1078.002_EnterpriseAdmins" xml:space="preserve"><value>Organisations-Admins haben gesamtstrukturweite Kontrolle.</value></data>
   <data name="Rat_T1078.002_AdminCount" xml:space="preserve"><value>Als geschützt/privilegiert gekennzeichnete Konten.</value></data>
@@ -88,6 +90,8 @@
   <data name="Rat_T1484.001_BackupOperators" xml:space="preserve"><value>Sicherungs-Operatoren können jede Datei lesen/wiederherstellen (Eskalationspfad).</value></data>
   <data name="Rat_T1078_ExpiredUsers" xml:space="preserve"><value>Abgelaufene Konten sind noch vorhanden.</value></data>
   <data name="Rat_T1078_UserAccountLockedOut" xml:space="preserve"><value>Gesperrte Konten können auf aktive Angriffe hindeuten.</value></data>
+  <data name="Rat_T1078_AdLdsExposurePasswordExpired" xml:space="preserve"><value>AD LDS-Anwendungsbenutzer mit abgelaufenem Kennwort sind noch vorhanden.</value></data>
+  <data name="Rat_T1078_AdLdsExposureLockedUsers" xml:space="preserve"><value>Gesperrte AD LDS-Anwendungsbenutzer können auf aktive Angriffe hindeuten.</value></data>
   <data name="Rat_T1069_NoGroupOwner" xml:space="preserve"><value>Gruppen ohne Besitzer werden nicht überprüft.</value></data>
   <data name="Rat_T1069_EntraNoGroupOwner" xml:space="preserve"><value>Entra-Gruppen ohne Besitzer fügen ungeprüften, aufzählbaren Zugriffsumfang hinzu.</value></data>
   <data name="Rat_T1069_EmptyGroups" xml:space="preserve"><value>Leere Gruppen erzeugen Rauschen bei der Aufzählung.</value></data>

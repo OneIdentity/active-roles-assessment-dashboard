@@ -93,6 +93,11 @@ public class TechniqueKpiMapping
     public int HighThreshold { get; init; } = 10;
     /// <summary>Count at or above which this KPI raises the technique to at least Medium exposure.</summary>
     public int MediumThreshold { get; init; } = 1;
+    /// <summary>
+    /// When true, the contribution is left out instead of shown as unavailable when the KPI has
+    /// no value (used for optional sources such as AD LDS).
+    /// </summary>
+    public bool OmitWhenUnavailable { get; init; }
 }
 
 /// <summary>
@@ -179,7 +184,9 @@ public static class MitreTechniqueLibrary
             {
                 new TechniqueKpiMapping { KpiKey = "PasswordNotRequired", Rationale = "Accounts with no password requirement.", MediumThreshold = 1, HighThreshold = 1 },
                 new TechniqueKpiMapping { KpiKey = "PasswordNeverExpires", Rationale = "Stale, non-rotating credentials.", MediumThreshold = 10, HighThreshold = 50 },
-                new TechniqueKpiMapping { KpiKey = "StalePasswords", Rationale = "Long-unchanged passwords are more likely to be guessed, reused or already exposed.", MediumThreshold = 10, HighThreshold = 50 }
+                new TechniqueKpiMapping { KpiKey = "StalePasswords", Rationale = "Long-unchanged passwords are more likely to be guessed, reused or already exposed.", MediumThreshold = 10, HighThreshold = 50 },
+                new TechniqueKpiMapping { KpiKey = AdLdsOverviewTotals.PasswordNotRequiredKpiId, Rationale = "AD LDS application users with no password requirement.", MediumThreshold = 1, HighThreshold = 1, OmitWhenUnavailable = true },
+                new TechniqueKpiMapping { KpiKey = AdLdsOverviewTotals.PasswordNeverExpiresKpiId, Rationale = "AD LDS application users with stale, non-rotating credentials.", MediumThreshold = 10, HighThreshold = 50, OmitWhenUnavailable = true }
             }
         },
 
@@ -293,7 +300,9 @@ public static class MitreTechniqueLibrary
             Mappings = new[]
             {
                 new TechniqueKpiMapping { KpiKey = "ExpiredUsers", Rationale = "Expired accounts still present.", MediumThreshold = 5, HighThreshold = 25 },
-                new TechniqueKpiMapping { KpiKey = "UserAccountLockedOut", Rationale = "Locked accounts may indicate active attacks.", MediumThreshold = 3, HighThreshold = 15 }
+                new TechniqueKpiMapping { KpiKey = "UserAccountLockedOut", Rationale = "Locked accounts may indicate active attacks.", MediumThreshold = 3, HighThreshold = 15 },
+                new TechniqueKpiMapping { KpiKey = AdLdsOverviewTotals.PasswordExpiredKpiId, Rationale = "AD LDS application users with expired passwords still present.", MediumThreshold = 5, HighThreshold = 25, OmitWhenUnavailable = true },
+                new TechniqueKpiMapping { KpiKey = AdLdsOverviewTotals.LockedUsersKpiId, Rationale = "Locked AD LDS application users may indicate active attacks.", MediumThreshold = 3, HighThreshold = 15, OmitWhenUnavailable = true }
             }
         },
 

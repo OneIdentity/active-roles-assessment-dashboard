@@ -65,6 +65,8 @@
   <data name="Rat_T1110_PasswordNotRequired" xml:space="preserve"><value>Cuentas sin requisito de contraseña.</value></data>
   <data name="Rat_T1110_PasswordNeverExpires" xml:space="preserve"><value>Credenciales obsoletas que no se rotan.</value></data>
   <data name="Rat_T1110_StalePasswords" xml:space="preserve"><value>Las contraseñas sin cambiar durante mucho tiempo tienen más probabilidades de ser adivinadas, reutilizadas o ya expuestas.</value></data>
+  <data name="Rat_T1110_AdLdsExposurePasswordNotRequired" xml:space="preserve"><value>Usuarios de aplicación de AD LDS sin requisito de contraseña.</value></data>
+  <data name="Rat_T1110_AdLdsExposurePasswordNeverExpires" xml:space="preserve"><value>Usuarios de aplicación de AD LDS con credenciales obsoletas que no se rotan.</value></data>
   <data name="Rat_T1078.002_DomainAdmins" xml:space="preserve"><value>Los administradores del dominio tienen control total del dominio.</value></data>
   <data name="Rat_T1078.002_EnterpriseAdmins" xml:space="preserve"><value>Los administradores de empresa tienen control en todo el bosque.</value></data>
   <data name="Rat_T1078.002_AdminCount" xml:space="preserve"><value>Cuentas marcadas como protegidas/privilegiadas.</value></data>
@@ -88,6 +90,8 @@
   <data name="Rat_T1484.001_BackupOperators" xml:space="preserve"><value>Los operadores de copia de seguridad pueden leer/restaurar cualquier archivo (vía de escalada).</value></data>
   <data name="Rat_T1078_ExpiredUsers" xml:space="preserve"><value>Cuentas caducadas aún presentes.</value></data>
   <data name="Rat_T1078_UserAccountLockedOut" xml:space="preserve"><value>Las cuentas bloqueadas pueden indicar ataques activos.</value></data>
+  <data name="Rat_T1078_AdLdsExposurePasswordExpired" xml:space="preserve"><value>Usuarios de aplicación de AD LDS con contraseñas caducadas aún presentes.</value></data>
+  <data name="Rat_T1078_AdLdsExposureLockedUsers" xml:space="preserve"><value>Los usuarios de aplicación de AD LDS bloqueados pueden indicar ataques activos.</value></data>
   <data name="Rat_T1069_NoGroupOwner" xml:space="preserve"><value>Los grupos sin propietario no se revisan.</value></data>
   <data name="Rat_T1069_EntraNoGroupOwner" xml:space="preserve"><value>Los grupos de Entra sin propietario añaden un ámbito de acceso enumerable y sin revisar.</value></data>
   <data name="Rat_T1069_EmptyGroups" xml:space="preserve"><value>Los grupos vacíos añaden ruido a la enumeración.</value></data>

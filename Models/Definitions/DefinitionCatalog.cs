@@ -28,6 +28,9 @@ public static class DefinitionCatalog
         KpiInfo.All = InLegacyOrder(registry.Set.Kpis
             .Where(k => k.Enabled && !hidden.Contains(k.CategoryId))
             .Select(k => ToKpi(k, legacyKpis.GetValueOrDefault(k.Id))), k => k.Key, LegacyKpis.Select(k => k.Key));
+        KpiInfo.Hidden = registry.Set.Kpis
+            .Where(k => k.Enabled && hidden.Contains(k.CategoryId))
+            .Select(k => ToKpi(k, null)).ToList();
     }
 
     /// <summary>
@@ -48,6 +51,7 @@ public static class DefinitionCatalog
         CategoryInfo.Replace(LegacyCategories);
         ChartInfo.All = LegacyCharts;
         KpiInfo.All = LegacyKpis;
+        KpiInfo.Hidden = [];
     }
 
     private static CategoryInfo ToCategory(CategoryDefinition c) => new()

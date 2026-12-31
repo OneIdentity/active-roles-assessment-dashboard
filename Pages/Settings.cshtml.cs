@@ -274,7 +274,7 @@ public class SettingsModel : PageModel
                 return new KpiThresholdRow
                 {
                     Key = kv.Key,
-                    DisplayName = KpiInfo.All.FirstOrDefault(k => string.Equals(k.Key, kv.Key, StringComparison.OrdinalIgnoreCase))?.DisplayName ?? kv.Key,
+                    DisplayName = KpiInfo.Find(kv.Key)?.DisplayName ?? kv.Key,
                     DefaultMedium = kv.Value.Medium,
                     DefaultHigh = kv.Value.High,
                     Mode = configured?.Mode ?? KpiThresholdMode.Count,
@@ -309,7 +309,7 @@ public class SettingsModel : PageModel
             var error = candidate.Validate();
             if (error != null)
             {
-                var name = KpiInfo.All.FirstOrDefault(k => string.Equals(k.Key, row.Key, StringComparison.OrdinalIgnoreCase))?.DisplayName ?? row.Key;
+                var name = KpiInfo.Find(row.Key)?.DisplayName ?? row.Key;
                 KpiThresholdErrors.Add($"{name}: {error}");
                 if (config.KpiThresholds.TryGetValue(row.Key, out var previous) && previous.Validate() == null)
                     candidate = previous;

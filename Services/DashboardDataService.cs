@@ -370,18 +370,14 @@ public sealed class DashboardDataService
 
     /// <summary>
     /// Removes AD LDS from a full-visibility viewer without the AD LDS dashboard permission and
-    /// refreshes only the AD LDS overview sources and the composites built on them.
+    /// refreshes only the AD LDS hidden KPIs and the composites built on them.
     /// </summary>
     private void WithoutAdLdsTotals(DashboardSummary summary)
     {
         summary.AdLdsTotals = new AdLdsOverviewTotals();
         var context = Definitions.DefinitionKpiCalculator.CreateContext(_arConfig.CurrentValue, DateTimeOffset.UtcNow, summary.ExcludeFromManagementLinkDns);
-        _kpiCalculator?.Refresh(summary, context, summary.AdLdsTotals.ToDatasets(),
-            AdLdsOverviewUsersKpiId, AdLdsOverviewGroupsKpiId);
+        _kpiCalculator?.Refresh(summary, context, summary.AdLdsTotals.ToDatasets(), AdLdsOverviewTotals.KpiIds);
     }
-
-    private const string AdLdsOverviewUsersKpiId = "AdLdsOverviewUsers";
-    private const string AdLdsOverviewGroupsKpiId = "AdLdsOverviewGroups";
 
     /// <summary>
     /// AD LDS overview counts limited to the delegated viewer's visible objects. Missing or

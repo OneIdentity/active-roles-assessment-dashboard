@@ -278,7 +278,7 @@
                                 <ul class="atk-kpis">
                                     @foreach (var c in tech.Contributions)
                                     {
-                                        var kpiName = KpiInfo.All.FirstOrDefault(k => string.Equals(k.Key, c.KpiKey, StringComparison.OrdinalIgnoreCase))?.DisplayName ?? c.DisplayName;
+                                        var kpiName = KpiInfo.Find(c.KpiKey)?.DisplayName ?? c.DisplayName;
                                         <li class="atk-kpi" title="@MitreLocalizer.Rationale(techId, c.KpiKey, c.Rationale)">
                                             <span class="atk-kpi-count @LevelClass(c.Level)">@(c.HasError ? Localizer["NotAvailable"].Value : c.Count.ToString())</span>
                                             <span class="atk-kpi-text">
