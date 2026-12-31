@@ -55,13 +55,13 @@ Each rule (`AssessmentRule`) has:
 
 ### Assessment updates
 
-Authorized users can import, enable or disable assessment update packs under Settings > Updates. Valid active packs extend or modify the built-in rules; invalid or disabled packs are not applied. The effective rule set has a fingerprint, and saved runs record the fingerprint and active packs so that changes between runs can be identified. Update packs are stored under `App_Data/AssessmentUpdates`; preserve this folder across deployments.
+Authorized users can import, enable or disable assessment update packs under Settings > Updates. Valid active packs extend or modify the built-in rules; invalid or disabled packs are not applied. Pack rules can use any visible or hidden KPI key, including the hidden AD LDS KPIs (`AdLdsExposure*`). The effective rule set has a fingerprint, and saved runs record the fingerprint and active packs so that changes between runs can be identified. Update packs are stored under `App_Data/AssessmentUpdates`; preserve this folder across deployments.
 
 ---
 
 ## 2. Assessment types (frameworks)
 
-Every framework is honestly **scoped**: it evaluates only the identity/access and configuration controls that AD + Active Roles telemetry can evidence, and is **not** a compliance determination. Frameworks marked *(scope banner)* show an explicit scope/disclaimer statement in the UI and exported reports.
+Every framework is honestly **scoped**: it evaluates only the identity/access and configuration controls that Active Roles and the environments it manages (such as Active Directory, AD LDS and Entra ID) can evidence, and is **not** a compliance determination. Frameworks marked *(scope banner)* show an explicit scope/disclaimer statement in the UI and exported reports.
 
 | Assessment Type | Display Name | Scope banner |
 |-----------------|--------------|:------------:|

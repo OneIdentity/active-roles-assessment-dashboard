@@ -63,7 +63,7 @@ public static class AssessmentRuleSetBuilder
         Assembly.GetExecutingAssembly().GetName().Version ?? new Version(1, 0);
 
     public static IReadOnlySet<string> KnownKpiKeys() =>
-        KpiInfo.All.Select(k => k.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        KpiInfo.All.Concat(KpiInfo.Hidden).Select(k => k.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// Applies the given packs (already ordered) to <paramref name="builtIn"/>. Each enabled pack is
