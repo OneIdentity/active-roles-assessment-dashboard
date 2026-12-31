@@ -1891,6 +1891,17 @@ public class KpiInfo
     public static IEnumerable<KpiInfo> ForCategory(string categoryKey) => All.Where(k => k.CategoryKey == categoryKey);
 
     /// <summary>
+    /// KPIs of hidden categories. They are computed but never rendered as dashboard tiles, and are
+    /// listed only so consumers such as the exposure report can name them.
+    /// </summary>
+    public static IReadOnlyList<KpiInfo> Hidden { get; internal set; } = [];
+
+    /// <summary>Finds a visible or hidden KPI by key.</summary>
+    public static KpiInfo? Find(string key) =>
+        All.FirstOrDefault(k => string.Equals(k.Key, key, StringComparison.OrdinalIgnoreCase))
+        ?? Hidden.FirstOrDefault(k => string.Equals(k.Key, key, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
     /// KPI keys whose values are only meaningful once Entra group membership (the <c>member</c>
     /// and <c>edsaAzureGroupManagedBy</c> attributes) has been lazily loaded. Any snapshot,
     /// assessment, or exposure view that consumes these keys before membership completes will
@@ -3788,6 +3799,16 @@ public class AdLdsOverviewPartition
     public int Groups { get; set; }
     public string? GroupsError { get; set; }
 
+    // Exposure metrics over application users (bind proxies excluded).
+    public int AppPasswordNotRequired { get; set; }
+    public string? AppPasswordNotRequiredError { get; set; }
+    public int AppPasswordNeverExpires { get; set; }
+    public string? AppPasswordNeverExpiresError { get; set; }
+    public int AppPasswordExpired { get; set; }
+    public string? AppPasswordExpiredError { get; set; }
+    public int AppLockedUsers { get; set; }
+    public string? AppLockedUsersError { get; set; }
+
     /// <summary>Opaque segment id combining the configuration and application partition.</summary>
     [JsonIgnore]
     public string Id => AdLdsOverviewTotals.PartitionId(ConfigurationNamingContext, NamingContext);
@@ -3795,9 +3816,10 @@ public class AdLdsOverviewPartition
 
 /// <summary>
 /// AD LDS application users (bind proxies excluded) and groups per partition for the main
-/// dashboard overview. Built from the already-collected AD LDS inventory and kept as counts only,
-/// so the per-user summary cache does not grow with the partition size. Without partitions the
-/// totals contribute nothing; an error makes the overview leave AD LDS out.
+/// dashboard overview, plus the application-user counts used by the exposure report. Built from
+/// the already-collected AD LDS inventory and kept as counts only, so the per-user summary cache
+/// does not grow with the partition size. Without partitions the totals contribute nothing; an
+/// error makes the overview and exposure report leave AD LDS out.
 /// </summary>
 public class AdLdsOverviewTotals
 {
@@ -3805,6 +3827,34 @@ public class AdLdsOverviewTotals
     public const string GroupsDatasetId = "AdLdsOverviewGroupCounts";
     public const string CountAttribute = "count";
     public const string SourceName = "AD LDS";
+
+    public const string PasswordNotRequiredKpiId = "AdLdsExposurePasswordNotRequired";
+    public const string PasswordNeverExpiresKpiId = "AdLdsExposurePasswordNeverExpires";
+    public const string PasswordExpiredKpiId = "AdLdsExposurePasswordExpired";
+    public const string LockedUsersKpiId = "AdLdsExposureLockedUsers";
+
+    /// <summary>Hidden KPI fed by one per-partition count dataset.</summary>
+    public sealed record Metric(string KpiId, string DatasetId, Func<AdLdsOverviewPartition, (int Count, string? Error)> Read);
+
+    public static readonly IReadOnlyList<Metric> Metrics =
+    [
+        new("AdLdsOverviewUsers", UsersDatasetId, p => (p.ApplicationUsers, p.ApplicationUsersError)),
+        new("AdLdsOverviewGroups", GroupsDatasetId, p => (p.Groups, p.GroupsError)),
+        new(PasswordNotRequiredKpiId, "AdLdsExposurePasswordNotRequiredCounts", p => (p.AppPasswordNotRequired, p.AppPasswordNotRequiredError)),
+        new(PasswordNeverExpiresKpiId, "AdLdsExposurePasswordNeverExpiresCounts", p => (p.AppPasswordNeverExpires, p.AppPasswordNeverExpiresError)),
+        new(PasswordExpiredKpiId, "AdLdsExposurePasswordExpiredCounts", p => (p.AppPasswordExpired, p.AppPasswordExpiredError)),
+        new(LockedUsersKpiId, "AdLdsExposureLockedUsersCounts", p => (p.AppLockedUsers, p.AppLockedUsersError))
+    ];
+
+    /// <summary>Ids of every hidden KPI built from these totals.</summary>
+    public static string[] KpiIds => Metrics.Select(m => m.KpiId).ToArray();
+
+    /// <summary>True when <paramref name="kpiKey"/> is one of the AD LDS hidden KPIs.</summary>
+    public static bool IsKpi(string kpiKey) => Metrics.Any(m => string.Equals(m.KpiId, kpiKey, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>True when at least one partition is present and discovery or visibility succeeded.</summary>
+    [JsonIgnore]
+    public bool IsAvailable => Error == null && Partitions.Count > 0;
 
     public List<AdLdsOverviewPartition> Partitions { get; set; } = new();
 
@@ -3829,12 +3879,9 @@ public class AdLdsOverviewTotals
 
     public Definitions.DatasetResult GroupsDataset() => Dataset(p => (p.Groups, p.GroupsError));
 
-    /// <summary>Both overview datasets keyed by dataset id.</summary>
-    public Dictionary<string, Definitions.DatasetResult> ToDatasets() => new(StringComparer.OrdinalIgnoreCase)
-    {
-        [UsersDatasetId] = UsersDataset(),
-        [GroupsDatasetId] = GroupsDataset()
-    };
+    /// <summary>Every AD LDS count dataset keyed by dataset id.</summary>
+    public Dictionary<string, Definitions.DatasetResult> ToDatasets() =>
+        Metrics.ToDictionary(m => m.DatasetId, m => Dataset(m.Read), StringComparer.OrdinalIgnoreCase);
 
     // Any failed partition fails the whole metric, as on the AD LDS dashboard.
     private Definitions.DatasetResult Dataset(Func<AdLdsOverviewPartition, (int Count, string? Error)> metric)

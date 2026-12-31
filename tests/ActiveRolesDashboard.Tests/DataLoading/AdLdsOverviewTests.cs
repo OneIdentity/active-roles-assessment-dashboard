@@ -33,6 +33,17 @@ public class AdLdsOverviewTests : IDisposable
     private static JsonElement Item(string name, string partition) =>
         JsonSerializer.SerializeToElement(new { name, distinguishedName = $"CN={name},{partition}" });
 
+    private static JsonElement User(string name, string partition, bool notRequired = false, bool neverExpires = false,
+        bool expired = false, bool locked = false) => JsonSerializer.SerializeToElement(new Dictionary<string, object>
+    {
+        ["name"] = name,
+        ["distinguishedName"] = $"CN={name},{partition}",
+        ["ms-DS-UserPasswordNotRequired"] = notRequired,
+        ["msDS-UserDontExpirePassword"] = neverExpires,
+        ["msDS-UserPasswordExpired"] = expired,
+        ["ms-DS-UserAccountAutoLocked"] = locked
+    });
+
     private static JsonElement AdUser(string name) => JsonSerializer.SerializeToElement(new Dictionary<string, object>
     {
         ["name"] = name,
@@ -40,11 +51,14 @@ public class AdLdsOverviewTests : IDisposable
         [SegmentAttributes.DomainAttribute] = "CONTOSO"
     });
 
-    /// <summary>First: one application user plus a bind proxy and one group; Second: two groups.</summary>
+    /// <summary>
+    /// First: one locked application user plus a bind proxy with every risky state, and one group;
+    /// Second: two groups.
+    /// </summary>
     private static AdLdsInventory Inventory()
     {
-        var app = Item("App", First);
-        var proxy = Item("Proxy", First);
+        var app = User("App", First, locked: true);
+        var proxy = User("Proxy", First, notRequired: true, neverExpires: true, expired: true, locked: true);
         return new AdLdsInventory(
         [
             new(new AdLdsPartitionReference(First, Config, []), new DatasetResult([app, proxy], null),
@@ -127,6 +141,63 @@ public class AdLdsOverviewTests : IDisposable
         Assert.Equal("discovery failed", totals.Error);
         Assert.Equal("discovery failed", totals.UsersDataset().Error);
         Assert.Equal("discovery failed", totals.GroupsDataset().Error);
+        Assert.All(totals.ToDatasets().Values, d => Assert.Equal("discovery failed", d.Error));
+        Assert.False(totals.IsAvailable);
+    }
+
+    // ------------------------------------------------------------------ exposure counts
+
+    [Fact]
+    public void Exposure_counts_cover_application_users_only()
+    {
+        var users = new[]
+        {
+            User("A", First, notRequired: true, expired: true),
+            User("B", First, neverExpires: true, locked: true),
+            User("C", First)
+        };
+        var proxy = User("Proxy", First, notRequired: true, neverExpires: true, expired: true, locked: true);
+        var partition = new AdLdsPartitionInventory(new AdLdsPartitionReference(First, Config, []),
+            new DatasetResult([.. users, proxy], null), new DatasetResult([], null), PasswordUsers: new DatasetResult(users, null));
+
+        var p = Assert.Single(AdLdsKpiProjection.CreateOverviewTotals(new AdLdsInventory([partition], null)).Partitions);
+
+        Assert.Equal((1, 1, 1, 1), (p.AppPasswordNotRequired, p.AppPasswordNeverExpires, p.AppPasswordExpired, p.AppLockedUsers));
+        Assert.All(new[] { p.AppPasswordNotRequiredError, p.AppPasswordNeverExpiresError, p.AppPasswordExpiredError, p.AppLockedUsersError }, Assert.Null);
+    }
+
+    [Fact]
+    public void Unreadable_state_fails_only_its_exposure_count()
+    {
+        var user = JsonSerializer.SerializeToElement(new Dictionary<string, object>
+        {
+            ["name"] = "A",
+            ["distinguishedName"] = $"CN=A,{First}",
+            ["ms-DS-UserPasswordNotRequired"] = true,
+            ["msDS-UserDontExpirePassword"] = false,
+            ["msDS-UserPasswordExpired"] = false
+        });
+        var partition = new AdLdsPartitionInventory(new AdLdsPartitionReference(First, Config, []),
+            new DatasetResult([user], null), new DatasetResult([], null), PasswordUsers: new DatasetResult([user], null));
+
+        var p = Assert.Single(AdLdsKpiProjection.CreateOverviewTotals(new AdLdsInventory([partition], null)).Partitions);
+
+        Assert.NotNull(p.AppLockedUsersError);
+        Assert.Null(p.AppPasswordNotRequiredError);
+        Assert.Equal(1, p.AppPasswordNotRequired);
+    }
+
+    [Fact]
+    public void Exposure_kpis_sum_the_partition_counts_and_carry_localized_names()
+    {
+        var summary = Evaluated(AdLdsKpiProjection.CreateOverviewTotals(Inventory()));
+
+        Assert.Equal(1, Value(summary, AdLdsOverviewTotals.LockedUsersKpiId));
+        Assert.Equal(0, Value(summary, AdLdsOverviewTotals.PasswordNotRequiredKpiId));
+        Assert.Equal(0, Value(summary, AdLdsOverviewTotals.PasswordNeverExpiresKpiId));
+        Assert.Equal(0, Value(summary, AdLdsOverviewTotals.PasswordExpiredKpiId));
+        Assert.All(AdLdsOverviewTotals.KpiIds, id => Assert.NotEqual(id, KpiInfo.Find(id)?.DisplayName ?? id));
+        Assert.All(AdLdsOverviewTotals.KpiIds, id => Assert.DoesNotContain(KpiInfo.All, k => k.Key == id));
     }
 
     // ------------------------------------------------------------------ composites and source split
@@ -154,7 +225,7 @@ public class AdLdsOverviewTests : IDisposable
         var tables = summary.DefinitionDetailTables.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         summary.AdLdsTotals = new AdLdsOverviewTotals();
-        Calculator.Refresh(summary, new EvaluationContext(), summary.AdLdsTotals.ToDatasets(), "AdLdsOverviewUsers", "AdLdsOverviewGroups");
+        Calculator.Refresh(summary, new EvaluationContext(), summary.AdLdsTotals.ToDatasets(), AdLdsOverviewTotals.KpiIds);
 
         Assert.Equal(keys.Order(StringComparer.OrdinalIgnoreCase), summary.KpiResults.Keys.Order(StringComparer.OrdinalIgnoreCase));
         Assert.Equal(tables.Order(StringComparer.OrdinalIgnoreCase), summary.DefinitionDetailTables.Keys.Order(StringComparer.OrdinalIgnoreCase));
@@ -223,6 +294,8 @@ public class AdLdsOverviewTests : IDisposable
 
         Assert.Equal(adLds ? 2 : 0, summary.AdLdsTotals.Partitions.Count);
         Assert.Equal(adLds ? baseline + 1 : baseline, Value(summary, "ADUserAccounts"));
+        Assert.Equal(adLds ? 1 : 0, Value(summary, AdLdsOverviewTotals.LockedUsersKpiId));
+        Assert.Equal(adLds, summary.AdLdsTotals.IsAvailable);
         Assert.Equal(adLds, summary.GetSourceSplit("ADUserAccounts").Any(s => s.Source == AdLdsOverviewTotals.SourceName));
         // The shared superset is never changed by a viewer's projection.
         Assert.Equal(2, superset.AdLdsTotals.Partitions.Count);

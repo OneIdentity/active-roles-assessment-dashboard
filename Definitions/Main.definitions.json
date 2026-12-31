@@ -36,7 +36,7 @@
       "dashboardId": "Main",
       "kind": "Hidden",
       "sortOrder": 99,
-      "fallbackText": "AD LDS Overview Sources"
+      "fallbackText": "AD LDS Overview and Exposure Sources"
     }
   ],
   "datasets": [
@@ -114,6 +114,54 @@
     },
     {
       "id": "AdLdsOverviewGroupCounts",
+      "dataSource": "AdLds",
+      "retrieval": {
+        "base": "CN=AD LDS (ADAM)"
+      },
+      "attributes": [
+        "partition",
+        "configurationPartition",
+        "count"
+      ]
+    },
+    {
+      "id": "AdLdsExposurePasswordNotRequiredCounts",
+      "dataSource": "AdLds",
+      "retrieval": {
+        "base": "CN=AD LDS (ADAM)"
+      },
+      "attributes": [
+        "partition",
+        "configurationPartition",
+        "count"
+      ]
+    },
+    {
+      "id": "AdLdsExposurePasswordNeverExpiresCounts",
+      "dataSource": "AdLds",
+      "retrieval": {
+        "base": "CN=AD LDS (ADAM)"
+      },
+      "attributes": [
+        "partition",
+        "configurationPartition",
+        "count"
+      ]
+    },
+    {
+      "id": "AdLdsExposurePasswordExpiredCounts",
+      "dataSource": "AdLds",
+      "retrieval": {
+        "base": "CN=AD LDS (ADAM)"
+      },
+      "attributes": [
+        "partition",
+        "configurationPartition",
+        "count"
+      ]
+    },
+    {
+      "id": "AdLdsExposureLockedUsersCounts",
       "dataSource": "AdLds",
       "retrieval": {
         "base": "CN=AD LDS (ADAM)"
@@ -213,6 +261,58 @@
       },
       "sortOrder": 1,
       "fallbackText": "AD LDS Groups"
+    },
+    {
+      "kind": "Derived",
+      "id": "AdLdsExposurePasswordNotRequired",
+      "categoryId": "AdLdsOverview",
+      "dataSource": "AdLds",
+      "sourceDatasetId": "AdLdsExposurePasswordNotRequiredCounts",
+      "evaluation": {
+        "aggregate": "Sum",
+        "aggregateAttribute": "count"
+      },
+      "sortOrder": 2,
+      "fallbackText": "AD LDS Password Not Required"
+    },
+    {
+      "kind": "Derived",
+      "id": "AdLdsExposurePasswordNeverExpires",
+      "categoryId": "AdLdsOverview",
+      "dataSource": "AdLds",
+      "sourceDatasetId": "AdLdsExposurePasswordNeverExpiresCounts",
+      "evaluation": {
+        "aggregate": "Sum",
+        "aggregateAttribute": "count"
+      },
+      "sortOrder": 3,
+      "fallbackText": "AD LDS Password Never Expires"
+    },
+    {
+      "kind": "Derived",
+      "id": "AdLdsExposurePasswordExpired",
+      "categoryId": "AdLdsOverview",
+      "dataSource": "AdLds",
+      "sourceDatasetId": "AdLdsExposurePasswordExpiredCounts",
+      "evaluation": {
+        "aggregate": "Sum",
+        "aggregateAttribute": "count"
+      },
+      "sortOrder": 4,
+      "fallbackText": "AD LDS Password Expired"
+    },
+    {
+      "kind": "Derived",
+      "id": "AdLdsExposureLockedUsers",
+      "categoryId": "AdLdsOverview",
+      "dataSource": "AdLds",
+      "sourceDatasetId": "AdLdsExposureLockedUsersCounts",
+      "evaluation": {
+        "aggregate": "Sum",
+        "aggregateAttribute": "count"
+      },
+      "sortOrder": 5,
+      "fallbackText": "AD LDS Locked Users"
     }
   ]
 }

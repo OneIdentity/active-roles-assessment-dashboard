@@ -35,6 +35,7 @@ Each mapping (`TechniqueKpiMapping`) has:
 | `Rationale` | Short label describing why the KPI indicates exposure to the technique. |
 | `MediumThreshold` | Count at or above which this KPI raises the technique to at least **Medium** (default `1`). |
 | `HighThreshold` | Count at or above which this KPI pushes the technique to **High** on its own (default `10`). |
+| `OmitWhenUnavailable` | When `true`, the contribution is left out (rather than shown as an error) if the KPI cannot be read. Used for the optional AD LDS mappings. |
 
 ### Exposure levels
 
@@ -128,6 +129,8 @@ Accounts with no password requirement, or non-expiring passwords, weaken resista
 | `PasswordNotRequired` | Accounts with no password requirement. | 1 / 1 |
 | `PasswordNeverExpires` | Stale, non-rotating credentials. | 10 / 50 |
 | `StalePasswords` | Long-unchanged passwords are more likely to be guessed, reused or already exposed. | 10 / 50 |
+| `AdLdsExposurePasswordNotRequired` | AD LDS application users with no password requirement. | 1 / 1 |
+| `AdLdsExposurePasswordNeverExpires` | AD LDS application users with non-expiring passwords. | 10 / 50 |
 
 ### Privilege Escalation
 
@@ -161,6 +164,8 @@ Expired or locked accounts left enabled create inconsistent state that can mask 
 |---------|-----------|-------------|
 | `ExpiredUsers` | Expired accounts still present. | 5 / 25 |
 | `UserAccountLockedOut` | Locked accounts may indicate active attacks. | 3 / 15 |
+| `AdLdsExposurePasswordExpired` | AD LDS application users with expired passwords still present. | 5 / 25 |
+| `AdLdsExposureLockedUsers` | Locked AD LDS application users may indicate active attacks. | 3 / 15 |
 
 ### Discovery
 
@@ -238,6 +243,8 @@ The complete per-technique mappings and default thresholds are listed in [Techni
 
 - `EntraNoGroupOwner` is **membership-dependent**: it requires lazily loaded Entra group membership to be populated before it is accurate. The Exposure page reuses the cached dashboard summary so it reflects membership state consistently with the rest of the dashboard.
 - A KPI that errors or cannot be collected contributes **None** exposure (flagged as an error contribution) rather than inflating the level.
+- The `AdLdsExposure*` KPIs count AD LDS **application users** only (bind proxies are excluded). They reuse the AD LDS inventory already collected for the Overview, so they add no directory queries. They are hidden KPIs: they do not appear as dashboard cards, but their exposure thresholds can be configured in Settings. Percentage thresholds use `AdLdsOverviewUsers` as the total.
+- AD LDS contributions are **omitted** (not shown as errors) when AD LDS is unavailable: no partitions, collection failure, no permission to view AD LDS, snapshot-based views, and compare against current (which leaves AD LDS out so both sides are like for like, as snapshots do not store AD LDS counts).
 
 ---
 

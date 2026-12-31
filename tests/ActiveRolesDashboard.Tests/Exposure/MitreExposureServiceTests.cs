@@ -181,6 +181,83 @@ public class MitreExposureServiceTests
             c => Assert.False(string.IsNullOrWhiteSpace(c.DisplayName)));
     }
 
+    // --- AD LDS -----------------------------------------------------------------
+
+    private static readonly string[] AdLdsExposureKeys =
+    [
+        AdLdsOverviewTotals.PasswordNotRequiredKpiId, AdLdsOverviewTotals.PasswordNeverExpiresKpiId,
+        AdLdsOverviewTotals.PasswordExpiredKpiId, AdLdsOverviewTotals.LockedUsersKpiId
+    ];
+
+    private static IEnumerable<string> ContributionKeys(AttackExposureView view) =>
+        view.Tactics.SelectMany(t => t.Techniques).SelectMany(t => t.Contributions).Select(c => c.KpiKey);
+
+    private static DashboardSummary AdLdsSummary(bool available, int locked = 0)
+    {
+        var summary = new DashboardSummary
+        {
+            AdLdsTotals = available
+                ? new AdLdsOverviewTotals { Partitions = [new AdLdsOverviewPartition { NamingContext = "DC=app", AppLockedUsers = locked }] }
+                : new AdLdsOverviewTotals()
+        };
+        foreach (var key in AdLdsExposureKeys.Concat(["ExpiredUsers", "UserAccountLockedOut"]))
+            summary.KpiResults[key] = new Models.Definitions.KpiResult(key == AdLdsOverviewTotals.LockedUsersKpiId ? locked : 0, null);
+        return summary;
+    }
+
+    [Fact]
+    public void Ad_lds_mappings_are_optional_and_separate_from_the_ad_kpis()
+    {
+        var mappings = MitreTechniqueLibrary.All.SelectMany(t => t.Mappings.Select(m => (t.Id, m))).ToList();
+
+        Assert.Equal(new[] { "T1110", "T1110", "T1078", "T1078" },
+            AdLdsExposureKeys.Select(k => mappings.Single(x => x.m.KpiKey == k).Id).ToArray());
+        Assert.All(mappings.Where(x => AdLdsOverviewTotals.IsKpi(x.m.KpiKey)), x => Assert.True(x.m.OmitWhenUnavailable));
+        Assert.All(mappings.Where(x => !AdLdsOverviewTotals.IsKpi(x.m.KpiKey)), x => Assert.False(x.m.OmitWhenUnavailable));
+    }
+
+    [Fact]
+    public void Ad_lds_contributions_are_shown_when_partitions_are_available()
+    {
+        var view = _service.Build(AdLdsSummary(available: true, locked: 15));
+
+        Assert.All(AdLdsExposureKeys, k => Assert.Contains(k, ContributionKeys(view)));
+        var locked = Technique(view, "T1078").Contributions.Single(c => c.KpiKey == AdLdsOverviewTotals.LockedUsersKpiId);
+        Assert.Equal((15, ExposureLevel.High, false), (locked.Count, locked.Level, locked.HasError));
+        Assert.Equal(ExposureLevel.High, Technique(view, "T1078").Level);
+    }
+
+    [Fact]
+    public void Ad_lds_contributions_are_omitted_without_partitions_for_comparison_or_on_failure()
+    {
+        var none = _service.Build(AdLdsSummary(available: false, locked: 15));
+        var comparison = _service.Build(AdLdsSummary(available: true, locked: 15), includeAdLds: false);
+        var failed = _service.Build(Lookup(errored: AdLdsExposureKeys));
+
+        foreach (var view in new[] { none, comparison, failed })
+        {
+            Assert.DoesNotContain(ContributionKeys(view), AdLdsOverviewTotals.IsKpi);
+            Assert.Equal(ExposureLevel.None, Technique(view, "T1078").Level);
+            Assert.True(Technique(view, "T1078").HasData);
+        }
+    }
+
+    [Fact]
+    public void Snapshot_views_leave_ad_lds_out()
+    {
+        var view = _service.BuildFromSnapshot(SnapshotOf(DateTime.UtcNow, ("ExpiredUsers", 0), ("UserAccountLockedOut", 0)));
+
+        Assert.DoesNotContain(ContributionKeys(view), AdLdsOverviewTotals.IsKpi);
+        Assert.True(Technique(view, "T1078").HasData);
+    }
+
+    [Fact]
+    public void Ad_lds_percentage_thresholds_use_the_ad_lds_population()
+    {
+        Assert.All(AdLdsExposureKeys, k => Assert.Equal("AdLdsOverviewUsers", KpiThresholdDefaults.TotalKpiKeyFor(k)));
+        Assert.All(AdLdsExposureKeys, k => Assert.True(KpiThresholdDefaults.BuiltIn.ContainsKey(k)));
+    }
+
     // --- Snapshot-derived -------------------------------------------------------
 
     [Fact]

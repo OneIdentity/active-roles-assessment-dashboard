@@ -19,8 +19,21 @@ public class MitreExposureService
         _exclusions = exclusions;
     }
 
-    public AttackExposureView Build(DashboardSummary summary)
-        => Build(_exclusions.LookupFor(summary));
+    /// <summary>
+    /// Live exposure view. AD LDS contributions are omitted when the summary has no available AD
+    /// LDS partitions (none discovered, failure, or no AD LDS visibility), or when
+    /// <paramref name="includeAdLds"/> is false so the view can be compared with snapshots,
+    /// which do not carry AD LDS counts.
+    /// </summary>
+    public AttackExposureView Build(DashboardSummary summary, bool includeAdLds = true)
+    {
+        var lookup = _exclusions.LookupFor(summary);
+        if (includeAdLds && summary.AdLdsTotals?.IsAvailable == true)
+            return Build(lookup);
+        return Build(key => AdLdsOverviewTotals.IsKpi(key) ? (0, AdLdsUnavailable) : lookup(key));
+    }
+
+    private const string AdLdsUnavailable = "AD LDS is not available.";
 
     /// <summary>
     /// Recomputes the exposure view from a saved snapshot's KPI counts. Because exposure
@@ -64,6 +77,8 @@ public class MitreExposureService
                 foreach (var mapping in technique.Mappings)
                 {
                     var (count, error) = kpiLookup(mapping.KpiKey);
+                    if (error != null && mapping.OmitWhenUnavailable)
+                        continue;
                     var contribution = new TechniqueKpiContribution
                     {
                         KpiKey = mapping.KpiKey,
@@ -111,9 +126,7 @@ public class MitreExposureService
         };
     }
 
-    private static string ResolveKpiName(string kpiKey) =>
-        KpiInfo.All.FirstOrDefault(k => string.Equals(k.Key, kpiKey, StringComparison.OrdinalIgnoreCase))?.DisplayName
-        ?? kpiKey;
+    private static string ResolveKpiName(string kpiKey) => KpiInfo.Find(kpiKey)?.DisplayName ?? kpiKey;
 
     // -----------------------------------------------------------------------
     // Comparison

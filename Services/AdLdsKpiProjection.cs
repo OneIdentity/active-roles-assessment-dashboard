@@ -62,14 +62,7 @@ public static class AdLdsKpiProjection
                 result[metric.Key] = Failed(usersError);
                 continue;
             }
-            var matching = new List<SourceItem>();
-            var unknown = 0;
-            foreach (var user in users)
-            {
-                var value = ReadState(user.Item, metric.Attribute, metric.Flag);
-                if (value is null) unknown++;
-                else if (value == metric.Expected) matching.Add(user);
-            }
+            var (matching, unknown) = Match(users, item => ReadState(item, metric.Attribute, metric.Flag) is bool value ? value == metric.Expected : null);
             result[metric.Key] = unknown > 0
                 ? Failed(AdLdsLocalizer.Text("AccountUnknown", unknown))
                 : FromItems(matching);
@@ -77,26 +70,14 @@ public static class AdLdsKpiProjection
 
         var (passwordUsers, passwordError) = CollectItems(inventory,
             p => p.PasswordUsers ?? DatasetResult.Failed(AdLdsLocalizer.Text("PasswordNotCollected")), "PasswordUsers");
-        foreach (var (key, attribute, flag) in new[]
-        {
-            ("AdLdsAppPasswordNotRequired", "ms-DS-UserPasswordNotRequired", (uint?)0x20),
-            ("AdLdsAppPasswordNeverExpires", "msDS-UserDontExpirePassword", (uint?)0x10000),
-            ("AdLdsAppPasswordExpired", "msDS-UserPasswordExpired", (uint?)null)
-        })
+        foreach (var (key, read) in AppPasswordMetrics)
         {
             if (passwordError is not null)
             {
                 result[key] = Failed(passwordError);
                 continue;
             }
-            var matching = new List<SourceItem>();
-            var unknown = 0;
-            foreach (var user in passwordUsers)
-            {
-                var value = flag is uint mask ? ReadState(user.Item, attribute, mask) : ReadBoolean(user.Item, attribute);
-                if (value is null) unknown++;
-                else if (value.Value) matching.Add(user);
-            }
+            var (matching, unknown) = Match(passwordUsers, read);
             result[key] = unknown > 0
                 ? Failed(AdLdsLocalizer.Text("PasswordUnknown", unknown))
                 : FromItems(matching);
@@ -104,9 +85,36 @@ public static class AdLdsKpiProjection
         return result;
     }
 
+    private static readonly (string Key, Func<JsonElement, bool?> Read)[] AppPasswordMetrics =
+    [
+        ("AdLdsAppPasswordNotRequired", ReadPasswordNotRequired),
+        ("AdLdsAppPasswordNeverExpires", ReadPasswordNeverExpires),
+        ("AdLdsAppPasswordExpired", ReadPasswordExpired)
+    ];
+
+    private static bool? ReadPasswordNotRequired(JsonElement item) => ReadState(item, "ms-DS-UserPasswordNotRequired", 0x20);
+    private static bool? ReadPasswordNeverExpires(JsonElement item) => ReadState(item, "msDS-UserDontExpirePassword", 0x10000);
+    private static bool? ReadPasswordExpired(JsonElement item) => ReadBoolean(item, "msDS-UserPasswordExpired");
+    private static bool? ReadLocked(JsonElement item) => ReadState(item, "ms-DS-UserAccountAutoLocked", 0x10);
+
+    /// <summary>Items whose state reads true, and the number whose state could not be read.</summary>
+    private static (List<SourceItem> Matching, int Unknown) Match(IEnumerable<SourceItem> items, Func<JsonElement, bool?> read)
+    {
+        var matching = new List<SourceItem>();
+        var unknown = 0;
+        foreach (var item in items)
+        {
+            var value = read(item.Item);
+            if (value is null) unknown++;
+            else if (value.Value) matching.Add(item);
+        }
+        return (matching, unknown);
+    }
+
     /// <summary>
     /// Counts application users (bind proxies excluded) and groups per partition for the main
-    /// overview, applying the same item validation as the AD LDS dashboard KPIs.
+    /// overview, and the application-user password and lockout states for the exposure report,
+    /// applying the same item validation as the AD LDS dashboard KPIs.
     /// </summary>
     public static Models.AdLdsOverviewTotals CreateOverviewTotals(AdLdsInventory inventory)
     {
@@ -119,6 +127,18 @@ public static class AdLdsKpiProjection
             var (users, usersError) = CollectItems(single,
                 p => p.PasswordUsers ?? DatasetResult.Failed(AdLdsLocalizer.Text("PasswordNotCollected")), "PasswordUsers");
             var (groups, groupsError) = CollectItems(single, p => p.Groups, "Groups");
+
+            (int Count, string? Error) Count(Func<JsonElement, bool?> read, string unknownText)
+            {
+                if (usersError is not null) return (0, usersError);
+                var (matching, unknown) = Match(users, read);
+                return unknown > 0 ? (0, AdLdsLocalizer.Text(unknownText, unknown)) : (matching.Count, null);
+            }
+
+            var notRequired = Count(ReadPasswordNotRequired, "PasswordUnknown");
+            var neverExpires = Count(ReadPasswordNeverExpires, "PasswordUnknown");
+            var expired = Count(ReadPasswordExpired, "PasswordUnknown");
+            var locked = Count(ReadLocked, "AccountUnknown");
             totals.Partitions.Add(new Models.AdLdsOverviewPartition
             {
                 ConfigurationNamingContext = partition.Partition.ConfigurationNamingContext,
@@ -127,7 +147,15 @@ public static class AdLdsKpiProjection
                 ApplicationUsers = users.Count,
                 ApplicationUsersError = usersError,
                 Groups = groups.Count,
-                GroupsError = groupsError
+                GroupsError = groupsError,
+                AppPasswordNotRequired = notRequired.Count,
+                AppPasswordNotRequiredError = notRequired.Error,
+                AppPasswordNeverExpires = neverExpires.Count,
+                AppPasswordNeverExpiresError = neverExpires.Error,
+                AppPasswordExpired = expired.Count,
+                AppPasswordExpiredError = expired.Error,
+                AppLockedUsers = locked.Count,
+                AppLockedUsersError = locked.Error
             });
         }
         return totals;

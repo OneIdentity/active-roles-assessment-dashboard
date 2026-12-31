@@ -120,6 +120,10 @@
   <data name="Kpi_MustChangePassword" xml:space="preserve"><value>Deve cambiare la password</value></data>
   <data name="Kpi_PasswordNeverExpires" xml:space="preserve"><value>Password senza scadenza</value></data>
   <data name="Kpi_PasswordNotRequired" xml:space="preserve"><value>Password non richiesta</value></data>
+  <data name="Kpi_AdLdsExposurePasswordNotRequired" xml:space="preserve"><value>AD LDS: password non richiesta</value></data>
+  <data name="Kpi_AdLdsExposurePasswordNeverExpires" xml:space="preserve"><value>AD LDS: password senza scadenza</value></data>
+  <data name="Kpi_AdLdsExposurePasswordExpired" xml:space="preserve"><value>AD LDS: password scaduta</value></data>
+  <data name="Kpi_AdLdsExposureLockedUsers" xml:space="preserve"><value>AD LDS: utenti bloccati</value></data>
   <data name="Kpi_UserReversibleEncryption" xml:space="preserve"><value>Crittografia reversibile</value></data>
   <data name="Kpi_SensitiveCannotDelegate" xml:space="preserve"><value>Sensibile - Non delegabile</value></data>
   <data name="Kpi_SmartCardRequired" xml:space="preserve"><value>Smart card richiesta</value></data>

@@ -85,6 +85,8 @@ public static class KpiThresholdDefaults
     {
         if (string.IsNullOrEmpty(kpiKey)) return null;
         if (kpiKey.StartsWith("Exchange", StringComparison.OrdinalIgnoreCase)) return null;
+        if (AdLdsOverviewTotals.IsKpi(kpiKey))
+            return kpiKey.Contains("Group", StringComparison.OrdinalIgnoreCase) ? "AdLdsOverviewGroups" : "AdLdsOverviewUsers";
         if (kpiKey.StartsWith("Entra", StringComparison.OrdinalIgnoreCase))
             return kpiKey.Contains("Group", StringComparison.OrdinalIgnoreCase) ? "EntraGroups" : null;
         if (kpiKey.Contains("Computer", StringComparison.OrdinalIgnoreCase)
