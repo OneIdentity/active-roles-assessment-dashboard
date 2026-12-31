@@ -392,10 +392,9 @@ public abstract class DashboardPageModel : PageModel
 
     /// <summary>
     /// Determines whether the current viewer may see the Licensing dashboard: Active Roles admins
-    /// always may; any other viewer must be granted read (List Object + Read objectClass, or Read
-    /// all properties) on <c>edsManagedObjectStatisticsData</c> in the Active Roles permission
-    /// model. Falls back to <c>true</c> when the shared permission model / SID set is unavailable
-    /// (cache-cold direct queries are already scoped by the caller's own AR permissions).
+    /// always may; any other viewer must be granted List Object on
+    /// <c>edsManagedObjectStatisticsData</c> in the Active Roles permission
+    /// model. An unavailable delegated viewer SID set does not grant visibility.
     /// </summary>
     protected Task<bool> CanViewLicensingAsync(CancellationToken ct = default) =>
         DataService.CanViewLicensingAsync(HttpContext, CurrentAccess, ct);

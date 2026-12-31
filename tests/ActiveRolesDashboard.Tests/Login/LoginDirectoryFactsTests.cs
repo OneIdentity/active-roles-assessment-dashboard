@@ -12,7 +12,7 @@ namespace ActiveRolesDashboard.Tests.Login;
 /// <summary>
 /// Directory facts evaluated through the real login flow: a role change between logins discards the
 /// user's role-scoped cached data and takes effect immediately, an unchanged role keeps it, and a
-/// directory outage at login keeps the user's last-known role instead of downgrading them. The
+/// directory outage prevents a new login even when cached role facts exist. The
 /// Auditor role is granted a diagnostics permission the User role lacks so the effective role can be
 /// observed through an authorized endpoint.
 /// </summary>
@@ -47,7 +47,7 @@ public class LoginDirectoryFactsTests : IDisposable
                 }))
         };
 
-        _server.WithSearch("samAccountName=admin", [new JsonObject { ["sAMAccountName"] = "admin", ["distinguishedName"] = UserDn }], priority: 20);
+        _server.WithSearch("samAccountName=admin", [new JsonObject { ["objectClass"] = "user", ["sAMAccountName"] = "admin", [SegmentAttributes.DomainAttribute] = "TEST", ["distinguishedName"] = UserDn }], priority: 20);
     }
 
     private PerUserSummaryCache UserCache => _app.Services.GetRequiredService<PerUserSummaryCache>();
@@ -179,19 +179,87 @@ public class LoginDirectoryFactsTests : IDisposable
 
     // ---------------------------------------------------------------- directory outage
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Service_account_failure_does_not_fall_back_to_the_authenticated_viewer(bool unreadableSecret)
+    {
+        AuditorMembership(member: true, priority: 20);
+        using (await SignedIn()) { }
+        var config = _app.Services.GetRequiredService<IOptionsMonitor<ActiveRolesConfig>>().CurrentValue;
+        config.ServiceAccount.ProtectedPassword = unreadableSecret
+            ? "invalid-protected-payload"
+            : _app.Services.GetRequiredService<ServiceAccountSecretProtector>().Protect("wrong-password");
+        _app.Services.GetRequiredService<ServiceAccountTokenProvider>().Invalidate();
+        var searches = _server.Requests.Count(r => r.RequestMessage.Path == "/api/objects");
+
+        var (client, response) = await Login();
+        using (client)
+        {
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+            Assert.False(SetsAuthCookie(response));
+            Assert.Contains("Cannot verify dashboard access", await response.Content.ReadAsStringAsync());
+        }
+        Assert.Equal(searches, _server.Requests.Count(r => r.RequestMessage.Path == "/api/objects"));
+        Assert.Equal(nameof(DashboardRole.Auditor), UserCache.GetRole(Username));
+    }
+
     [Fact]
-    public async Task Outage_at_login_keeps_last_known_role_and_cached_data()
+    public async Task Unresolvable_account_does_not_sign_in_even_with_cached_facts()
+    {
+        AuditorMembership(member: true, priority: 20);
+        using (await SignedIn()) { }
+        _server.WithSearch("samAccountName=admin", [new JsonObject
+        {
+            ["objectClass"] = "user", ["sAMAccountName"] = "admin",
+            [SegmentAttributes.DomainAttribute] = "OTHER", ["distinguishedName"] = UserDn
+        }], priority: 1);
+
+        var (client, response) = await Login();
+        using (client)
+        {
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+            Assert.False(SetsAuthCookie(response));
+            Assert.Contains("Cannot verify dashboard access", await response.Content.ReadAsStringAsync());
+        }
+        Assert.Equal(nameof(DashboardRole.Auditor), UserCache.GetRole(Username));
+    }
+
+    [Fact]
+    public async Task Outage_at_login_does_not_reuse_last_known_role()
     {
         AuditorMembership(member: true, priority: 20);
         using (await SignedIn()) { }
         SeedUserData();
 
         DirectoryOutage();
-        using var client = await SignedIn();
-
+        var (client, response) = await Login();
+        using (client)
+        {
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+            Assert.False(SetsAuthCookie(response));
+            Assert.Contains("Cannot verify dashboard access", await response.Content.ReadAsStringAsync());
+            AssertDenied(await AuditorEndpointStatus(client));
+        }
         Assert.NotNull(UserCache.GetSummary(Username));
         Assert.Equal(nameof(DashboardRole.Auditor), UserCache.GetRole(Username));
-        Assert.Equal(HttpStatusCode.OK, await AuditorEndpointStatus(client));
+    }
+
+    [Fact]
+    public async Task Role_group_search_failure_prevents_sign_in_even_with_cached_facts()
+    {
+        AuditorMembership(member: true, priority: 20);
+        using (await SignedIn()) { }
+        _server.WithSearchError("name=Auditors)", 503, priority: 1);
+
+        var (client, response) = await Login();
+        using (client)
+        {
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+            Assert.False(SetsAuthCookie(response));
+            Assert.Contains("Cannot verify dashboard access", await response.Content.ReadAsStringAsync());
+        }
+        Assert.Equal(nameof(DashboardRole.Auditor), UserCache.GetRole(Username));
     }
 
     [Fact]
@@ -202,11 +270,55 @@ public class LoginDirectoryFactsTests : IDisposable
         var (client, response) = await Login();
         using (client)
         {
-            Assert.False(response.IsSuccessStatusCode && (await response.Content.ReadAsStringAsync()).Contains("/app/"));
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+            Assert.Contains("Cannot verify dashboard access", await response.Content.ReadAsStringAsync());
             Assert.False(SetsAuthCookie(response));
         }
 
         Assert.Null(UserCache.GetRole(Username));
+    }
+
+    [Fact]
+    public async Task Sign_in_succeeds_after_directory_recovers()
+    {
+        AuditorMembership(member: true, priority: 20);
+        DirectoryOutage();
+        var (failedClient, failedResponse) = await Login();
+        using (failedClient)
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, failedResponse.StatusCode);
+
+        _server.WithSearch("samAccountName=admin", [new JsonObject
+        {
+            ["objectClass"] = "user", ["sAMAccountName"] = "admin",
+            [SegmentAttributes.DomainAttribute] = "TEST", ["distinguishedName"] = UserDn
+        }], priority: 0);
+        using var recovered = await SignedIn();
+
+        Assert.Equal(HttpStatusCode.OK, await AuditorEndpointStatus(recovered));
+        Assert.Equal(nameof(DashboardRole.Auditor), UserCache.GetRole(Username));
+    }
+
+    [Fact]
+    public async Task Failed_sign_in_does_not_replace_an_existing_session()
+    {
+        AuditorMembership(member: true, priority: 20);
+        using var client = await SignedIn();
+        Assert.Equal(HttpStatusCode.OK, await AuditorEndpointStatus(client));
+        DirectoryOutage();
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/Login")
+        {
+            Content = new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Username"] = Username, ["Password"] = FakeActiveRolesServer.ValidPassword
+            })
+        };
+        request.Headers.Accept.ParseAdd("application/json");
+
+        using var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.False(SetsAuthCookie(response));
+        Assert.Equal(HttpStatusCode.OK, await AuditorEndpointStatus(client));
     }
 
     [Fact]

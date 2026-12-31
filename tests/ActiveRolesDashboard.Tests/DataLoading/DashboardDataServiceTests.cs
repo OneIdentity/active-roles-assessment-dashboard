@@ -107,6 +107,81 @@ public class DashboardDataServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Delegated_summary_without_viewer_identity_does_not_expose_or_cache_superset()
+    {
+        PublishSuperset(Superset());
+        var access = new DashboardAccess
+        {
+            Permissions = new HashSet<DashboardPermission> { DashboardPermission.UseDelegatedPermissionsForVisibility }
+        };
+        var http = Http("");
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => Data.LoadFullSummaryAsync(http, FakeActiveRolesServer.ValidToken, access, new KpiSettings()));
+
+        Assert.Contains("viewer identity", error.Message);
+        Assert.Throws<InvalidOperationException>(() => UserCache.GetSummary(""));
+        Assert.Throws<InvalidOperationException>(() => UserCache.GetOverview(""));
+        Assert.Throws<InvalidOperationException>(() => UserCache.SetSummary(" ", "{}"));
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => Data.LoadIndexSummaryAsync(http, FakeActiveRolesServer.ValidToken, access, new KpiSettings()));
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => Data.LoadFilteredSummaryAsync(http, FakeActiveRolesServer.ValidToken, access, new KpiSettings()));
+        Assert.Equal(3, Cache.Current!.Summary.ADUserAccounts.TotalCount);
+        Assert.False(await Data.CanViewLicensingAsync(http, access));
+    }
+
+    [Fact]
+    public async Task Cold_summary_without_viewer_identity_fails_before_directory_queries()
+    {
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => Data.LoadFullSummaryAsync(Http(" "), FakeActiveRolesServer.ValidToken, Admin, new KpiSettings()));
+
+        Assert.Equal(0, SearchRequestCount());
+    }
+
+    [Theory]
+    [InlineData(true, "effective Access Template permissions")]
+    [InlineData(false, "effective Access Template Link")]
+    public async Task Incomplete_permission_evidence_does_not_cache_a_delegated_projection(bool missingTemplateEvidence, string expectedError)
+    {
+        const string sid = "S-1-5-21-7-1001";
+        const string linkId = "11111111-1111-1111-1111-111111111111";
+        var template = new AccessTemplateReadModel { Name = "Incomplete", EffectivePermissionsUnavailable = missingTemplateEvidence };
+        template.AllowReadTargets.Add("user");
+        var link = new AccessTemplateLinkModel { LinkGuid = linkId, AccessTemplateName = template.Name, Template = template };
+        link.TrusteeSids.Add(sid);
+        var model = new ArPermissionModel { LinksByGuid = new Dictionary<string, AccessTemplateLinkModel> { [linkId] = link } };
+        var superset = Superset();
+        var linkDns = new List<string> { $"CN={linkId},CN=AT Links,CN=Configuration" };
+        if (!missingTemplateEvidence)
+            linkDns.Add("CN=missing,CN=AT Links,CN=Configuration");
+        superset.ADUserAccounts.Items = [JsonSerializer.SerializeToElement(new
+        {
+            name = "u1", objectClass = "user", edsvaATLinksEffective = linkDns
+        })];
+        Cache.Publish(new DashboardSupersetSnapshot(superset, DateTimeOffset.UtcNow, permissionModel: model));
+        var http = Http();
+        http.Session.SetString("ViewerSidsV3", JsonSerializer.Serialize(new
+        {
+            Username = "TEST\\alice", Sids = new[] { sid }, UniqueUserSearchResult = true, TokenGroupsResponseWellFormed = true
+        }));
+        var access = new DashboardAccess
+        {
+            Permissions = new HashSet<DashboardPermission> { DashboardPermission.UseDelegatedPermissionsForVisibility }
+        };
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => Data.LoadIndexSummaryAsync(http, FakeActiveRolesServer.ValidToken, access, new KpiSettings()));
+
+        Assert.Contains(expectedError, error.Message);
+        Assert.Null(UserCache.GetSummary("TEST\\alice"));
+        Assert.Null(UserCache.GetOverview("TEST\\alice"));
+        var adminSummary = await Data.LoadFullSummaryAsync(Http("TEST\\admin"), FakeActiveRolesServer.ValidToken, Admin, new KpiSettings());
+        Assert.Equal(3, adminSummary.ADUserAccounts.TotalCount);
+    }
+
+    [Fact]
     public async Task Exchange_is_hidden_when_not_deployed_and_probe_is_cached()
     {
         PublishSuperset(Superset());

@@ -78,7 +78,22 @@ public sealed class DashboardDataService
 
     private static string UserKey(HttpContext http) => http.User.Identity?.Name ?? string.Empty;
 
+    private sealed record CachedViewerSidSet(string Username, string[] Sids,
+        bool UniqueUserSearchResult, bool TokenGroupsResponseWellFormed,
+        string? DistinguishedName = null, string[]? PrincipalDns = null, bool PrincipalDnsComplete = false);
+
+    private const string ViewerSidsSessionKey = "ViewerSidsV3";
+    private const string PreviousViewerSidsSessionKey = "ViewerSidsV2";
+    private const string LegacyViewerSidsSessionKey = "ViewerSids";
+
     public static string? GetAccessToken(HttpContext http) => http.Session.GetString("AccessToken");
+
+    public static void ClearViewerSidSet(ISession session)
+    {
+        session.Remove(ViewerSidsSessionKey);
+        session.Remove(PreviousViewerSidsSessionKey);
+        session.Remove(LegacyViewerSidsSessionKey);
+    }
 
     public string? GetCachedSummaryJson(HttpContext http) => _userSummaryCache.GetSummary(UserKey(http));
 
@@ -134,15 +149,34 @@ public sealed class DashboardDataService
             return null;
 
         var username = UserKey(http);
-        if (string.IsNullOrEmpty(username))
+        if (string.IsNullOrWhiteSpace(username))
             return null;
 
-        var cached = http.Session.GetString("ViewerSids");
+        var cached = http.Session.GetString(ViewerSidsSessionKey);
         if (cached != null)
         {
-            var sids = JsonSerializer.Deserialize<string[]>(cached) ?? Array.Empty<string>();
+            var stored = JsonSerializer.Deserialize<CachedViewerSidSet>(cached)
+                ?? throw new InvalidDataException("The cached viewer SID set is invalid.");
+            if (string.Equals(stored.Username, username, StringComparison.OrdinalIgnoreCase))
+            {
+                var set = new UserSidSet
+                {
+                    Username = username,
+                    UniqueUserSearchResult = stored.UniqueUserSearchResult,
+                    TokenGroupsResponseWellFormed = stored.TokenGroupsResponseWellFormed,
+                    DistinguishedName = stored.DistinguishedName ?? string.Empty,
+                    PrincipalDnsComplete = stored.PrincipalDnsComplete && stored.PrincipalDns is not null
+                };
+                set.Sids.UnionWith(stored.Sids);
+                set.PrincipalDns.UnionWith(stored.PrincipalDns ?? []);
+                return set;
+            }
+        }
+        else if (http.Session.GetString(LegacyViewerSidsSessionKey) is { } legacy)
+        {
+            var sids = JsonSerializer.Deserialize<string[]>(legacy) ?? Array.Empty<string>();
             var set = new UserSidSet { Username = username };
-            foreach (var sid in sids) set.Sids.Add(sid);
+            set.Sids.UnionWith(sids);
             return set;
         }
 
@@ -151,7 +185,10 @@ public sealed class DashboardDataService
             return null;
 
         var resolved = await _permissionModelService.ResolveUserSidSetAsync(serviceToken, username, ct);
-        http.Session.SetString("ViewerSids", JsonSerializer.Serialize(resolved.Sids.ToArray()));
+        var payload = new CachedViewerSidSet(username, resolved.Sids.ToArray(),
+            resolved.UniqueUserSearchResult, resolved.TokenGroupsResponseWellFormed,
+            resolved.DistinguishedName, resolved.PrincipalDns.ToArray(), resolved.PrincipalDnsComplete);
+        http.Session.SetString(ViewerSidsSessionKey, JsonSerializer.Serialize(payload));
         return resolved;
     }
 
@@ -165,11 +202,8 @@ public sealed class DashboardDataService
             return true;
 
         var model = _cache.PermissionModel;
-        if (model is null)
-            return true;
-
         var viewer = await GetViewerSidSetAsync(http, access, ct);
-        return viewer is null || model.GrantsLicensingVisibility(viewer);
+        return viewer is not null && model.GrantsLicensingVisibility(viewer);
     }
 
     /// <summary>See <c>DashboardPageModel.CanViewExchangeAsync</c>.</summary>
@@ -212,41 +246,66 @@ public sealed class DashboardDataService
     }
 
     /// <summary>
-    /// Loads AD LDS inventory using the current Active Roles administrator's token. Delegated and
-    /// dashboard-only administrators remain blocked until AD LDS object visibility can be verified.
-    /// This path deliberately does not use or populate the shared service-account cache.
+    /// Returns the AD LDS inventory from the published service-account superset. Full-visibility
+    /// roles (which also need <see cref="DashboardPermission.ViewAdLdsDashboard"/>) receive it
+    /// unchanged; delegated viewers receive the projection allowed by their own Active Roles
+    /// delegation. There is no on-demand collection: a missing superset is reported as an error.
     /// </summary>
-    public async Task<AdLdsInventory> LoadAdLdsInventoryAsync(HttpContext http, DashboardAccess access) =>
-        await _arService.GetAdLdsInventoryAsync(GetAdLdsToken(http, access));
+    public async Task<AdLdsInventory> LoadAdLdsInventoryAsync(HttpContext http, DashboardAccess access)
+    {
+        ArgumentNullException.ThrowIfNull(http);
+        ArgumentNullException.ThrowIfNull(access);
+        if (!CanRequestAdLdsInventory(access))
+            throw new UnauthorizedAccessException("Full-visibility AD LDS inventory requires dashboard permission.");
 
-    /// <summary>Discovers partitions using the same fail-closed gate as the inventory query.</summary>
+        var snapshot = _cache.Current;
+        if (snapshot is null)
+            return new AdLdsInventory([], "The dashboard superset has not been collected yet.");
+        if (snapshot.AdLdsInventory is not { } inventory)
+            return new AdLdsInventory([], "AD LDS inventory is not available in the dashboard superset.");
+        if (access.UsesFullVisibility)
+            return inventory;
+
+        var viewer = await GetViewerSidSetAsync(http, access, http.RequestAborted)
+            ?? throw new InvalidOperationException("Cannot load delegated AD LDS inventory without a resolved viewer identity.");
+        return AdLdsVisibility.Filter(inventory, viewer, snapshot.PermissionModel);
+    }
+
+    /// <summary>Full-visibility roles need the AD LDS permission; delegated viewers are filtered instead.</summary>
+    public static bool CanRequestAdLdsInventory(DashboardAccess access) =>
+        !access.UsesFullVisibility || access.HasPermission(DashboardPermission.ViewAdLdsDashboard);
+
+    /// <summary>
+    /// Live partition discovery for AD LDS diagnostics only, using the same fail-closed
+    /// full-visibility gate as instance resolution.
+    /// </summary>
     public async Task<AdLdsDiscoveryResult> LoadAdLdsPartitionsAsync(HttpContext http, DashboardAccess access) =>
-        await _arService.GetAdLdsPartitionsAsync(GetAdLdsToken(http, access));
+        await _arService.GetAdLdsPartitionsAsync(await GetAdLdsTokenAsync(http, access));
 
     /// <summary>
     /// Resolves replica references for authorized AD LDS diagnostics. Callers must supply only
-    /// references from fresh caller-scoped discovery, never references supplied by a client.
+    /// references from fresh authorized discovery, never references supplied by a client.
     /// </summary>
     public async Task<IReadOnlyList<AdLdsInstance>> LoadAdLdsInstancesAsync(HttpContext http, DashboardAccess access,
         IReadOnlyCollection<AdLdsPartitionReference> partitions)
     {
-        var token = GetAdLdsToken(http, access);
         if (!access.HasPermission(DashboardPermission.RunAdLdsPerformanceTests))
             throw new UnauthorizedAccessException("AD LDS diagnostics require performance-test permission.");
+        var token = await GetAdLdsTokenAsync(http, access);
         return await _arService.GetAdLdsInstancesAsync(token, partitions);
     }
 
-    private static string GetAdLdsToken(HttpContext http, DashboardAccess access)
+    private async Task<string> GetAdLdsTokenAsync(HttpContext http, DashboardAccess access)
     {
         ArgumentNullException.ThrowIfNull(http);
         ArgumentNullException.ThrowIfNull(access);
-        if (!access.IsActiveRolesAdmin || !access.HasPermission(DashboardPermission.ViewAdLdsDashboard))
-            throw new UnauthorizedAccessException("AD LDS inventory requires an Active Roles administrator with dashboard permission.");
+        if (!access.UsesFullVisibility || !access.HasPermission(DashboardPermission.ViewAdLdsDashboard))
+            throw new UnauthorizedAccessException("AD LDS diagnostics require full visibility and dashboard permission.");
 
         var token = GetAccessToken(http);
         if (string.IsNullOrWhiteSpace(token))
             throw new InvalidOperationException("An Active Roles session token is required to load AD LDS inventory.");
-        return token;
+        return access.IsActiveRolesAdmin ? token : await _serviceAccountTokens.GetTokenAsync(http.RequestAborted);
     }
 
     /// <summary>
@@ -256,30 +315,39 @@ public sealed class DashboardDataService
     /// </summary>
     public async Task<DashboardSummary> LoadFullSummaryAsync(HttpContext http, string token, DashboardAccess access, KpiSettings kpiSettings)
     {
+        var key = UserKey(http);
+        if (string.IsNullOrWhiteSpace(key))
+            throw new InvalidOperationException("Cannot load a dashboard summary without a viewer identity.");
+
         DashboardSummary summary;
-        var superset = _cache.Current?.Summary;
-        if (superset is null)
+        var snapshot = _cache.Current;
+        if (snapshot is null)
         {
-            var fallbackSettings = _userSettingsService.Load(UserKey(http));
+            var fallbackSettings = _userSettingsService.Load(key);
             summary = await _arService.GetDashboardSummaryAsync(token, kpiSettings, fallbackSettings);
             summary.ExchangeVisible = await CanViewExchangeAsync(http, access, http.RequestAborted);
         }
         else
         {
-            var model = _cache.PermissionModel;
-            var viewer = access.UsesFullVisibility ? null : await GetViewerSidSetAsync(http, access, http.RequestAborted);
-
-            summary = (viewer is not null && model is not null)
-                ? _perUserFilter.Filter(superset, viewer, model)
-                : superset;
-
-            summary.LicensingVisible = access.HasPermission(DashboardPermission.ViewLicensingDashboard)
-                || viewer is null || model is null || model.GrantsLicensingVisibility(viewer);
+            var superset = snapshot.Summary;
+            var model = snapshot.PermissionModel;
+            if (access.UsesFullVisibility)
+            {
+                summary = superset;
+                summary.LicensingVisible = true;
+            }
+            else
+            {
+                var viewer = await GetViewerSidSetAsync(http, access, http.RequestAborted)
+                    ?? throw new InvalidOperationException("Cannot load a delegated dashboard summary without a resolved viewer identity.");
+                summary = _perUserFilter.Filter(superset, viewer, model);
+                summary.LicensingVisible = access.HasPermission(DashboardPermission.ViewLicensingDashboard)
+                    || model.GrantsLicensingVisibility(viewer);
+            }
 
             summary.ExchangeVisible = await CanViewExchangeAsync(http, access, http.RequestAborted);
         }
 
-        var key = UserKey(http);
         _userSummaryCache.SetSummary(key, JsonSerializer.Serialize(summary.ToSessionCacheSafe()));
         _userSummaryCache.SetOverview(key, JsonSerializer.Serialize(new OverviewTotalsCache
         {

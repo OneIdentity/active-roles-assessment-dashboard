@@ -36,7 +36,7 @@ public class ValidateFilterEndpointTests : IDisposable
     private void MakeUserActiveRolesAdmin()
     {
         _server.WithSearch("samAccountName=admin",
-            [new JsonObject { ["sAMAccountName"] = "admin", ["distinguishedName"] = UserDn }], priority: 20);
+            [new JsonObject { ["objectClass"] = "user", ["sAMAccountName"] = "admin", ["edsaDomainNetbiosName"] = "TEST", ["distinguishedName"] = UserDn }], priority: 20);
         _server.WithSearch("name=AR Admins)",
             [new JsonObject { ["distinguishedName"] = "CN=AR Admins,OU=Groups,DC=test,DC=local", ["edsaMember"] = new JsonArray(UserDn) }],
             priority: 20);
@@ -79,6 +79,8 @@ public class ValidateFilterEndpointTests : IDisposable
     [Fact]
     public async Task Signed_in_non_admin_is_forbidden()
     {
+        _server.WithSearch("samAccountName=admin",
+            [new JsonObject { ["objectClass"] = "user", ["sAMAccountName"] = "admin", ["edsaDomainNetbiosName"] = "TEST", ["distinguishedName"] = UserDn }], priority: 20);
         using var client = await SignedIn(App());
 
         var response = await client.GetAsync("/diagnostics/validate-filter?username=someone");

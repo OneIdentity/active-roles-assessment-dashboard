@@ -365,6 +365,10 @@ app.MapGet("/diagnostics/validate-filter", async (
     {
         return Results.Json(new { error = ex.Message }, statusCode: StatusCodes.Status503ServiceUnavailable);
     }
+    catch (InvalidDataException ex)
+    {
+        return Results.Json(new { error = ex.Message }, statusCode: StatusCodes.Status422UnprocessableEntity);
+    }
 }).RequireAuthorization();
 
 app.MapRazorPages();

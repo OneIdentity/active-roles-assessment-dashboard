@@ -52,5 +52,6 @@
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="UsernamePasswordRequired" xml:space="preserve"><value>Benutzername und Kennwort sind erforderlich.</value></data>
   <data name="AuthenticationFailed" xml:space="preserve"><value>Authentifizierung fehlgeschlagen.</value></data>
+  <data name="DirectoryUnavailable" xml:space="preserve"><value>Der Dashboard-Zugriff kann nicht überprüft werden, da das Verzeichnis nicht verfügbar ist. Versuchen Sie es später erneut.</value></data>
   <data name="LoadingData" xml:space="preserve"><value>Daten werden geladen...</value></data>
 </root>

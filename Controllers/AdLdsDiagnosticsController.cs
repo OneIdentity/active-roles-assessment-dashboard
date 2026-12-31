@@ -103,7 +103,7 @@ public class AdLdsDiagnosticsController(
         var token = DashboardDataService.GetAccessToken(HttpContext);
         if (string.IsNullOrWhiteSpace(token)) return (null, Unauthorized());
         var access = await data.ResolveAccessAsync(HttpContext, token);
-        if (!access.IsActiveRolesAdmin || !access.HasPermission(DashboardPermission.ViewAdLdsDashboard)
+        if (!access.UsesFullVisibility || !access.HasPermission(DashboardPermission.ViewAdLdsDashboard)
             || !access.HasPermission(DashboardPermission.RunAdLdsPerformanceTests))
             return (null, Forbid());
 

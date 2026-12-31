@@ -22,12 +22,15 @@ public class RoleResolutionTests : IDisposable
 
     private readonly FakeActiveRolesServer _server = new FakeActiveRolesServer().WithHealthyDefaults();
     private readonly RolePermissionProtector _protector = new(new EphemeralDataProtectionProvider());
+    private readonly ServiceAccountSecretProtector _serviceProtector = new(new EphemeralDataProtectionProvider());
     private readonly ActiveRolesConfig _config;
     private readonly PerUserSummaryCache _cache = new(new MemoryCache(new MemoryCacheOptions()));
 
     public RoleResolutionTests()
     {
         _config = new ActiveRolesConfig { ApiBaseUrl = _server.ApiBaseUrl, RstsUrl = _server.RstsUrl };
+        _config.ServiceAccount.Username = FakeActiveRolesServer.ValidUser;
+        _config.ServiceAccount.ProtectedPassword = _serviceProtector.Protect(FakeActiveRolesServer.ValidPassword);
         _config.RoleGroups.ActiveRolesAdmins = "AR Admins";
         _config.RoleGroups.DashboardAdmins = "Dash Admins";
         _config.RoleGroups.Auditors = "Auditors";
@@ -40,7 +43,7 @@ public class RoleResolutionTests : IDisposable
         var factory = new TestHttpClientFactory(TimeSpan.FromSeconds(5));
         var tokens = new ServiceAccountTokenProvider(
             new RstsAuthService(options, factory),
-            new ServiceAccountSecretProtector(new EphemeralDataProtectionProvider()),
+            _serviceProtector,
             options,
             NullLogger<ServiceAccountTokenProvider>.Instance);
         var ar = new ActiveRolesService(factory, options, NullLogger<ActiveRolesService>.Instance, tokens);
@@ -52,7 +55,7 @@ public class RoleResolutionTests : IDisposable
 
     private RoleResolutionTests WithUser(string filterContains = "samAccountName=admin", string dn = UserDn)
     {
-        _server.WithSearch(filterContains, [new JsonObject { ["sAMAccountName"] = "admin", ["distinguishedName"] = dn }], priority: 20);
+        _server.WithSearch(filterContains, [new JsonObject { ["objectClass"] = "user", ["sAMAccountName"] = "admin", [SegmentAttributes.DomainAttribute] = "TEST", ["distinguishedName"] = dn }], priority: 20);
         return this;
     }
 
@@ -71,11 +74,21 @@ public class RoleResolutionTests : IDisposable
     // ---------------------------------------------------------------- role evaluation
 
     [Fact]
-    public async Task Unknown_user_falls_back_to_least_privileged_role()
+    public async Task Unavailable_service_account_does_not_fall_back_to_viewer_token()
+    {
+        WithUser().WithGroup("AR Admins", direct: UserDn);
+        _config.ServiceAccount.ProtectedPassword = _serviceProtector.Protect("wrong-password");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Resolve());
+        Assert.DoesNotContain(_server.Requests, r => r.RequestMessage.Path == "/api/objects");
+    }
+
+    [Fact]
+    public async Task Unknown_user_does_not_receive_a_configurable_user_role()
     {
         WithGroup("Auditors", direct: UserDn);
 
-        Assert.Equal((false, DashboardRole.User), await Resolve());
+        await Assert.ThrowsAsync<InvalidDataException>(() => Resolve());
     }
 
     [Fact]
@@ -148,21 +161,128 @@ public class RoleResolutionTests : IDisposable
     [Fact]
     public async Task Anr_hit_for_a_different_account_is_rejected()
     {
-        _server.WithSearch("anr=admin", [new JsonObject { ["sAMAccountName"] = "administrator", ["distinguishedName"] = UserDn }], priority: 20);
+        _server.WithSearch("anr=admin", [new JsonObject { ["objectClass"] = "user", ["sAMAccountName"] = "administrator", [SegmentAttributes.DomainAttribute] = "TEST", ["distinguishedName"] = UserDn }], priority: 20);
         WithGroup("Auditors", direct: UserDn);
 
-        Assert.Equal((false, DashboardRole.User), await Resolve());
+        await Assert.ThrowsAsync<InvalidDataException>(() => Resolve());
+    }
+
+    [Theory]
+    [InlineData("OTHER", "admin", "user")]
+    [InlineData("", "admin", "user")]
+    [InlineData("TEST", "other", "user")]
+    [InlineData("TEST", "admin", "group")]
+    public async Task Mismatched_account_never_grants_admin_role(string domain, string sam, string objectClass)
+    {
+        _server.WithSearch("samAccountName=admin", [new JsonObject
+        {
+            ["objectClass"] = objectClass, ["sAMAccountName"] = sam,
+            [SegmentAttributes.DomainAttribute] = domain, ["distinguishedName"] = UserDn
+        }], priority: 20);
+        WithGroup("AR Admins", direct: UserDn);
+
+        await Assert.ThrowsAsync<InvalidDataException>(() => Resolve());
+        Assert.DoesNotContain(_server.Requests, r => r.RequestMessage.Url.Contains("AR%20Admins", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Theory]
+    [InlineData(@"TEST\admin", true)]
+    [InlineData(@"OTHER\admin", false)]
+    [InlineData("admin", false)]
+    public async Task Role_lookup_resolves_only_the_matching_qualified_account(string username, bool isAdmin)
+    {
+        _server.WithSearch("samAccountName=admin", [
+            new JsonObject { ["objectClass"] = "user", ["sAMAccountName"] = "admin", [SegmentAttributes.DomainAttribute] = "OTHER", ["distinguishedName"] = "CN=Admin,DC=other,DC=local" },
+            new JsonObject { ["objectClass"] = "user", ["sAMAccountName"] = "admin", [SegmentAttributes.DomainAttribute] = "TEST", ["distinguishedName"] = UserDn }
+        ], pageSize: 1, priority: 20);
+        WithGroup("AR Admins", direct: UserDn);
+
+        if (username == "admin")
+        {
+            await Assert.ThrowsAsync<InvalidDataException>(() => CreateRoleService().ResolveLoginFactsAsync(FakeActiveRolesServer.ValidToken, username));
+            return;
+        }
+
+        var result = await CreateRoleService().ResolveLoginFactsAsync(FakeActiveRolesServer.ValidToken, username);
+        Assert.Equal((isAdmin, isAdmin ? DashboardRole.DashboardAdministrator : DashboardRole.User), result);
     }
 
     [Fact]
-    public async Task Role_group_lookup_failure_fails_closed()
+    public async Task Role_lookup_rejects_duplicate_with_missing_domain_evidence()
+    {
+        _server.WithSearch("samAccountName=admin", [
+            new JsonObject { ["objectClass"] = "user", ["sAMAccountName"] = "admin", [SegmentAttributes.DomainAttribute] = "TEST", ["distinguishedName"] = UserDn },
+            new JsonObject { ["objectClass"] = "user", ["sAMAccountName"] = "admin", ["distinguishedName"] = "CN=Admin,DC=other,DC=local" }
+        ], priority: 20);
+        WithGroup("AR Admins", direct: UserDn);
+
+        await Assert.ThrowsAsync<InvalidDataException>(() => Resolve());
+    }
+
+    [Theory]
+    [InlineData(@"TEST\admin", "samAccountName=admin")]
+    [InlineData("admin@example.org", "userPrincipalName=admin@example.org")]
+    public async Task Duplicate_qualified_identity_does_not_grant_role(string username, string filter)
+    {
+        _server.WithSearch(filter, [
+            new JsonObject { ["objectClass"] = "user", ["sAMAccountName"] = "admin", ["userPrincipalName"] = "admin@example.org", [SegmentAttributes.DomainAttribute] = "TEST", ["distinguishedName"] = UserDn },
+            new JsonObject { ["objectClass"] = "user", ["sAMAccountName"] = "admin", ["userPrincipalName"] = "admin@example.org", [SegmentAttributes.DomainAttribute] = "TEST", ["distinguishedName"] = "CN=Other,DC=test,DC=local" }
+        ], pageSize: 1, priority: 20);
+        WithGroup("AR Admins", direct: UserDn);
+
+        await Assert.ThrowsAsync<InvalidDataException>(() => CreateRoleService().ResolveLoginFactsAsync(FakeActiveRolesServer.ValidToken, username));
+    }
+
+    [Theory]
+    [InlineData("admin@example.org", true)]
+    [InlineData("other@example.org", false)]
+    public async Task Upn_lookup_requires_full_returned_upn_match(string returnedUpn, bool matches)
+    {
+        _server.WithSearch("userPrincipalName=admin@example.org", [new JsonObject
+        {
+            ["objectClass"] = "user", ["sAMAccountName"] = "different-sam", ["userPrincipalName"] = returnedUpn, ["distinguishedName"] = UserDn
+        }], priority: 20);
+        WithGroup("Auditors", direct: UserDn);
+
+        if (!matches)
+        {
+            await Assert.ThrowsAsync<InvalidDataException>(() => CreateRoleService().ResolveLoginFactsAsync(FakeActiveRolesServer.ValidToken, "admin@example.org"));
+            return;
+        }
+        var result = await CreateRoleService().ResolveLoginFactsAsync(FakeActiveRolesServer.ValidToken, "admin@example.org");
+
+        Assert.Equal((false, DashboardRole.Auditor), result);
+    }
+
+    [Fact]
+    public async Task Incomplete_account_page_does_not_grant_role()
+    {
+        _server.WithSearchRawBody("samAccountName=admin", "{\"items\":[{\"objectClass\":\"user\",\"sAMAccountName\":\"admin\",\"edsaDomainNetbiosName\":\"TEST\",\"distinguishedName\":\"CN=Admin,OU=Users,DC=test,DC=local\"}],\"nextPage\":42}");
+        WithGroup("AR Admins", direct: UserDn);
+
+        await Assert.ThrowsAsync<InvalidDataException>(() => Resolve());
+    }
+
+    [Theory]
+    [InlineData("AR Admins")]
+    [InlineData("Dash Admins")]
+    [InlineData("Auditors")]
+    [InlineData("Power Users")]
+    public async Task Role_group_lookup_failure_propagates(string group)
     {
         WithUser();
-        _server.WithSearchError("name=AR Admins)", 500);
-        _server.WithSearchError("name=Dash Admins)", 500);
-        _server.WithSearchRawBody("name=Auditors)", "{not json");
+        _server.WithSearchError($"name={group})", 500);
 
-        Assert.Equal((false, DashboardRole.User), await Resolve());
+        await Assert.ThrowsAsync<HttpRequestException>(() => Resolve());
+    }
+
+    [Fact]
+    public async Task Invalid_role_group_search_response_propagates()
+    {
+        WithUser();
+        _server.WithSearchRawBody("name=Auditors)", "{\"items\":[42]}");
+
+        await Assert.ThrowsAsync<InvalidDataException>(() => Resolve());
     }
 
     [Fact]
@@ -506,34 +626,30 @@ public class RoleResolutionTests : IDisposable
     }
 
     [Fact]
-    public async Task Fresh_resolution_retains_last_known_facts_when_directory_fails()
+    public async Task Fresh_resolution_fails_on_outage_even_with_cached_auditor_facts()
     {
         WithUser().WithGroup("Auditors", direct: UserDn);
         var resolver = CreateResolver();
-        var known = await resolver.ResolveAsync(FakeActiveRolesServer.ValidToken, Username);
+        await resolver.ResolveAsync(FakeActiveRolesServer.ValidToken, Username);
 
         FailUserLookup();
-        var fresh = await resolver.ResolveFreshAsync(FakeActiveRolesServer.ValidToken, Username);
+        await Assert.ThrowsAsync<HttpRequestException>(() => resolver.ResolveFreshAsync(FakeActiveRolesServer.ValidToken, Username));
 
-        Assert.False(fresh.Changed);
-        Assert.Equal(DashboardRole.Auditor, fresh.PreviousRole);
-        Assert.Equal(known, fresh.Facts);
         Assert.Equal(nameof(DashboardRole.Auditor), _cache.GetRole(Username));
         Assert.False(_cache.GetAdmin(Username));
     }
 
     [Fact]
-    public async Task Fresh_resolution_does_not_downgrade_an_admin_during_an_outage()
+    public async Task Fresh_resolution_fails_on_outage_even_with_cached_admin_facts()
     {
         _cache.SetAdmin(Username, true);
         _cache.SetRole(Username, nameof(DashboardRole.DashboardAdministrator));
 
         FailUserLookup();
-        var fresh = await CreateResolver().ResolveFreshAsync(FakeActiveRolesServer.ValidToken, Username);
+        await Assert.ThrowsAsync<HttpRequestException>(() => CreateResolver().ResolveFreshAsync(FakeActiveRolesServer.ValidToken, Username));
 
-        Assert.True(fresh.Facts.IsActiveRolesAdmin);
-        Assert.Equal(DashboardRole.DashboardAdministrator, fresh.Facts.Role);
-        Assert.False(fresh.Changed);
+        Assert.True(_cache.GetAdmin(Username));
+        Assert.Equal(nameof(DashboardRole.DashboardAdministrator), _cache.GetRole(Username));
     }
 
     [Fact]

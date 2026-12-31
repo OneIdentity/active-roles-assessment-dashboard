@@ -1,11 +1,16 @@
 using System.Net;
+using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using ActiveRolesDashboard.Models;
 using ActiveRolesDashboard.Services;
+using ActiveRolesDashboard.Tests.DataLoading;
 using ActiveRolesDashboard.Tests.Infrastructure;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using WireMock.RequestBuilders;
+using WireMock.ResponseBuilders;
 
 namespace ActiveRolesDashboard.Tests.Security;
 
@@ -53,7 +58,7 @@ public class DashboardDataFilteringTests : IDisposable
         };
 
         _app.Services.GetRequiredService<DashboardCacheHolder>()
-            .Publish(new DashboardSupersetSnapshot(Superset(), DateTimeOffset.UtcNow), Model());
+            .Publish(new DashboardSupersetSnapshot(Superset(), DateTimeOffset.UtcNow, permissionModel: Model()));
         return _app;
     }
 
@@ -70,7 +75,9 @@ public class DashboardDataFilteringTests : IDisposable
                 ["objectGUID"] = UserGuid,
                 ["objectSid"] = ownSid,
                 ["objectClass"] = new JsonArray("top", "user"),
-                ["sAMAccountName"] = "admin"
+                ["sAMAccountName"] = "admin",
+                [SegmentAttributes.DomainAttribute] = "TEST",
+                ["distinguishedName"] = "CN=Admin,DC=test,DC=local"
             }], priority: 20);
         _server.WithObject(UserGuid, new JsonObject
         {
@@ -139,19 +146,24 @@ public class DashboardDataFilteringTests : IDisposable
         };
     }
 
-    private async Task<HttpClient> SignedIn()
+    private static async Task<HttpResponseMessage> Login(HttpClient client, string password = FakeActiveRolesServer.ValidPassword)
     {
-        var client = _app!.CreateNonRedirectingClient();
-        var login = new HttpRequestMessage(HttpMethod.Post, "/Login")
+        using var login = new HttpRequestMessage(HttpMethod.Post, "/Login")
         {
             Content = new FormUrlEncodedContent(new Dictionary<string, string>
             {
                 ["Username"] = FakeActiveRolesServer.ValidUser,
-                ["Password"] = FakeActiveRolesServer.ValidPassword
+                ["Password"] = password
             })
         };
         login.Headers.Accept.ParseAdd("application/json");
-        var response = await client.SendAsync(login);
+        return await client.SendAsync(login);
+    }
+
+    private async Task<HttpClient> SignedIn()
+    {
+        var client = _app!.CreateNonRedirectingClient();
+        using var response = await Login(client);
         Assert.Contains("/app/", await response.Content.ReadAsStringAsync());
         return client;
     }
@@ -168,6 +180,17 @@ public class DashboardDataFilteringTests : IDisposable
         var payload = await Json(await client.GetAsync("/api/dashboard"));
         var tile = payload["overview"]!["kpis"]!.AsArray().Single(k => (string?)k!["key"] == "ADUserAccounts")!;
         return (int)tile["count"]!;
+    }
+
+    private static async Task AssertDashboardFails(HttpClient client)
+    {
+        using var response = await client.GetAsync("/api/dashboard");
+        var body = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        Assert.DoesNotContain("ADUserAccounts", body);
+        Assert.DoesNotContain("own-user", body);
+        Assert.DoesNotContain("other-user", body);
     }
 
     private int SidLookups() =>
@@ -203,6 +226,22 @@ public class DashboardDataFilteringTests : IDisposable
         using var client = await SignedIn();
 
         Assert.Equal(0, await TotalUsers(client));
+    }
+
+    [Fact]
+    public async Task Ambiguous_viewer_never_receives_the_first_matching_users_projection()
+    {
+        DelegatedApp();
+        Directory(OwnSid, HelpDeskSid);
+        using var client = await SignedIn();
+        _server.WithSearch("samAccountName=admin",
+        [
+            new JsonObject { ["objectGUID"] = UserGuid, ["objectSid"] = OwnSid, ["objectClass"] = "user", ["sAMAccountName"] = "admin" },
+            new JsonObject { ["objectGUID"] = "aaaaaaaa-0000-0000-0000-000000000001", ["objectSid"] = OtherSid, ["objectClass"] = "user", ["sAMAccountName"] = "admin" }
+        ], priority: 1);
+
+        await AssertDashboardFails(client);
+        Assert.Equal(0, SidLookups());
     }
 
     [Fact]
@@ -251,6 +290,101 @@ public class DashboardDataFilteringTests : IDisposable
 
     // ---------------------------------------------------------------- caching and isolation
 
+    private static DefaultHttpContext ViewerHttp(string username = FakeActiveRolesServer.ValidUser) => new()
+    {
+        User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, username)], "Test")),
+        Session = new DashboardDataServiceTests.InMemorySession()
+    };
+
+    [Fact]
+    public async Task Viewer_sid_cache_preserves_response_evidence()
+    {
+        var app = DelegatedApp();
+        Directory(OwnSid, HelpDeskSid);
+        _server.WithSearch("objectSid=",
+            [new JsonObject { ["distinguishedName"] = "CN=Help Desk,DC=test,DC=local", ["objectSid"] = HelpDeskSid }], priority: 10);
+        var http = ViewerHttp();
+        var data = app.Services.GetRequiredService<DashboardDataService>();
+        var access = new DashboardAccess();
+
+        var first = await data.GetViewerSidSetAsync(http, access);
+        var second = await data.GetViewerSidSetAsync(http, access);
+
+        Assert.NotNull(first);
+        Assert.NotNull(second);
+        Assert.True(first.UniqueUserSearchResult);
+        Assert.True(first.TokenGroupsResponseWellFormed);
+        Assert.True(second.UniqueUserSearchResult);
+        Assert.True(second.TokenGroupsResponseWellFormed);
+        Assert.Equal(first.Sids.Order(), second.Sids.Order());
+        Assert.Equal("CN=Admin,DC=test,DC=local", second.DistinguishedName);
+        Assert.Equal(new[] { "CN=Admin,DC=test,DC=local", "CN=Help Desk,DC=test,DC=local" }.Order(), second.PrincipalDns.Order());
+        Assert.True(second.PrincipalDnsComplete);
+        Assert.Equal(1, SidLookups());
+    }
+
+    [Fact]
+    public async Task Malformed_token_groups_are_not_cached_as_a_partial_viewer_sid_set()
+    {
+        var app = DelegatedApp();
+        Directory(OwnSid);
+        _server.WithObject(UserGuid, new JsonObject { ["tokenGroups"] = new JsonArray(HelpDeskSid, 42) });
+        var http = ViewerHttp();
+        var data = app.Services.GetRequiredService<DashboardDataService>();
+
+        await Assert.ThrowsAsync<InvalidDataException>(() => data.GetViewerSidSetAsync(http, new DashboardAccess()));
+        Assert.Null(http.Session.GetString("ViewerSidsV3"));
+        await Assert.ThrowsAsync<InvalidDataException>(() => data.GetViewerSidSetAsync(http, new DashboardAccess()));
+        Assert.Equal(2, SidLookups());
+    }
+
+    [Fact]
+    public async Task Missing_token_groups_are_not_cached_as_a_partial_viewer_sid_set()
+    {
+        var app = DelegatedApp();
+        Directory(OwnSid);
+        _server.WithObject(UserGuid, new JsonObject { ["objectSid"] = OwnSid });
+        var http = ViewerHttp();
+        var data = app.Services.GetRequiredService<DashboardDataService>();
+
+        await Assert.ThrowsAsync<InvalidDataException>(() => data.GetViewerSidSetAsync(http, new DashboardAccess()));
+        Assert.Null(http.Session.GetString("ViewerSidsV3"));
+        await Assert.ThrowsAsync<InvalidDataException>(() => data.GetViewerSidSetAsync(http, new DashboardAccess()));
+        Assert.Equal(2, SidLookups());
+    }
+
+    [Fact]
+    public async Task Legacy_viewer_sid_cache_has_no_response_evidence()
+    {
+        var app = DelegatedApp();
+        var http = ViewerHttp();
+        http.Session.SetString("ViewerSids", JsonSerializer.Serialize(new[] { OwnSid, HelpDeskSid }));
+
+        var set = await app.Services.GetRequiredService<DashboardDataService>()
+            .GetViewerSidSetAsync(http, new DashboardAccess());
+
+        Assert.NotNull(set);
+        Assert.Equal(new[] { OwnSid, HelpDeskSid }.Order(), set.Sids.Order());
+        Assert.False(set.UniqueUserSearchResult);
+        Assert.False(set.TokenGroupsResponseWellFormed);
+        Assert.Empty(_server.Requests);
+    }
+
+    [Fact]
+    public async Task Viewer_sid_cache_is_not_reused_for_another_username()
+    {
+        var app = DelegatedApp();
+        Directory(OwnSid, HelpDeskSid);
+        var http = ViewerHttp();
+        var data = app.Services.GetRequiredService<DashboardDataService>();
+        var first = await data.GetViewerSidSetAsync(http, new DashboardAccess());
+        http.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, @"TEST\other")], "Test"));
+
+        Assert.NotNull(first);
+        Assert.True(first.UniqueUserSearchResult);
+        await Assert.ThrowsAsync<InvalidDataException>(() => data.GetViewerSidSetAsync(http, new DashboardAccess()));
+    }
+
     [Fact]
     public async Task Viewer_sids_are_resolved_once_per_session()
     {
@@ -263,6 +397,59 @@ public class DashboardDataFilteringTests : IDisposable
         await TotalUsers(client);
 
         Assert.Equal(1, SidLookups());
+    }
+
+    [Fact]
+    public async Task Reauthentication_refreshes_membership_and_the_cached_projection()
+    {
+        var app = DelegatedApp();
+        Directory(OwnSid, HelpDeskSid);
+        using var client = await SignedIn();
+        Assert.Equal(2, await TotalUsers(client));
+        Assert.Equal(1, SidLookups());
+        Assert.NotNull(app.Services.GetRequiredService<PerUserSummaryCache>().GetSummary(FakeActiveRolesServer.ValidUser));
+
+        _server.Server.Given(Request.Create().WithPath($"/api/objects/{UserGuid}").UsingGet())
+            .AtPriority(-1).RespondWith(Response.Create().WithStatusCode(200).WithHeader("Content-Type", "application/json")
+                .WithBody(new JsonObject { ["objectSid"] = OwnSid, ["tokenGroups"] = new JsonArray() }.ToJsonString()));
+        using var response = await Login(client);
+        Assert.Contains("/app/", await response.Content.ReadAsStringAsync());
+
+        Assert.Null(app.Services.GetRequiredService<PerUserSummaryCache>().GetSummary(FakeActiveRolesServer.ValidUser));
+        Assert.Equal(1, await TotalUsers(client));
+        Assert.Equal(2, SidLookups());
+    }
+
+    [Fact]
+    public async Task Failed_reauthentication_preserves_the_existing_session_and_projection()
+    {
+        var app = DelegatedApp();
+        Directory(OwnSid, HelpDeskSid);
+        using var client = await SignedIn();
+        Assert.Equal(2, await TotalUsers(client));
+
+        using var response = await Login(client, "wrong-password");
+        Assert.DoesNotContain("/app/", await response.Content.ReadAsStringAsync());
+        Assert.NotNull(app.Services.GetRequiredService<PerUserSummaryCache>().GetSummary(FakeActiveRolesServer.ValidUser));
+        Assert.Equal(2, await TotalUsers(client));
+        Assert.Equal(1, SidLookups());
+    }
+
+    [Fact]
+    public void Clearing_viewer_sid_cache_removes_all_formats_only()
+    {
+        var session = new DashboardDataServiceTests.InMemorySession();
+        session.SetString("ViewerSids", "legacy");
+        session.SetString("ViewerSidsV2", "previous");
+        session.SetString("ViewerSidsV3", "current");
+        session.SetString("other", "retained");
+
+        DashboardDataService.ClearViewerSidSet(session);
+
+        Assert.Null(session.GetString("ViewerSids"));
+        Assert.Null(session.GetString("ViewerSidsV2"));
+        Assert.Null(session.GetString("ViewerSidsV3"));
+        Assert.Equal("retained", session.GetString("other"));
     }
 
     [Fact]
@@ -288,10 +475,11 @@ public class DashboardDataFilteringTests : IDisposable
     public async Task Unresolvable_viewer_is_not_shown_the_superset()
     {
         DelegatedApp();
-        // No SID search stubbed: the account cannot be resolved, so the SID set is empty.
+        Directory(OwnSid);
         using var client = await SignedIn();
+        _server.WithSearch("samAccountName=admin", [], priority: 1);
 
-        Assert.Equal(0, await TotalUsers(client));
+        await AssertDashboardFails(client);
     }
 
     public void Dispose()

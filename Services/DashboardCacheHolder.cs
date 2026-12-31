@@ -31,14 +31,23 @@ public enum CacheState
 /// </summary>
 public sealed class DashboardSupersetSnapshot
 {
-    public DashboardSupersetSnapshot(DashboardSummary summary, DateTimeOffset collectedAtUtc)
+    public DashboardSupersetSnapshot(DashboardSummary summary, DateTimeOffset collectedAtUtc,
+        AdLdsInventory? adLdsInventory = null, ArPermissionModel? permissionModel = null)
     {
         Summary = summary;
         CollectedAtUtc = collectedAtUtc;
+        AdLdsInventory = adLdsInventory;
+        PermissionModel = permissionModel ?? ArPermissionModel.Empty;
     }
 
     /// <summary>The unfiltered superset summary collected with the service-account identity.</summary>
     public DashboardSummary Summary { get; }
+
+    /// <summary>The service-account AD LDS inventory, or null when not collected in this snapshot.</summary>
+    public AdLdsInventory? AdLdsInventory { get; }
+
+    /// <summary>The permission model collected for this snapshot.</summary>
+    public ArPermissionModel PermissionModel { get; }
 
     /// <summary>UTC timestamp at which this superset was collected.</summary>
     public DateTimeOffset CollectedAtUtc { get; }
@@ -56,7 +65,6 @@ public sealed class DashboardCacheHolder
     private volatile DashboardSupersetSnapshot? _current;
     private volatile CacheState _state = CacheState.NotStarted;
     private volatile string? _lastError;
-    private volatile ArPermissionModel _permissionModel = ArPermissionModel.Empty;
 
     // Monotonic counter incremented every time a refresh attempt COMPLETES (successfully or not).
     // The client polls this after an admin-triggered refresh to detect that the attempt finished,
@@ -76,8 +84,8 @@ public sealed class DashboardCacheHolder
     /// <summary>The most recently published snapshot, or null if none has been published yet.</summary>
     public DashboardSupersetSnapshot? Current => _current;
 
-    /// <summary>The AR permission model captured alongside the current snapshot (service-account view).</summary>
-    public ArPermissionModel PermissionModel => _permissionModel;
+    /// <summary>The current snapshot's permission model, or an empty model before the first publish.</summary>
+    public ArPermissionModel PermissionModel => _current?.PermissionModel ?? ArPermissionModel.Empty;
 
     /// <summary>Current lifecycle state of the cache.</summary>
     public CacheState State => _state;
@@ -151,15 +159,6 @@ public sealed class DashboardCacheHolder
         _state = CacheState.Ready;
         _lastRefreshFailed = false;
         Interlocked.Increment(ref _refreshSequence);
-    }
-
-    /// <summary>Atomically publishes a new snapshot together with its AR permission model.</summary>
-    public void Publish(DashboardSupersetSnapshot snapshot, ArPermissionModel permissionModel)
-    {
-        ArgumentNullException.ThrowIfNull(snapshot);
-        ArgumentNullException.ThrowIfNull(permissionModel);
-        _permissionModel = permissionModel;
-        Publish(snapshot);
     }
 
     /// <summary>

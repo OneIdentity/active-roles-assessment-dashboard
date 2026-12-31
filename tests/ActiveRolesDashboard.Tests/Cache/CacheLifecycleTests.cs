@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json.Nodes;
 using ActiveRolesDashboard.Services;
 using ActiveRolesDashboard.Tests.Infrastructure;
 using Microsoft.AspNetCore.DataProtection;
@@ -129,6 +130,58 @@ public class CacheLifecycleTests
     }
 
     [Fact]
+    public async Task Refresh_collects_ad_lds_inventory_with_service_account_into_snapshot()
+    {
+        const string config = "CN=Configuration,CN={11111111-1111-1111-1111-111111111111}";
+        const string partition = "DC=app,DC=example";
+        static JsonNode Reference(string name, string nc) => new JsonObject
+        {
+            ["distinguishedName"] = $"CN={name},CN=Partitions,{config}", ["nCName"] = nc
+        };
+        using var server = new FakeActiveRolesServer().WithHealthyDefaults();
+        server.WithSearch("objectClass=crossRef", [Reference("Config", config), Reference("Schema", $"CN=Schema,{config}"), Reference("App", partition)]);
+        server.WithSearch("objectClass=user", [new JsonObject { ["name"] = "Alice", ["distinguishedName"] = $"CN=Alice,{partition}" }]);
+        using var app = ConfiguredApp(server);
+        await using var loader = await LoaderRun.StartAsync(app);
+
+        await loader.RefreshAsync();
+
+        var inventory = Assert.IsType<AdLdsInventory>(loader.Cache.Current!.AdLdsInventory);
+        Assert.Null(inventory.DiscoveryError);
+        var entry = Assert.Single(inventory.Partitions);
+        Assert.Equal(partition, entry.Partition.NamingContext);
+        Assert.Equal("Alice", Assert.Single(entry.Users.Items).GetProperty("name").GetString());
+        var searches = server.Requests.Where(r => r.RequestMessage.Path == "/api/objects"
+            && (QueryValue(r, "base") == AdLdsPartitionDiscovery.BaseDn || QueryValue(r, "base") == partition)).ToList();
+        Assert.Equal(5, searches.Count);
+        Assert.All(searches, r => Assert.Contains("Bearer " + FakeActiveRolesServer.ValidToken, r.RequestMessage.Headers!["Authorization"]));
+
+        server.WithSearchError("objectClass=crossRef", 403, priority: 1);
+        await loader.RefreshAsync();
+
+        var refreshed = Assert.IsType<AdLdsInventory>(loader.Cache.Current!.AdLdsInventory);
+        Assert.NotSame(inventory, refreshed);
+        Assert.NotNull(refreshed.DiscoveryError);
+        Assert.Single(inventory.Partitions);
+    }
+
+    [Fact]
+    public async Task Ad_lds_discovery_failure_is_preserved_in_snapshot_without_failing_ad_cache()
+    {
+        using var server = new FakeActiveRolesServer().WithHealthyDefaults();
+        server.WithSearchError("objectClass=crossRef", 403);
+        using var app = ConfiguredApp(server);
+        await using var loader = await LoaderRun.StartAsync(app);
+
+        await loader.RefreshAsync();
+
+        Assert.Equal(CacheState.Ready, loader.Cache.State);
+        var inventory = Assert.IsType<AdLdsInventory>(loader.Cache.Current!.AdLdsInventory);
+        Assert.NotNull(inventory.DiscoveryError);
+        Assert.Empty(inventory.Partitions);
+    }
+
+    [Fact]
     public async Task Failed_refresh_keeps_serving_previous_snapshot()
     {
         using var server = new FakeActiveRolesServer().WithHealthyDefaults();
@@ -143,6 +196,43 @@ public class CacheLifecycleTests
         Assert.Equal(CacheState.Ready, loader.Cache.State);
         Assert.True(loader.Cache.LastRefreshFailed);
         Assert.Same(previous, loader.Cache.Current);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Unavailable_service_account_preserves_snapshot_and_caches_on_refresh(bool scheduled)
+    {
+        using var server = new FakeActiveRolesServer().WithHealthyDefaults();
+        using var app = ConfiguredApp(server, dailyRefreshTime: "10:00");
+        await using var loader = await LoaderRun.StartAsync(app);
+        await loader.RefreshAsync();
+        var previous = loader.Cache.Current;
+        var userCache = app.Services.GetRequiredService<PerUserSummaryCache>();
+        userCache.SetSummary("alice", "{}");
+        userCache.SetRole("alice", "Auditor");
+        var epoch = userCache.DirectoryFactsEpoch;
+        var before = server.Requests.Count(r => r.RequestMessage.Path == "/api/objects");
+        server.WithTokenEndpointStatus(503);
+        app.Services.GetRequiredService<ServiceAccountTokenProvider>().Invalidate();
+
+        if (scheduled)
+        {
+            await Settle();
+            app.Clock.Advance(TimeSpan.FromHours(1));
+            await loader.WaitForRefreshAsync();
+        }
+        else
+            await loader.RefreshAsync();
+
+        Assert.Equal(CacheState.Ready, loader.Cache.State);
+        Assert.True(loader.Cache.LastRefreshFailed);
+        Assert.Contains("Service-account authentication failed", loader.Cache.LastError);
+        Assert.Same(previous, loader.Cache.Current);
+        Assert.Equal("{}", userCache.GetSummary("alice"));
+        Assert.Equal("Auditor", userCache.GetRole("alice"));
+        Assert.Equal(epoch, userCache.DirectoryFactsEpoch);
+        Assert.Equal(before, server.Requests.Count(r => r.RequestMessage.Path == "/api/objects"));
     }
 
     [Fact]
@@ -435,7 +525,7 @@ public class CacheLifecycleTests
     /// </summary>
     private static DashboardAppFactory ConfiguredApp(FakeActiveRolesServer server, string? apiBaseUrl = null, string? dailyRefreshTime = null)
     {
-        var app = new DashboardAppFactory(activeRoles: server);
+        var app = new DashboardAppFactory(AppSettingsBuilder.Default(server).Build(), server);
         var payload = app.Services.GetRequiredService<ServiceAccountSecretProtector>().Protect(FakeActiveRolesServer.ValidPassword);
         Reconfigure(app, server, payload, apiBaseUrl, dailyRefreshTime);
         return app;

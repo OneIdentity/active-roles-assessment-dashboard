@@ -154,10 +154,8 @@ public sealed class PerUserSummaryCache
 
     /// <summary>
     /// Drops only the two large, permission-scoped data blobs (summary + overview) for the user,
-    /// leaving the resolved directory facts (admin flag / role) intact. Used at login when the
-    /// user's role has changed: the freshly resolved facts have already been written, so only the
-    /// role-scoped projections need to be discarded and rebuilt from the shared superset under the
-    /// new role on the user's next request.
+    /// leaving the resolved directory facts (admin flag / role) intact. At login this allows
+    /// role changes and refreshed delegated membership to take effect on the next projection.
     /// </summary>
     public void ClearUserData(string user)
     {
@@ -183,5 +181,10 @@ public sealed class PerUserSummaryCache
 
     private static string RoleKey(string user) => $"pu-role::{Normalize(user)}";
 
-    private static string Normalize(string user) => (user ?? string.Empty).ToLowerInvariant();
+    private static string Normalize(string user)
+    {
+        if (string.IsNullOrWhiteSpace(user))
+            throw new InvalidOperationException("A viewer identity is required for per-user caching.");
+        return user.ToLowerInvariant();
+    }
 }

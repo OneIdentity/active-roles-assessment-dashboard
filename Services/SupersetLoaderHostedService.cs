@@ -189,7 +189,12 @@ public class SupersetLoaderHostedService : BackgroundService
             // Collect the unfiltered superset with the service-account identity.
             var summary = await _arService.GetDashboardSummaryAsync(token).ConfigureAwait(false);
 
+            // Keep AD LDS collection failures in its inventory instead of failing the AD superset.
+            var adLdsInventory = await _arService.GetAdLdsInventoryAsync(token).ConfigureAwait(false);
+
             // Capture the permission model (AT links + template read grants) from the same view.
+            // It is built after every visibility-filtered collection so its owner-reference index
+            // covers each collected object; an object it has not seen would be read as unowned.
             var permissionModel = await _permissionModelService.BuildAsync(token, ct).ConfigureAwait(false);
 
             // Publish the base superset FIRST - BEFORE loading Entra group membership - so the
@@ -199,8 +204,8 @@ public class SupersetLoaderHostedService : BackgroundService
             // summary object is the same reference held by the cache, so enriching its EntraTotals
             // in place below progressively updates what admins/Entra-visible viewers see, and the
             // membership progress badge counts down live.
-            var snapshot = new DashboardSupersetSnapshot(summary, DateTimeOffset.UtcNow);
-            _cache.Publish(snapshot, permissionModel);
+            var snapshot = new DashboardSupersetSnapshot(summary, DateTimeOffset.UtcNow, adLdsInventory, permissionModel);
+            _cache.Publish(snapshot);
             _logger.LogInformation("Superset published at {Time:o} (Entra membership loading next).", snapshot.CollectedAtUtc);
 
             // A (re)built superset is the second lifecycle point (after login) at which per-user

@@ -52,5 +52,6 @@
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="UsernamePasswordRequired" xml:space="preserve"><value>El nombre de usuario y la contraseña son obligatorios.</value></data>
   <data name="AuthenticationFailed" xml:space="preserve"><value>Error de autenticación.</value></data>
+  <data name="DirectoryUnavailable" xml:space="preserve"><value>No se puede verificar el acceso al panel porque el directorio no está disponible. Inténtelo de nuevo más tarde.</value></data>
   <data name="LoadingData" xml:space="preserve"><value>Cargando datos...</value></data>
 </root>

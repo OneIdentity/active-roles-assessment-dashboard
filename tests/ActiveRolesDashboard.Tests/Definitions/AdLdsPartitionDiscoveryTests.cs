@@ -1,4 +1,5 @@
 using System.Text.Json;
+using ActiveRolesDashboard.Models;
 using ActiveRolesDashboard.Services;
 
 namespace ActiveRolesDashboard.Tests.Definitions;
@@ -40,6 +41,26 @@ public class AdLdsPartitionDiscoveryTests
         Assert.Equal(Partition, partition.NamingContext);
         Assert.Equal(Config, partition.ConfigurationNamingContext);
         Assert.Equal([Replica], partition.ReplicaLocations);
+    }
+
+    [Fact]
+    public void Discovery_retains_application_cross_reference_scope_without_serializing_it()
+    {
+        using var source = JsonDocument.Parse(JsonSerializer.Serialize(new Dictionary<string, object>
+        {
+            ["distinguishedName"] = $"CN=App,CN=Partitions,{Config}",
+            ["nCName"] = Partition,
+            ["objectClass"] = "crossRef",
+            ["edsvaATLinksEffective"] = "CN=Named Link,CN=AT Links,CN=Configuration"
+        }));
+        var partition = Assert.Single(AdLdsPartitionDiscovery.Parse(References().Take(2).Append(source.RootElement)));
+        source.Dispose();
+
+        var reference = Assert.IsType<JsonElement>(partition.SourceCrossReference);
+        Assert.Equal("crossref", SegmentAttributes.ClassOf(reference));
+        Assert.Equal(["Named Link"], SegmentAttributes.EffectiveLinksOf(reference));
+        Assert.DoesNotContain("SourceCrossReference", JsonSerializer.Serialize(partition));
+        Assert.DoesNotContain("Named Link", JsonSerializer.Serialize(partition));
     }
 
     [Fact]

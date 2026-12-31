@@ -19,7 +19,7 @@ public readonly record struct DirectoryFacts(bool IsActiveRolesAdmin, DashboardR
 /// facts plus the previously cached role/admin flag (when one existed) and whether either changed,
 /// so the login flow can decide to discard the user's role-scoped cached data blobs.
 /// </summary>
-/// <param name="Facts">The freshly resolved (or, on directory failure, last-known) facts.</param>
+/// <param name="Facts">The freshly resolved facts.</param>
 /// <param name="PreviousRole">The role cached before this evaluation, or null if none was cached.</param>
 /// <param name="Changed">True when the resolved role or admin flag differs from the cached value.</param>
 public readonly record struct FreshDirectoryFacts(DirectoryFacts Facts, DashboardRole? PreviousRole, bool Changed);
@@ -86,11 +86,8 @@ public sealed class DirectoryFactsResolver
     /// whether the resolved role or admin flag changed relative to the previously cached value.
     /// Intended for the login flow so a role-group membership change made between logins is picked
     /// up immediately rather than waiting for the next superset rebuild or cache expiry. The fresh
-    /// values are written back to the cache under the current epoch.
-    ///
-    /// Fails safe: if the directory lookup throws (e.g. Active Roles/DC transiently unavailable) and
-    /// a previously cached value exists, that value is retained and reported unchanged, so a
-    /// privileged user is not silently downgraded during an outage.
+    /// values are written back to the cache under the current epoch. Directory failures propagate;
+    /// a new sign-in must not use a previously cached role or administrator flag.
     /// </summary>
     public async Task<FreshDirectoryFacts> ResolveFreshAsync(string token, string username)
     {
@@ -102,21 +99,7 @@ public sealed class DirectoryFactsResolver
                 ? cRole
                 : null;
 
-        bool isAdmin;
-        DashboardRole role;
-        try
-        {
-            (isAdmin, role) = await _roleService.ResolveLoginFactsAsync(token, username);
-        }
-        catch (Exception ex) when (cachedAdmin is bool || previousRole is not null)
-        {
-            _logger.LogWarning(ex,
-                "Fresh directory-facts evaluation failed for {User}; retaining last-known facts (admin={Admin}, role={Role}).",
-                username, cachedAdmin, previousRole);
-
-            var retained = new DirectoryFacts(cachedAdmin ?? false, previousRole ?? default, epoch);
-            return new FreshDirectoryFacts(retained, previousRole, Changed: false);
-        }
+        var (isAdmin, role) = await _roleService.ResolveLoginFactsAsync(token, username);
 
         _cache.SetAdmin(username, isAdmin);
         _cache.SetRole(username, role.ToString());

@@ -52,5 +52,6 @@
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="UsernamePasswordRequired" xml:space="preserve"><value>A felhasználónév és a jelszó megadása kötelező.</value></data>
   <data name="AuthenticationFailed" xml:space="preserve"><value>A hitelesítés sikertelen.</value></data>
+  <data name="DirectoryUnavailable" xml:space="preserve"><value>A dashboardhoz való hozzáférés nem ellenőrizhető, mert a címtár nem érhető el. Próbálja újra később.</value></data>
   <data name="LoadingData" xml:space="preserve"><value>Adatok betöltése...</value></data>
 </root>

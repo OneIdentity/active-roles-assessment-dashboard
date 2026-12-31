@@ -613,17 +613,7 @@ public class ActiveRolesService
     }
 
     /// <summary>Reads the DN of a typed permission-scoped item (property names vary by type).</summary>
-    private static string DnOf(IPermissionScoped item) => item switch
-    {
-        ADUserAccountDetailInfo u => u.Dn,
-        ExpiringUserInfo e => e.Dn,
-        ComputerBreakdownInfo c => c.Dn,
-        GovernanceKpiInfo k => k.Dn,
-        DomainInfo d => d.Dn,
-        ServerInfo => string.Empty, // ServerInfo has no DN; scope stays empty (admin-only visibility)
-        DomainControllerInfo dc => dc.Dn,
-        _ => string.Empty
-    };
+    private static string DnOf(IPermissionScoped item) => PermissionScope.DnOf(item);
 
     /// <summary>Writes scope onto a typed permission-scoped item (setters are type-specific).</summary>
     private static void SetScope(IPermissionScoped item, IReadOnlyCollection<string> links, string objectClass)
@@ -2623,82 +2613,47 @@ public class ActiveRolesService
     }
 
     /// <summary>
-    /// Resolves the distinguished name of the user identified by <paramref name="username"/>
-    /// (sAMAccountName, optionally with a domain prefix or UPN suffix) under
-    /// <paramref name="baseDn"/>. Returns the normalized DN, or null when the user cannot be found.
-    /// A single directory search; used by the login-time role/admin evaluation so the user is
-    /// resolved once and reused across every group-membership check.
+    /// Resolves a unique, matching directory user for role and membership checks. Qualified names
+    /// must match the returned UPN or NetBIOS domain; this does not establish token identity.
+    /// Returns null if the account is missing, ambiguous or mismatched.
     /// </summary>
     public async Task<string?> ResolveUserDnAsync(string token, string username, string? baseDn = null)
     {
-        var config = _configMonitor.CurrentValue;
-        baseDn ??= config.DefaultActiveDirectoryDN;
-
-        // Extract the bare username (remove domain prefix / UPN suffix if present).
-        var name = username;
-        var slashIndex = name.IndexOf('\\');
-        if (slashIndex >= 0) name = name[(slashIndex + 1)..];
-        var atIndex = name.IndexOf('@');
-        if (atIndex >= 0) name = name[..atIndex];
-
-        if (string.IsNullOrWhiteSpace(name))
+        baseDn ??= _configMonitor.CurrentValue.DefaultActiveDirectoryDN;
+        if (!DirectoryAccountName.TryParse(username, out var account))
+        {
+            _logger.LogWarning("ResolveUserDnAsync: malformed account name.");
             return null;
+        }
 
-        var escaped = EscapeLdapFilterValue(name);
-
-        // The AR REST virtual 'CN=Active Directory' provider is CASE-SENSITIVE on the attribute name
-        // in the filter and exposes the account attribute as 'samAccountName' (lowercase s/a), not the
-        // standard AD 'sAMAccountName'. Using the wrong casing silently returns zero rows. Try the AR
-        // casing first, then the standard casing, then a class-agnostic fallback, so a resolvable
-        // account is never silently missed (this previously downgraded valid auditors to the User role).
-        //
-        // IMPORTANT: request the SAME safe attribute set that ArPermissionModelService uses to
-        // successfully resolve this exact account. Requesting 'distinguishedName' as the ONLY search
-        // attribute triggers an AR REST quirk on the virtual provider that silently returns zero rows
-        // (mirroring the documented 'tokenGroups' search bug); requesting the standard object
-        // attributes returns the object, whose DN we then read from 'distinguishedName'.
-        const string resolveAttrs = "objectGUID,objectSid,objectClass,sAMAccountName,distinguishedName";
-
+        var escaped = EscapeLdapFilterValue(account.SearchValue);
+        const string resolveAttrs = "objectGUID,objectSid,objectClass,sAMAccountName,userPrincipalName,edsaDomainNetbiosName,distinguishedName";
+        var attribute = account.SearchAttribute;
         var userSearch = await SearchObjectsAsync(token, baseDn,
-            $"(&(objectClass=user)(samAccountName={escaped}))", "sub", resolveAttrs);
+            $"(&(objectClass=user)({attribute}={escaped}))", "sub", resolveAttrs, strictResponse: true);
 
-        if (userSearch.Count == 0)
-        {
+        if (!account.IsUpn && userSearch.Count == 0)
             userSearch = await SearchObjectsAsync(token, baseDn,
-                $"(&(objectClass=user)(sAMAccountName={escaped}))", "sub", resolveAttrs);
-        }
+                $"(&(objectClass=user)(sAMAccountName={escaped}))", "sub", resolveAttrs, strictResponse: true);
 
         if (userSearch.Count == 0)
-        {
             userSearch = await SearchObjectsAsync(token, baseDn,
-                $"(samAccountName={escaped})", "sub", resolveAttrs);
-        }
+                $"({attribute}={escaped})", "sub", resolveAttrs, strictResponse: true);
 
-        // Final fallback: the AR REST virtual 'CN=Active Directory' provider matches the sAMAccountName
-        // *value* CASE-SENSITIVELY, so a login of 'secaudit' fails to match a stored 'SecAudit'. Active
-        // Directory itself treats sAMAccountName case-insensitively, so we use Ambiguous Name Resolution
-        // (anr), which is case-insensitive, and then confirm the match client-side (also case-insensitively)
-        // to avoid picking up an unrelated ANR hit.
-        if (userSearch.Count == 0)
+        // ANR handles case-sensitive provider lookups; qualification is checked client-side.
+        if (!account.IsUpn && userSearch.Count == 0)
+            userSearch = await SearchObjectsAsync(token, baseDn,
+                $"(&(objectClass=user)(anr={escaped}))", "sub", resolveAttrs, strictResponse: true);
+
+        if (!account.TrySelectUnique(userSearch, out var user))
         {
-            var anrHits = await SearchObjectsAsync(token, baseDn,
-                $"(&(objectClass=user)(anr={escaped}))", "sub", resolveAttrs);
-
-            userSearch = anrHits
-                .Where(u => string.Equals(GetAttr(u, "sAMAccountName"), name, StringComparison.OrdinalIgnoreCase)
-                            || string.Equals(GetAttr(u, "samAccountName"), name, StringComparison.OrdinalIgnoreCase))
-                .ToList();
-        }
-
-        if (userSearch.Count == 0)
-        {
-            _logger.LogWarning("ResolveUserDnAsync: No user found for sAMAccountName '{Username}'.", name);
+            _logger.LogWarning("ResolveUserDnAsync: account lookup for '{Username}' was incomplete, ambiguous or did not match (count={Count}).", username, userSearch.Count);
             return null;
         }
 
-        var userDn = GetAttr(userSearch[0], "distinguishedName");
+        var userDn = GetAttr(user, "distinguishedName");
         if (string.IsNullOrEmpty(userDn))
-            userDn = GetAttr(userSearch[0], "dn");
+            userDn = GetAttr(user, "dn");
         return string.IsNullOrEmpty(userDn) ? null : NormalizeAdDn(userDn);
     }
 
@@ -2778,7 +2733,7 @@ public class ActiveRolesService
     /// efficient source. Intended for the login-time admin/role checks.
     /// </summary>
     public async Task<bool> IsDnMemberOfGroupFilterAsync(
-        string token, string userDn, string baseDn, string filter, string logContext = "IsDnMemberOfGroupFilterAsync")
+        string token, string userDn, string baseDn, string filter, string logContext = "IsDnMemberOfGroupFilterAsync", bool strictResponse = false)
     {
         if (string.IsNullOrWhiteSpace(filter) || string.IsNullOrWhiteSpace(userDn))
             return false;
@@ -2786,7 +2741,7 @@ public class ActiveRolesService
         try
         {
             var groups = await SearchObjectsAsync(token, baseDn, filter, "sub",
-                "distinguishedName,edsaMember,edsaMemberIndirect");
+                "distinguishedName,edsaMember,edsaMemberIndirect", strictResponse: strictResponse);
 
             if (groups.Count == 0)
             {
@@ -2809,7 +2764,7 @@ public class ActiveRolesService
 
             return false;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (!strictResponse)
         {
             _logger.LogError(ex, "{Context}: Exception while checking membership for DN '{UserDn}'.", logContext, userDn);
             return false;
@@ -2857,24 +2812,8 @@ public class ActiveRolesService
             var config = _configMonitor.CurrentValue;
             var baseDn = config.DefaultActiveDirectoryDN;
 
-            // Directory lookups (DN resolution + group-membership checks) must run under the
-            // privileged service account, NOT the viewer's own token. A low-privilege viewer (e.g. a
-            // plain User) frequently lacks Active Roles read visibility to their own object and the
-            // Exchange admin groups via the REST virtual 'CN=Active Directory' provider, so their DN
-            // silently resolves to zero rows and this check logs a misleading "No user found"
-            // warning. The service account is what the superset/permission-model collection already
-            // uses successfully. Fall back to the caller's token only if it is unavailable.
-            var directoryToken = token;
-            try
-            {
-                directoryToken = await _serviceTokens.GetTokenAsync();
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex,
-                    "IsUserExchangeAdminAsync: service-account token unavailable; falling back to the caller's token for '{Username}'.",
-                    username);
-            }
+            // A viewer's restricted directory view cannot replace the service-account view.
+            var directoryToken = await _serviceTokens.GetTokenAsync();
 
             // Resolve the viewer's DN once (by sAMAccountName), then perform a targeted membership
             // check against each Exchange administrative group. This reads only the specific group
@@ -3193,7 +3132,7 @@ public class ActiveRolesService
         new AdLdsInventoryCollector(_logger).DiscoverAsync((baseDn, filter, scope, attributes) =>
             SearchObjectsAsync(token, baseDn, filter, scope, attributes, "AdLdsDiscovery", strictResponse: true));
 
-    /// <summary>Collects AD LDS inventory on demand using the supplied caller's Active Roles token.</summary>
+    /// <summary>Collects AD LDS inventory with the supplied token; the superset loader passes the service-account token.</summary>
     public Task<AdLdsInventory> GetAdLdsInventoryAsync(string token) =>
         new AdLdsInventoryCollector(_logger).CollectAsync((baseDn, filter, scope, attributes) =>
             SearchObjectsAsync(token, baseDn, filter, scope, attributes, "AdLdsInventory", strictResponse: true));
@@ -3516,7 +3455,7 @@ public class ActiveRolesService
                     throw new InvalidOperationException(
                         $"Active Roles returned a repeated nextPage token on page {pageNumber}; paging aborted.");
                 }
-                url = $"{BaseUrl}/objects?nextPage={pageToken}";
+                url = $"{BaseUrl}/objects?nextPage={(strictResponse ? Uri.EscapeDataString(pageToken) : pageToken)}";
             }
             else
             {

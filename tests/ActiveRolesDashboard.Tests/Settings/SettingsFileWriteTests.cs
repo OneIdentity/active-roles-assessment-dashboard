@@ -118,6 +118,7 @@ public class SettingsFileWriteTests
         });
         using var app = new DashboardAppFactory(settings.Build(), server)
         {
+            ConfigureFakeServiceAccount = true,
             ConfigureServices = services => services.AddSingleton<IPostConfigureOptions<ActiveRolesConfig>>(sp =>
                 new PostConfigureOptions<ActiveRolesConfig>(Options.DefaultName,
                     config => config.Roles.ProtectedMatrix = sp.GetRequiredService<RolePermissionProtector>().Protect(permissions)))

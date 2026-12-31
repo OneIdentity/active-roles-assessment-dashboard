@@ -71,8 +71,7 @@ public class PermissionFilteringTests
             Raw("visible-user", "user", UsersLink),
             Raw("denied-user", "user", UsersLink, DenyUsersLink),
             Raw("other-trustee-user", "user", OtherTrusteeLink),
-            Raw("no-links-user", "user"),
-            Raw("unknown-link-user", "user", "99999999-9999-9999-9999-999999999999")
+            Raw("no-links-user", "user")
         };
         var groups = new List<JsonElement>
         {
@@ -143,7 +142,19 @@ public class PermissionFilteringTests
 
         Assert.DoesNotContain("other-trustee-user", Names(s.ADUserAccounts.Items));
         Assert.DoesNotContain("no-links-user", Names(s.ADUserAccounts.Items));
-        Assert.DoesNotContain("unknown-link-user", Names(s.ADUserAccounts.Items));
+    }
+
+    [Fact]
+    public void Unknown_effective_link_prevents_projection_even_with_an_allow()
+    {
+        var superset = new DashboardSummary
+        {
+            ADUserAccounts = new ADUserAccountsSummary
+            {
+                Items = [Raw("user", "user", UsersLink, "99999999-9999-9999-9999-999999999999")]
+            }
+        };
+        Assert.Throws<InvalidOperationException>(() => Filter.Filter(superset, Viewer(ViewerSid), StandardModel()));
     }
 
     [Fact]
@@ -159,21 +170,73 @@ public class PermissionFilteringTests
     }
 
     [Fact]
-    public void Empty_sid_set_and_empty_model_expose_nothing()
+    public void Empty_sid_set_exposes_nothing_when_links_are_known()
     {
         Assert.Empty(Filter.Filter(Superset(), Viewer(), StandardModel()).ADUserAccounts.Items);
-        Assert.Empty(Filter.Filter(Superset(), Viewer(ViewerSid), ArPermissionModel.Empty).ADUserAccounts.Items);
     }
 
     [Fact]
-    public void Link_without_template_is_ignored()
+    public void Empty_model_does_not_hide_unknown_effective_links()
+    {
+        Assert.Throws<InvalidOperationException>(() => Filter.Filter(Superset(), Viewer(ViewerSid), ArPermissionModel.Empty));
+    }
+
+    [Fact]
+    public void Matching_link_without_template_prevents_projection_even_without_another_delegation()
     {
         var link = Link(UsersLink, ViewerSid, allow: ["user"]);
         link.Template = null;
+        var superset = new DashboardSummary
+        {
+            ADUserAccounts = new ADUserAccountsSummary { Items = [Raw("user", "user", UsersLink)] }
+        };
 
-        var s = Filter.Filter(Superset(), Viewer(ViewerSid), Model(link));
+        Assert.Throws<InvalidOperationException>(() => Filter.Filter(superset, Viewer(ViewerSid), Model(link)));
+    }
 
-        Assert.Empty(s.ADUserAccounts.Items);
+    [Fact]
+    public void Unknown_link_prevents_projection_when_no_known_trustee_matches()
+    {
+        var superset = new DashboardSummary
+        {
+            ADUserAccounts = new ADUserAccountsSummary { Items = [Raw("user", "user", UsersLink)] }
+        };
+        var model = Model(Link(OtherTrusteeLink, OtherSid, allow: ["user"]));
+
+        Assert.Throws<InvalidOperationException>(() => Filter.Filter(superset, Viewer(ViewerSid), model));
+    }
+
+    [Fact]
+    public void Unknown_link_in_typed_detail_prevents_projection_without_delegation()
+    {
+        var superset = new DashboardSummary
+        {
+            EnabledUsers = new ADUserAccountDetailSummary { Items = [Detail("user", UsersLink)] }
+        };
+
+        Assert.Throws<InvalidOperationException>(() => Filter.Filter(superset, Viewer(ViewerSid), ArPermissionModel.Empty));
+    }
+
+    [Fact]
+    public void Unknown_link_in_definition_dataset_prevents_projection_without_delegation()
+    {
+        var superset = new DashboardSummary();
+        superset.CollectedDatasets["Extra"] = new([Raw("user", "user", UsersLink)], null);
+
+        Assert.Throws<InvalidOperationException>(() => Filter.Filter(superset, Viewer(ViewerSid), ArPermissionModel.Empty));
+    }
+
+    [Fact]
+    public void No_matching_trustee_preserves_collection_errors_and_dataset_keys()
+    {
+        var superset = Superset();
+        superset.CollectedDatasets["Extra"] = new([], "dataset failed");
+
+        var result = Filter.Filter(superset, Viewer("S-1-5-21-1-5555"), StandardModel());
+
+        Assert.Equal("collection failed", result.DisabledUsers.Error);
+        Assert.Equal("dataset failed", result.CollectedDatasets["Extra"].Error);
+        Assert.True(result.ExchangeKpis.ContainsKey("mailboxes"));
     }
 
     [Fact]
@@ -241,7 +304,7 @@ public class PermissionFilteringTests
         Filter.Filter(superset, Viewer(ViewerSid), StandardModel());
 
         Assert.Equal(before, JsonSerializer.Serialize(superset));
-        Assert.Equal(5, superset.ADUserAccounts.Items.Count);
+        Assert.Equal(4, superset.ADUserAccounts.Items.Count);
     }
 
     [Fact]
