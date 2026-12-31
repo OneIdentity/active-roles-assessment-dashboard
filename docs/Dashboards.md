@@ -13,6 +13,16 @@ Categories and KPIs can be enabled or disabled per user (see
 [ConfigSettings.md](ConfigSettings.md#visibility)). Drilldown availability depends on
 the KPI definition.
 
+On the main dashboard, the **Users** and **Groups** totals and their source charts
+combine Active Directory, Entra ID and AD LDS. AD LDS contributes application users
+(bind proxies excluded) and groups from the AD LDS inventory in the shared snapshot,
+so the main dashboard runs no extra AD LDS queries. AD LDS is included only for
+viewers who can see the AD LDS dashboard; delegated viewers count only the AD LDS
+objects visible to them. If AD LDS data is unavailable, or no partitions exist, it is
+left out of the totals without an error, as with Entra ID. The segment filter has an
+AD LDS partition selector alongside the domain and tenant selectors. AD LDS counts
+also change the percentage denominators of thresholds based on these totals.
+
 ## Contents
 
 - [Active Roles](#active-roles)

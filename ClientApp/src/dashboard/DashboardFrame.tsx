@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   getAdLdsPartitions, getDashboard, getDashboardView, getRefreshStatus, HttpError, rebuildCache, setSegments,
-  type AdLdsPartitionKey, type DashboardPayload, type DashboardView, type SearchKpi, type ViewKpi,
+  type AdLdsPartitionKey, type DashboardPayload, type DashboardView, type SearchKpi, type SegmentDimension, type ViewKpi,
   withBase,
 } from './api';
 import { AdLdsDashboard } from './AdLdsDashboard';
@@ -282,7 +282,7 @@ export function DashboardFrame() {
   const closeExport = useCallback(() => setExportState(null), []);
   const onExportResult = useCallback((ok: boolean) => { if (!ok) showToast('error', t.exportFailed); }, [showToast]);
 
-  const onSegments = (dimension: 'Domain' | 'Tenant', segments: string[]) => {
+  const onSegments = (dimension: SegmentDimension, segments: string[]) => {
     setViewState({ status: 'loading' });
     setSegments(dimension, segments)
       .then(() => loadPayload())

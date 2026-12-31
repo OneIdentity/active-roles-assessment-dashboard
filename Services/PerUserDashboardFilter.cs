@@ -20,14 +20,16 @@ public sealed class PerUserDashboardFilter(
     /// <summary>
     /// Returns a new <see cref="DashboardSummary"/> containing only the objects visible to
     /// <paramref name="user"/> under <paramref name="model"/>, with all counts recomputed.
+    /// <paramref name="adLdsTotals"/> are the AD LDS overview counts already scoped to the viewer.
     /// </summary>
-    public DashboardSummary Filter(DashboardSummary superset, UserSidSet user, ArPermissionModel model)
+    public DashboardSummary Filter(DashboardSummary superset, UserSidSet user, ArPermissionModel model, AdLdsOverviewTotals? adLdsTotals = null)
     {
         ArgumentNullException.ThrowIfNull(superset);
         ArgumentNullException.ThrowIfNull(user);
         ArgumentNullException.ThrowIfNull(model);
 
         var s = new DashboardSummary { LicensingVisible = false };
+        s.AdLdsTotals = adLdsTotals ?? new AdLdsOverviewTotals();
 
         // --- Overview raw sources (JsonElement) ------------------------------
         s.ADUserAccounts = FilterRaw(superset.ADUserAccounts, user, model,

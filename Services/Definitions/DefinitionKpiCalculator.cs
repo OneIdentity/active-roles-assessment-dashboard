@@ -31,9 +31,11 @@ public sealed class DefinitionKpiCalculator(DefinitionRegistry registry, KpiEval
         Populate(summary, kpi => settings.IsKpiEnabled(kpi.CategoryId, kpi.Id), context);
 
     /// <summary>Evaluates the expression KPIs accepted by <paramref name="include"/>.</summary>
-    public void Populate(DashboardSummary summary, Func<KpiDefinition, bool> include, EvaluationContext context)
+    public void Populate(DashboardSummary summary, Func<KpiDefinition, bool> include, EvaluationContext context) =>
+        Populate(summary, summary.Datasets, include, context);
+
+    private void Populate(DashboardSummary summary, IReadOnlyDictionary<string, DatasetResult> datasets, Func<KpiDefinition, bool> include, EvaluationContext context)
     {
-        var datasets = summary.Datasets;
         context = context.WithDatasets(datasets);
         var results = new Dictionary<string, KpiResult>(StringComparer.OrdinalIgnoreCase);
         var tables = new Dictionary<string, Lazy<ReportTable>>(StringComparer.OrdinalIgnoreCase);
@@ -221,6 +223,44 @@ public sealed class DefinitionKpiCalculator(DefinitionRegistry registry, KpiEval
                 foreach (var source in composite.Sources) stack.Push(source);
         }
         Populate(summary, kpi => ids.Contains(kpi.Id), context);
+    }
+
+    /// <summary>
+    /// Re-evaluates the already-evaluated <paramref name="kpiIds"/> and recomputes the evaluated
+    /// composites that depend on them from the existing source results, keeping every other result.
+    /// Used when a small typed input (e.g. the AD LDS overview totals) changes after the full
+    /// evaluation, without re-scanning the large datasets behind the other composite sources.
+    /// Only <paramref name="datasets"/> are visible to the re-evaluated KPIs.
+    /// </summary>
+    public void Refresh(DashboardSummary summary, EvaluationContext context, IReadOnlyDictionary<string, DatasetResult> datasets, params string[] kpiIds)
+    {
+        var changed = kpiIds.Where(summary.KpiResults.ContainsKey).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (changed.Count == 0) return;
+
+        var composites = registry.Set.Kpis.OfType<CompositeKpi>()
+            .Where(k => summary.KpiResults.ContainsKey(k.Id))
+            .ToList();
+        var affected = new HashSet<string>(changed, StringComparer.OrdinalIgnoreCase);
+        bool grew;
+        do
+        {
+            grew = false;
+            foreach (var composite in composites)
+                if (composite.Sources.Any(affected.Contains) && affected.Add(composite.Id)) grew = true;
+        } while (grew);
+
+        var results = new Dictionary<string, KpiResult>(summary.KpiResults, StringComparer.OrdinalIgnoreCase);
+        var tables = new Dictionary<string, Lazy<ReportTable>>(summary.DefinitionDetailTables, StringComparer.OrdinalIgnoreCase);
+        Populate(summary, datasets, kpi => changed.Contains(kpi.Id) && kpi is not CompositeKpi, context);
+        foreach (var id in changed.Where(id => !summary.DefinitionDetailTables.ContainsKey(id))) tables.Remove(id);
+        foreach (var (id, result) in summary.KpiResults) results[id] = result;
+        foreach (var (id, table) in summary.DefinitionDetailTables) tables[id] = table;
+
+        var recompute = affected.Where(id => composites.Any(c => string.Equals(c.Id, id, StringComparison.OrdinalIgnoreCase))).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var id in recompute) results.Remove(id);
+        PopulateComposites(results, kpi => recompute.Contains(kpi.Id));
+        summary.KpiResults = results;
+        summary.DefinitionDetailTables = tables;
     }
 
     /// <summary>

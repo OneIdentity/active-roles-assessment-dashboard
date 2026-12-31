@@ -30,6 +30,13 @@
         }
       ],
       "fallbackText": "Overview"
+    },
+    {
+      "id": "AdLdsOverview",
+      "dashboardId": "Main",
+      "kind": "Hidden",
+      "sortOrder": 99,
+      "fallbackText": "AD LDS Overview Sources"
     }
   ],
   "datasets": [
@@ -92,6 +99,30 @@
         "pwdLastSet",
         "lastLogonTimestamp"
       ]
+    },
+    {
+      "id": "AdLdsOverviewUserCounts",
+      "dataSource": "AdLds",
+      "retrieval": {
+        "base": "CN=AD LDS (ADAM)"
+      },
+      "attributes": [
+        "partition",
+        "configurationPartition",
+        "count"
+      ]
+    },
+    {
+      "id": "AdLdsOverviewGroupCounts",
+      "dataSource": "AdLds",
+      "retrieval": {
+        "base": "CN=AD LDS (ADAM)"
+      },
+      "attributes": [
+        "partition",
+        "configurationPartition",
+        "count"
+      ]
     }
   ],
   "kpis": [
@@ -102,7 +133,8 @@
       "dataSource": "ActiveDirectory",
       "sources": [
         "AdOverviewUsers",
-        "EntraOverviewUsers"
+        "EntraOverviewUsers",
+        "AdLdsOverviewUsers"
       ],
       "display": {
         "color": "blue"
@@ -117,7 +149,8 @@
       "dataSource": "ActiveDirectory",
       "sources": [
         "AdOverviewGroups",
-        "EntraOverviewGroups"
+        "EntraOverviewGroups",
+        "AdLdsOverviewGroups"
       ],
       "display": {
         "color": "green"
@@ -155,6 +188,31 @@
       "drilldown": {},
       "sortOrder": 3,
       "fallbackText": "Total Mailboxes"
+    },
+    {
+      "kind": "Derived",
+      "id": "AdLdsOverviewUsers",
+      "categoryId": "AdLdsOverview",
+      "dataSource": "AdLds",
+      "sourceDatasetId": "AdLdsOverviewUserCounts",
+      "evaluation": {
+        "aggregate": "Sum",
+        "aggregateAttribute": "count"
+      },
+      "fallbackText": "AD LDS Application Users"
+    },
+    {
+      "kind": "Derived",
+      "id": "AdLdsOverviewGroups",
+      "categoryId": "AdLdsOverview",
+      "dataSource": "AdLds",
+      "sourceDatasetId": "AdLdsOverviewGroupCounts",
+      "evaluation": {
+        "aggregate": "Sum",
+        "aggregateAttribute": "count"
+      },
+      "sortOrder": 1,
+      "fallbackText": "AD LDS Groups"
     }
   ]
 }

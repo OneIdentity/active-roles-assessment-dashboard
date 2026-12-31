@@ -21,13 +21,16 @@ public sealed class DashboardAccess
         IsActiveRolesAdmin || !HasPermission(DashboardPermission.UseDelegatedPermissionsForVisibility);
 }
 
-/// <summary>The available and effective (resolved) segment selections for both dimensions.</summary>
+/// <summary>The available and effective (resolved) segment selections for every dimension.</summary>
 public sealed class SegmentSelectionView
 {
     public IReadOnlyList<string> AvailableDomains { get; init; } = Array.Empty<string>();
     public IReadOnlyList<string> SelectedDomains { get; init; } = Array.Empty<string>();
     public IReadOnlyList<string> AvailableTenants { get; init; } = Array.Empty<string>();
     public IReadOnlyList<string> SelectedTenants { get; init; } = Array.Empty<string>();
+    /// <summary>AD LDS partitions in the viewer's overview, identified by <see cref="AdLdsOverviewPartition.Id"/>.</summary>
+    public IReadOnlyList<AdLdsOverviewPartition> AvailablePartitions { get; init; } = Array.Empty<AdLdsOverviewPartition>();
+    public IReadOnlyList<string> SelectedPartitions { get; init; } = Array.Empty<string>();
 }
 
 /// <summary>
@@ -333,14 +336,18 @@ public sealed class DashboardDataService
             var model = snapshot.PermissionModel;
             if (access.UsesFullVisibility)
             {
-                summary = superset;
+                // Per-viewer copy: viewer flags, segment filtering and re-evaluation must never
+                // change the shared superset served to other viewers.
+                summary = superset.CopyForViewer();
                 summary.LicensingVisible = true;
+                if (!CanRequestAdLdsInventory(access))
+                    WithoutAdLdsTotals(summary);
             }
             else
             {
                 var viewer = await GetViewerSidSetAsync(http, access, http.RequestAborted)
                     ?? throw new InvalidOperationException("Cannot load a delegated dashboard summary without a resolved viewer identity.");
-                summary = _perUserFilter.Filter(superset, viewer, model);
+                summary = _perUserFilter.Filter(superset, viewer, model, DelegatedAdLdsTotals(snapshot.AdLdsInventory, viewer, model));
                 summary.LicensingVisible = access.HasPermission(DashboardPermission.ViewLicensingDashboard)
                     || model.GrantsLicensingVisibility(viewer);
             }
@@ -354,10 +361,44 @@ public sealed class DashboardDataService
             ADUserAccounts = summary.ADUserAccounts,
             ADGroups = summary.ADGroups.WithoutMemberPayload(),
             Computers = summary.Computers,
-            EntraTotals = summary.EntraTotals
+            EntraTotals = summary.EntraTotals,
+            AdLdsTotals = summary.AdLdsTotals
         }));
 
         return summary;
+    }
+
+    /// <summary>
+    /// Removes AD LDS from a full-visibility viewer without the AD LDS dashboard permission and
+    /// refreshes only the AD LDS overview sources and the composites built on them.
+    /// </summary>
+    private void WithoutAdLdsTotals(DashboardSummary summary)
+    {
+        summary.AdLdsTotals = new AdLdsOverviewTotals();
+        var context = Definitions.DefinitionKpiCalculator.CreateContext(_arConfig.CurrentValue, DateTimeOffset.UtcNow, summary.ExcludeFromManagementLinkDns);
+        _kpiCalculator?.Refresh(summary, context, summary.AdLdsTotals.ToDatasets(),
+            AdLdsOverviewUsersKpiId, AdLdsOverviewGroupsKpiId);
+    }
+
+    private const string AdLdsOverviewUsersKpiId = "AdLdsOverviewUsers";
+    private const string AdLdsOverviewGroupsKpiId = "AdLdsOverviewGroups";
+
+    /// <summary>
+    /// AD LDS overview counts limited to the delegated viewer's visible objects. Missing or
+    /// unusable visibility evidence leaves AD LDS out of the overview instead of failing it.
+    /// </summary>
+    private static AdLdsOverviewTotals DelegatedAdLdsTotals(AdLdsInventory? inventory, UserSidSet viewer, ArPermissionModel model)
+    {
+        if (inventory is null)
+            return new AdLdsOverviewTotals { Error = "AD LDS inventory is not available in the dashboard superset." };
+        try
+        {
+            return AdLdsKpiProjection.CreateOverviewTotals(AdLdsVisibility.Filter(inventory, viewer, model));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return new AdLdsOverviewTotals { Error = ex.Message };
+        }
     }
 
     /// <summary>
@@ -434,12 +475,19 @@ public sealed class DashboardDataService
             .OrderBy(t => t, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
+        var availablePartitions = (summary.AdLdsTotals?.Partitions ?? [])
+            .OrderBy(p => p.DisplayName ?? p.NamingContext, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(p => p.ConfigurationNamingContext, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
         var view = new SegmentSelectionView
         {
             AvailableDomains = availableDomains,
             AvailableTenants = availableTenants,
+            AvailablePartitions = availablePartitions,
             SelectedDomains = filter.DomainSelection.Resolve(availableDomains),
-            SelectedTenants = filter.TenantSelection.Resolve(availableTenants)
+            SelectedTenants = filter.TenantSelection.Resolve(availableTenants),
+            SelectedPartitions = filter.PartitionSelection.Resolve(availablePartitions.Select(p => p.Id))
         };
 
         summary.ApplySegmentFilter(filter);
@@ -452,8 +500,9 @@ public sealed class DashboardDataService
     }
 
     /// <summary>
-    /// Persists a segment selection for one dimension ("Domain" or "Tenant") to session, preserving
-    /// the other. Names are stored raw; an empty selection is stored as an explicit "none".
+    /// Persists a segment selection for one dimension ("Domain", "Tenant" or "Partition") to
+    /// session, preserving the others. Names are stored raw; an empty selection is stored as an
+    /// explicit "none".
     /// </summary>
     public SegmentFilterState SetSegmentFilter(HttpContext http, string dimension, IEnumerable<string>? segments)
     {
@@ -471,6 +520,9 @@ public sealed class DashboardDataService
                 break;
             case "Tenant":
                 state.Tenants = selected;
+                break;
+            case "Partition":
+                state.Partitions = selected;
                 break;
         }
 

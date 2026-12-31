@@ -125,6 +125,18 @@ public class DashboardController : ControllerBase
         public List<string> SelectedDomains { get; set; } = new();
         public List<string> AvailableTenants { get; set; } = new();
         public List<string> SelectedTenants { get; set; } = new();
+        public List<SegmentPartition> AvailablePartitions { get; set; } = new();
+        /// <summary>Selected <see cref="SegmentPartition.Id"/> values.</summary>
+        public List<string> SelectedPartitions { get; set; } = new();
+    }
+
+    /// <summary>An AD LDS partition segment; <see cref="Id"/> is opaque to the client.</summary>
+    public sealed class SegmentPartition
+    {
+        public string Id { get; set; } = string.Empty;
+        public string? DisplayName { get; set; }
+        public string NamingContext { get; set; } = string.Empty;
+        public string ConfigurationNamingContext { get; set; } = string.Empty;
     }
 
     public sealed class OverviewSection
@@ -324,7 +336,7 @@ public class DashboardController : ControllerBase
 
     public sealed class SegmentRequest
     {
-        /// <summary>"Domain" or "Tenant".</summary>
+        /// <summary>"Domain", "Tenant" or "Partition" (AD LDS partition ids).</summary>
         public string Dimension { get; set; } = string.Empty;
         public List<string>? Segments { get; set; }
     }
@@ -439,11 +451,19 @@ public class DashboardController : ControllerBase
             Overview = BuildOverview(summary, kpiSettings),
             SegmentFilter = new SegmentFilterView
             {
-                Enabled = segments.AvailableDomains.Count > 0 || segments.AvailableTenants.Count > 0,
+                Enabled = segments.AvailableDomains.Count > 0 || segments.AvailableTenants.Count > 0 || segments.AvailablePartitions.Count > 0,
                 AvailableDomains = segments.AvailableDomains.ToList(),
                 SelectedDomains = segments.SelectedDomains.ToList(),
                 AvailableTenants = segments.AvailableTenants.ToList(),
-                SelectedTenants = segments.SelectedTenants.ToList()
+                SelectedTenants = segments.SelectedTenants.ToList(),
+                AvailablePartitions = segments.AvailablePartitions.Select(p => new SegmentPartition
+                {
+                    Id = p.Id,
+                    DisplayName = p.DisplayName,
+                    NamingContext = p.NamingContext,
+                    ConfigurationNamingContext = p.ConfigurationNamingContext
+                }).ToList(),
+                SelectedPartitions = segments.SelectedPartitions.ToList()
             },
             Tiles = BuildTiles(summary, access),
             GeneratedAtUtc = DateTime.UtcNow
@@ -1014,11 +1034,11 @@ public class DashboardController : ControllerBase
         if (string.IsNullOrEmpty(DashboardDataService.GetAccessToken(HttpContext)))
             return Unauthorized();
 
-        if (request.Dimension is not ("Domain" or "Tenant"))
-            return BadRequest(new { error = "Dimension must be 'Domain' or 'Tenant'." });
+        if (request.Dimension is not ("Domain" or "Tenant" or "Partition"))
+            return BadRequest(new { error = "Dimension must be 'Domain', 'Tenant' or 'Partition'." });
 
         var state = _data.SetSegmentFilter(HttpContext, request.Dimension, request.Segments);
-        return Ok(new { domains = state.Domains, tenants = state.Tenants });
+        return Ok(new { domains = state.Domains, tenants = state.Tenants, partitions = state.Partitions });
     }
 
     // ---------------------------------------------------------------------
@@ -1110,6 +1130,8 @@ public class DashboardController : ControllerBase
                         token = ChartColors.SourceSplit[0];
                     else if (part.Source == "Entra ID")
                         token = ChartColors.SourceSplit[1 % ChartColors.SourceSplit.Count];
+                    else if (part.Source == AdLdsOverviewTotals.SourceName)
+                        token = ChartColors.SourceSplit[2 % ChartColors.SourceSplit.Count];
                     else
                         token = ChartColors.SourceSplit[colorIndex % ChartColors.SourceSplit.Count];
 

@@ -141,6 +141,7 @@ public class DashboardDataFilteringTests : IDisposable
                 ["ADUserAccounts"] = new Models.Definitions.KpiResult(3, null),
                 ["AdOverviewUsers"] = new Models.Definitions.KpiResult(3, null),
                 ["EntraOverviewUsers"] = new Models.Definitions.KpiResult(0, null),
+                ["AdLdsOverviewUsers"] = new Models.Definitions.KpiResult(0, null),
                 ["EnabledUsers"] = new Models.Definitions.KpiResult(3, null)
             }
         };

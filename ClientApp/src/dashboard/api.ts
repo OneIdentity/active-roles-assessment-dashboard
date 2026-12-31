@@ -19,12 +19,21 @@ export interface DashboardTab {
   title: string;
 }
 
+export interface SegmentPartition {
+  id: string;
+  displayName?: string | null;
+  namingContext: string;
+  configurationNamingContext: string;
+}
+
 export interface SegmentFilterView {
   enabled: boolean;
   availableDomains: string[];
   selectedDomains: string[];
   availableTenants: string[];
   selectedTenants: string[];
+  availablePartitions: SegmentPartition[];
+  selectedPartitions: string[];
 }
 
 export interface DashboardPayload {
@@ -340,8 +349,10 @@ export const getRefreshStatus = () => request<RefreshStatus>('/api/dashboard/ref
 export const getKpiDetail = (key: string) =>
   request<KpiDetail>(`/api/dashboard/kpi/${encodeURIComponent(key)}`);
 
-export const setSegments = (dimension: 'Domain' | 'Tenant', segments: string[]) =>
-  request<{ domains: string[] | null; tenants: string[] | null }>('/api/dashboard/segment', {
+export type SegmentDimension = 'Domain' | 'Tenant' | 'Partition';
+
+export const setSegments = (dimension: SegmentDimension, segments: string[]) =>
+  request<{ domains: string[] | null; tenants: string[] | null; partitions: string[] | null }>('/api/dashboard/segment', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ dimension, segments }),

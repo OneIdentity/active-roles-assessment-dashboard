@@ -186,11 +186,13 @@ public class SupersetLoaderHostedService : BackgroundService
                 return false;
             }
 
-            // Collect the unfiltered superset with the service-account identity.
-            var summary = await _arService.GetDashboardSummaryAsync(token).ConfigureAwait(false);
-
             // Keep AD LDS collection failures in its inventory instead of failing the AD superset.
+            // Collected first so its counts join the main overview in the single superset evaluation.
             var adLdsInventory = await _arService.GetAdLdsInventoryAsync(token).ConfigureAwait(false);
+
+            // Collect the unfiltered superset with the service-account identity.
+            var summary = await _arService.GetDashboardSummaryAsync(token,
+                adLdsTotals: AdLdsKpiProjection.CreateOverviewTotals(adLdsInventory)).ConfigureAwait(false);
 
             // Capture the permission model (AT links + template read grants) from the same view.
             // It is built after every visibility-filtered collection so its owner-reference index

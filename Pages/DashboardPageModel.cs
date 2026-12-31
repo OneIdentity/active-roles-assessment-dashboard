@@ -679,6 +679,7 @@ public abstract class DashboardPageModel : PageModel
         Summary.ADGroups = totals.ADGroups;
         Summary.Computers = totals.Computers;
         Summary.EntraTotals = totals.EntraTotals;
+        Summary.AdLdsTotals = totals.AdLdsTotals ?? new AdLdsOverviewTotals();
 
         // Cached totals are unfiltered; apply the active selection for rendering.
         ApplyActiveSegmentFilter();
