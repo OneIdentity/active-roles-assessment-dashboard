@@ -27,13 +27,8 @@ public class MitreExposureService
     /// </summary>
     public AttackExposureView Build(DashboardSummary summary, bool includeAdLds = true)
     {
-        var lookup = _exclusions.LookupFor(summary);
-        if (includeAdLds && summary.AdLdsTotals?.IsAvailable == true)
-            return Build(lookup);
-        return Build(key => AdLdsOverviewTotals.IsKpi(key) ? (0, AdLdsUnavailable) : lookup(key));
+        return Build(AdLdsOverviewTotals.Gate(_exclusions.LookupFor(summary), includeAdLds && summary.AdLdsTotals?.IsAvailable == true));
     }
-
-    private const string AdLdsUnavailable = "AD LDS is not available.";
 
     /// <summary>
     /// Recomputes the exposure view from a saved snapshot's KPI counts. Because exposure

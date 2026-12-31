@@ -30,7 +30,8 @@ public enum AssessmentType
     Fadp,
     PciDss,
     ActiveRoles,
-    Exchange
+    Exchange,
+    AdLds
 }
 
 /// <summary>Display metadata for assessment types (labels shown in the UI and stored files).</summary>
@@ -62,7 +63,8 @@ public static class AssessmentTypeInfo
         AssessmentType.Fadp,
         AssessmentType.PciDss,
         AssessmentType.ActiveRoles,
-        AssessmentType.Exchange
+        AssessmentType.Exchange,
+        AssessmentType.AdLds
     };
 
     public static string DisplayName(AssessmentType type) =>
@@ -96,12 +98,13 @@ public static class AssessmentTypeInfo
         AssessmentType.PciDss => "PCI DSS (Requirements 7 & 8 - Access Control)",
         AssessmentType.ActiveRoles => "Active Roles Configuration",
         AssessmentType.Exchange => "Exchange (On-Premises)",
+        AssessmentType.AdLds => "AD LDS (Application Users)",
         _ => type.ToString()
     };
 
     /// <summary>
     /// Optional scope/disclaimer text for an assessment type. Returned as a non-empty string
-    /// only for frameworks that need an explicit scope statement (currently Entra, GDPR, DORA, HIPAA, SOX, TSA, CAF, Cyber Essentials, Cyber Essentials Plus, DSPT, DfE Cyber Standards, HDS, BSI/KRITIS, CyFun, FADP, NIST SP 800-171 and Exchange); empty otherwise.
+    /// only for frameworks that need an explicit scope statement (currently Entra, GDPR, DORA, HIPAA, SOX, TSA, CAF, Cyber Essentials, Cyber Essentials Plus, DSPT, DfE Cyber Standards, HDS, BSI/KRITIS, CyFun, FADP, NIST SP 800-171, Exchange and AD LDS); empty otherwise.
     /// Shown as a banner in the Assessments UI and as a leading section in exported reports.
     /// </summary>
     public static string Description(AssessmentType type)
@@ -124,20 +127,22 @@ public static class AssessmentTypeInfo
             "assignments, sign-in risk, app registrations/consent, or licensing, and it is not a determination " +
             "of Entra ID security posture.",
         AssessmentType.Gdpr =>
-            "This assessment evaluates identity and access-management controls in Active Directory and Active Roles " +
+            "This assessment evaluates identity and access-management controls in Active Roles and the environments it manages " +
+            "(such as Active Directory, AD LDS and Entra ID) " +
             "that contribute to GDPR Article 32 (security of processing) and accountability under Articles 5(2) and 24. " +
             "It does NOT assess lawful basis, consent, data-subject rights, DPIAs, records of processing, processor " +
             "agreements, breach-notification processes, or international data-transfer mechanisms, and it is not a " +
             "determination of GDPR compliance.",
         AssessmentType.Dora =>
-            "This assessment evaluates identity/access-management controls and control-plane resilience in Active " +
-            "Directory and Active Roles that support DORA (Regulation (EU) 2022/2554) ICT risk management, primarily " +
+            "This assessment evaluates identity/access-management controls and control-plane resilience in Active Roles and the environments it manages " +
+            "(such as Active Directory, AD LDS and Entra ID) that support DORA (Regulation (EU) 2022/2554) ICT risk management, primarily " +
             "the protection and prevention controls of Article 9 and related resilience of the administration platform. " +
             "It does NOT assess ICT incident classification and reporting, digital operational resilience testing " +
             "(including threat-led penetration testing), ICT third-party risk management, business continuity, backups, " +
             "or information sharing, and it is not a determination of DORA compliance.",
         AssessmentType.Hipaa =>
-            "This assessment evaluates identity and access-management controls in Active Directory and Active Roles " +
+            "This assessment evaluates identity and access-management controls in Active Roles and the environments it manages " +
+            "(such as Active Directory, AD LDS and Entra ID) " +
             "that support the HIPAA Security Rule technical and administrative safeguards for access control and " +
             "workforce access management (45 CFR 164.308(a)(3)-(4) and 164.312(a),(d)). It does NOT identify or scope " +
             "electronic protected health information (ePHI), and it does NOT assess audit controls, integrity or " +
@@ -145,16 +150,16 @@ public static class AssessmentTypeInfo
             "sanction policies, or breach notification. It is an identity/access hygiene indicator only and is not a " +
             "determination of HIPAA compliance.",
         AssessmentType.Sox =>
-            "This assessment evaluates identity/access and change-management controls in Active Directory and Active " +
-            "Roles that support Sarbanes-Oxley IT General Controls (ITGC), specifically 'access to programs and data' " +
+            "This assessment evaluates identity/access and change-management controls in Active Roles and the environments it manages " +
+            "(such as Active Directory, AD LDS and Entra ID) that support Sarbanes-Oxley IT General Controls (ITGC), specifically 'access to programs and data' " +
             "and 'change management' as commonly framed under COBIT/COSO. It does NOT scope which accounts or systems " +
             "are relevant to financial reporting, and it does NOT assess access-review/attestation evidence, approval " +
             "or ticketing linkage, segregation-of-duties conflict matrices, audit logging, IT operations, backups, or " +
             "program development. It is an ITGC indicator only and is not a determination of SOX compliance or a " +
             "controls-effectiveness audit.",
         AssessmentType.Tsa =>
-            "This assessment evaluates identity/access and privileged-access controls in Active Directory and Active " +
-            "Roles that protect the identity and administration (management) plane, aligned to the privileged-access " +
+            "This assessment evaluates identity/access and privileged-access controls in Active Roles and the environments it manages " +
+            "(such as Active Directory, AD LDS and Entra ID) that protect the identity and administration (management) plane, aligned to the privileged-access " +
             "and access-control themes of the UK Telecommunications Security Act 2021 and its Code of Practice. It " +
             "applies only to organisations in scope of the TSA (UK public telecoms providers) and only to the " +
             "management plane; it does NOT identify or scope 'security critical functions', network equipment, the " +
@@ -163,7 +168,8 @@ public static class AssessmentTypeInfo
         AssessmentType.Caf =>
             "This assessment provides supporting indicators for the NCSC Cyber Assessment Framework (CAF) Principle " +
             "B2 (Identity and Access Control), evaluating identity, privileged-access and access-management controls " +
-            "in Active Directory and Active Roles. It does NOT produce CAF outcome ratings (Achieved / Partially " +
+            "in Active Roles and the environments it manages " +
+            "(such as Active Directory, AD LDS and Entra ID). It does NOT produce CAF outcome ratings (Achieved / Partially " +
             "Achieved / Not Achieved), does NOT scope essential functions, and does NOT cover the other CAF " +
             "objectives and principles (governance and risk management, asset and supply-chain management, data " +
             "security, resilient networks, staff awareness, security monitoring, or incident response). It is an " +
@@ -171,7 +177,8 @@ public static class AssessmentTypeInfo
         AssessmentType.CyberEssentials =>
             "This assessment provides supporting indicators for the UK Cyber Essentials scheme, primarily the 'User " +
             "Access Control' technical control (and, in part, 'Secure Configuration'), by evaluating identity, " +
-            "privileged-access and account-hygiene controls in Active Directory and Active Roles. It does NOT address " +
+            "privileged-access and account-hygiene controls in Active Roles and the environments it manages " +
+            "(such as Active Directory, AD LDS and Entra ID). It does NOT address " +
             "the firewalls/boundary, malware protection, or security update management (patching) controls, does NOT " +
             "verify device-level configuration, and is NOT a Cyber Essentials or Cyber Essentials Plus certification.",
         AssessmentType.CyberEssentialsPlus =>
@@ -180,7 +187,8 @@ public static class AssessmentTypeInfo
             "Configuration' technical themes as base Cyber Essentials, and additionally emphasises the deeper " +
             "credential and authentication-lifecycle signals (password/authentication configuration and account " +
             "lifecycle) that an independent hands-on audit scrutinises, by evaluating identity, privileged-access " +
-            "and account-hygiene controls in Active Directory and Active Roles. It does NOT perform the authenticated " +
+            "and account-hygiene controls in Active Roles and the environments it manages " +
+            "(such as Active Directory, AD LDS and Entra ID). It does NOT perform the authenticated " +
             "vulnerability scans, malware-protection tests, or hands-on device assessment that a Cyber Essentials " +
             "Plus assessor carries out, does NOT address the firewalls/boundary or security update management " +
             "(patching) controls, and is NOT a Cyber Essentials Plus certification or a determination of compliance.",
@@ -188,7 +196,8 @@ public static class AssessmentTypeInfo
             "This assessment provides supporting indicators for the UK Data Security and Protection Toolkit (DSPT), " +
             "primarily the National Data Guardian 'Managing Data Access' standard (Standard 4) and, in part, secure " +
             "configuration and personal-confidential-data access accountability, by evaluating identity, " +
-            "privileged-access and account-hygiene controls in Active Directory and Active Roles. It does NOT address " +
+            "privileged-access and account-hygiene controls in Active Roles and the environments it manages " +
+            "(such as Active Directory, AD LDS and Entra ID). It does NOT address " +
             "staff training, policies, incident response, business continuity, supplier assurance, or physical " +
             "security, and it does NOT produce a DSPT status (Standards Met / Approaching Standards / Not Met). It is " +
             "an identity and access-control indicator only and is not a DSPT submission or determination.",
@@ -196,15 +205,15 @@ public static class AssessmentTypeInfo
             "This assessment provides supporting indicators for the UK Department for Education (DfE) Cyber Security " +
             "Standards for schools and colleges, primarily the account and access management standards (least " +
             "privilege, administrator account use, strong authentication, and account lifecycle) and, in part, " +
-            "secure configuration, by evaluating identity, privileged-access and account-hygiene controls in Active " +
-            "Directory and Active Roles. It does NOT address backups, boundary firewalls, anti-malware, security " +
+            "secure configuration, by evaluating identity, privileged-access and account-hygiene controls in Active Roles and the environments it manages " +
+            "(such as Active Directory, AD LDS and Entra ID). It does NOT address backups, boundary firewalls, anti-malware, security " +
             "update management (patching), user training, or incident response, and it does NOT produce a DfE " +
             "standards-met determination. It is an identity and access-control indicator only.",
         AssessmentType.Hds =>
             "This assessment provides supporting indicators for the French Hébergeur de Données de Santé (HDS) " +
             "health-data hosting certification, which is built on ISO/IEC 27001 with health-specific requirements, " +
-            "by evaluating identity, privileged-access and account-hygiene controls in Active Directory and Active " +
-            "Roles that support access control, least privilege and account lifecycle. It does NOT scope the hosted " +
+            "by evaluating identity, privileged-access and account-hygiene controls in Active Roles and the environments it manages " +
+            "(such as Active Directory, AD LDS and Entra ID) that support access control, least privilege and account lifecycle. It does NOT scope the hosted " +
             "health-data environment, and it does NOT assess physical hosting security, availability and continuity " +
             "of the hosting service, backups, encryption, logging and monitoring, sub-contractor assurance, or the " +
             "organisational and contractual requirements of the HDS reference framework. It is an identity and " +
@@ -213,7 +222,8 @@ public static class AssessmentTypeInfo
             "This assessment provides supporting indicators for the German BSI IT-Grundschutz methodology and the " +
             "KRITIS critical-infrastructure regime (including the industry-specific security standards, B3S, used to " +
             "demonstrate the required 'state of the art'), by evaluating identity, privileged-access and " +
-            "account-hygiene controls in Active Directory and Active Roles that map to the identity and access " +
+            "account-hygiene controls in Active Roles and the environments it manages " +
+            "(such as Active Directory, AD LDS and Entra ID) that map to the identity and access " +
             "management (ORP.4) and Active Directory (APP.2.2) building blocks. It does NOT scope the critical " +
             "services or IT assets in question, and it does NOT assess the wider IT-Grundschutz building blocks " +
             "(network, systems, applications, physical security), risk analysis, business continuity, incident " +
@@ -223,7 +233,8 @@ public static class AssessmentTypeInfo
         AssessmentType.CyFun =>
             "This assessment provides supporting indicators for the Belgian Centre for Cybersecurity (CCB) " +
             "Cyber Fundamentals (CyFun\u00ae) framework, by evaluating identity, privileged-access and account-hygiene " +
-            "controls in Active Directory and Active Roles that map to the framework's Identify and Protect " +
+            "controls in Active Roles and the environments it manages " +
+            "(such as Active Directory, AD LDS and Entra ID) that map to the framework's Identify and Protect " +
             "functions - in particular identity management, authentication and access control (PR.AC / PR.AA) and " +
             "asset/account inventory (ID.AM). It does NOT scope the CyFun\u00ae assurance level (Basic, Important, " +
             "Essential) required for the organisation, and it does NOT assess the wider framework categories " +
@@ -233,7 +244,8 @@ public static class AssessmentTypeInfo
             "access-control indicator only and is not a CyFun\u00ae label, a conformity assessment, or a determination " +
             "of CyFun\u00ae compliance.",
         AssessmentType.Fadp =>
-            "This assessment evaluates identity and access-management controls in Active Directory and Active Roles " +
+            "This assessment evaluates identity and access-management controls in Active Roles and the environments it manages " +
+            "(such as Active Directory, AD LDS and Entra ID) " +
             "that contribute to the data-security obligations of the revised Swiss Federal Act on Data Protection " +
             "(nFADP / nLPD, in force 1 September 2023) and its Ordinance (DPO), in particular the requirement to " +
             "ensure data security through appropriate technical and organisational measures (Art. 8 nFADP) such as " +
@@ -242,7 +254,8 @@ public static class AssessmentTypeInfo
             "protection impact assessments, processor agreements, breach-notification to the FDPIC, or cross-border " +
             "data-transfer mechanisms, and it is not a determination of FADP / nFADP compliance.",
         AssessmentType.PciDss =>
-            "This assessment evaluates identity and access-management controls in Active Directory and Active Roles " +
+            "This assessment evaluates identity and access-management controls in Active Roles and the environments it manages " +
+            "(such as Active Directory, AD LDS and Entra ID) " +
             "that support PCI DSS Requirement 7 (restrict access to system components and cardholder data by " +
             "business need-to-know / least privilege) and Requirement 8 (identify users and authenticate access), " +
             "including privileged access, account hygiene and lifecycle (orphaned, stale, disabled and terminated " +
@@ -252,7 +265,8 @@ public static class AssessmentTypeInfo
             "patch management, encryption of account data, or physical security. It is an identity and access " +
             "hygiene indicator only and is not a determination of PCI DSS compliance, nor a QSA/ASV assessment.",
         AssessmentType.Nist171 =>
-            "This assessment evaluates identity and access-management controls in Active Directory and Active Roles " +
+            "This assessment evaluates identity and access-management controls in Active Roles and the environments it manages " +
+            "(such as Active Directory, AD LDS and Entra ID) " +
             "that support NIST SP 800-171, specifically the Access Control (3.1) and Identification and " +
             "Authentication (3.5) requirement families - least privilege and need-to-know, privileged access, " +
             "account hygiene and lifecycle (orphaned, stale, disabled and terminated accounts), shared/generic and " +
@@ -272,6 +286,14 @@ public static class AssessmentTypeInfo
             "does NOT assess mail flow, transport rules, connectors, anti-spam/anti-malware, client access, TLS/" +
             "encryption, journaling content, Exchange server patch level, or Exchange Online / Microsoft 365 " +
             "workloads, and it is not a determination of Exchange security posture.",
+        AssessmentType.AdLds =>
+            "This assessment evaluates AD LDS (Active Directory Lightweight Directory Services) application-user " +
+            "indicators surfaced through Active Roles across the AD LDS partitions Active Roles manages: users " +
+            "where a password is not required, non-expiring and expired passwords, and locked-out users. Bind " +
+            "proxy users are excluded because their credentials are held in Active Directory. When no AD LDS " +
+            "partition is available, its checks are reported as not applicable. It does NOT assess AD LDS " +
+            "instance configuration, schema, replication, partition ACLs, password policy, or the applications " +
+            "that use AD LDS, and it is not a determination of AD LDS security posture.",
         _ => string.Empty
     };
 }
@@ -521,6 +543,17 @@ public static class AssessmentRuleLibrary
     // distribution-group ownership/emptiness). These give admins a focused "how healthy is my
     // Exchange org?" scorecard analogous to the Active Directory and Active Roles assessments.
     private static readonly AssessmentType[] ExchangeOnly = { AssessmentType.Exchange };
+
+    // AD LDS application-user rules join the frameworks of their AD equivalents. The AD
+    // assessment is excluded because it is scoped to AD domains (as with Entra); the AD LDS
+    // assessment is always included.
+    private static readonly AssessmentType[] AdLdsOnly = { AssessmentType.AdLds };
+    private static readonly AssessmentType[] AdLdsCredentialComplianceGdpr = WithAdLds(CredentialComplianceGdpr);
+    private static readonly AssessmentType[] AdLdsComplianceGdpr = WithAdLds(ComplianceGdpr);
+    private static readonly AssessmentType[] AdLdsComplianceNoCis = WithAdLds(ComplianceNoCis);
+
+    private static AssessmentType[] WithAdLds(AssessmentType[] types) =>
+        types.Where(t => t != AssessmentType.ActiveDirectory).Prepend(AssessmentType.AdLds).ToArray();
 
     public static readonly IReadOnlyList<AssessmentRule> All = new List<AssessmentRule>
     {
@@ -1597,6 +1630,55 @@ public static class AssessmentRuleLibrary
             Types = ExchangeDelegation,
             WarnThreshold = 10, FailThreshold = 25,
             Recommendation = "Review Send on Behalf delegations. While messages are marked as sent on behalf of the owner (preserving some accountability), excessive delegation still broadens mailbox access. Remove delegations that are no longer needed and re-attest the remainder periodically."
+        },
+
+        // --- AD LDS application users ----------------------------------------
+        // AD LDS equivalents of the AD credential and account rules. Counts cover application
+        // users only (bind proxies are excluded) and are not applicable when no AD LDS
+        // partition is available.
+        new()
+        {
+            Id = "LDS-PasswordNotRequired",
+            Title = "AD LDS application users where a password is not required",
+            CategoryName = "AD LDS Application Users",
+            KpiKey = AdLdsOverviewTotals.PasswordNotRequiredKpiId,
+            Severity = AssessmentSeverity.Critical,
+            Types = AdLdsCredentialComplianceGdpr,
+            WarnThreshold = 1, FailThreshold = 1,
+            Recommendation = "Clear ms-DS-UserPasswordNotRequired on AD LDS application users so every account requires a password."
+        },
+        new()
+        {
+            Id = "LDS-PasswordNeverExpires",
+            Title = "AD LDS application users whose password never expires",
+            CategoryName = "AD LDS Application Users",
+            KpiKey = AdLdsOverviewTotals.PasswordNeverExpiresKpiId,
+            Severity = AssessmentSeverity.Medium,
+            Types = AdLdsComplianceGdpr,
+            WarnThreshold = 5, FailThreshold = 25,
+            Recommendation = "Limit non-expiring AD LDS passwords (msDS-UserDontExpirePassword) to approved application service identities with strong secrets."
+        },
+        new()
+        {
+            Id = "LDS-PasswordExpired",
+            Title = "AD LDS application users with an expired password",
+            CategoryName = "AD LDS Application Users",
+            KpiKey = AdLdsOverviewTotals.PasswordExpiredKpiId,
+            Severity = AssessmentSeverity.Medium,
+            Types = AdLdsComplianceNoCis,
+            WarnThreshold = 1, FailThreshold = 10,
+            Recommendation = "Reset or remove AD LDS application users whose password has expired; unused accounts add attack surface."
+        },
+        new()
+        {
+            Id = "LDS-LockedUsers",
+            Title = "Currently locked-out AD LDS application users",
+            CategoryName = "AD LDS Application Users",
+            KpiKey = AdLdsOverviewTotals.LockedUsersKpiId,
+            Severity = AssessmentSeverity.Low,
+            Types = AdLdsOnly,
+            WarnThreshold = 5, FailThreshold = 20,
+            Recommendation = "Investigate repeated AD LDS lockouts; they can indicate misconfiguration or password guessing against the application directory."
         }
     };
     /// <summary>Returns the rules applicable to the given assessment type.</summary>
