@@ -9,6 +9,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+	<!-- Lets NuGet prune packages the shared framework already supplies (e.g. vulnerable transitive Pkcs/WebUtilities). -->
+	<FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
 	<PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
 	<PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
 	<PackageReference Include="Microsoft.NET.Test.Sdk" />
