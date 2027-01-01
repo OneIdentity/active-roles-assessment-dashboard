@@ -21,8 +21,13 @@ public sealed class DefinitionStoreTests : IDisposable
 
         Assert.Empty(DefinitionValidator.Validate(store.Registry.Set));
         var hidden = store.Registry.Set.Categories.Where(c => c.Kind == CategoryKind.Hidden).Select(c => c.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        Assert.Equal(Models.KpiInfo.All.Count, store.Registry.Kpis.Values.Count(k => !hidden.Contains(k.CategoryId)));
-        Assert.Equal(Models.CategoryInfo.All.Count, store.Registry.Categories.Values.Count(c => !hidden.Contains(c.Id)));
+        // Embedded-only items (e.g. AD LDS) have no compiled-in counterpart, so check completeness rather than equal counts.
+        Assert.Subset(
+            store.Registry.Kpis.Values.Where(k => !hidden.Contains(k.CategoryId)).Select(k => k.Id).ToHashSet(StringComparer.OrdinalIgnoreCase),
+            DefinitionCatalog.LegacyKpis.Select(k => k.Key).ToHashSet(StringComparer.OrdinalIgnoreCase));
+        Assert.Subset(
+            store.Registry.Categories.Values.Where(c => !hidden.Contains(c.Id)).Select(c => c.Id).ToHashSet(StringComparer.OrdinalIgnoreCase),
+            DefinitionCatalog.LegacyCategories.Select(c => c.Key).ToHashSet(StringComparer.OrdinalIgnoreCase));
         Assert.False(store.OverridesApplied);
         Assert.False(store.HasPendingChanges);
     }

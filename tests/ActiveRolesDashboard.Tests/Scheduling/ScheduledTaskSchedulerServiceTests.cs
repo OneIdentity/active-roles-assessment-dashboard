@@ -162,7 +162,7 @@ public class ScheduledTaskSchedulerServiceTests : IDisposable
         Assert.Equal(0, executor.Runs);
 
         notifier.NotifyRebuilt();
-        await WaitFor(() => executor.Runs == 1);
+        await WaitFor(() => store.GetHistory("t1").Count == 2);
         Assert.Equal(ScheduledTaskTrigger.MissedRun, store.GetLastRun("t1")!.Trigger);
         await Settle();
         Assert.Equal(1, executor.Runs);
