@@ -580,4 +580,24 @@
   <data name="PageInfo" xml:space="preserve">
     <value>Az irányítópult beállításainak konfigurálása</value>
   </data>
+  <data name="LicensingSourceTitle" xml:space="preserve"><value>Tesztforrások</value></data>
+  <data name="LicensingSourceHint" xml:space="preserve"><value>Válassza ki a teszttartományokat, -bérlőket és AD LDS-partíciókat. A hiányzó források kijelölve maradnak, amíg kifejezetten el nem távolítják őket.</value></data>
+  <data name="LicensingSourcePending" xml:space="preserve"><value>Mentse a módosításokat, hogy ezek a kijelölések a külön licencszámlálásra is érvényesek legyenek. A mentett forrásstatisztikák a Licencelés irányítópulton tekinthetők meg.</value></data>
+  <data name="LicensingSourceUnavailable" xml:space="preserve"><value>A forráskijelöléseket nem sikerült frissíteni. Ellenőrizze a statisztikákat, és próbálja újra; a meglévő beállítások nem változtak.</value></data>
+  <data name="LicensingSourceMissing" xml:space="preserve"><value>Nem található a legfrissebb statisztikákban</value></data>
+  <data name="LicensingSourcePreviewTitle" xml:space="preserve"><value>Mentett forrásbesorolás előnézete</value></data>
+  <data name="LicensingSourcePreviewHint" xml:space="preserve"><value>A legfrissebb gyorsítótárazott statisztikákon és a mentett kijelöléseken alapul; az előnézet frissítéséhez mentse a módosításokat. Ezek nyers forrásszámok, nem licencszámok. A hibrid felhasználók átfedhetnek az Active Directory-felhasználókkal, és nincsenek deduplikálva.</value></data>
+  <data name="LicensingSourcePreviewUnavailable" xml:space="preserve"><value>A forrásstatisztikák előnézete nem érhető el, amíg a következő problémák meg nem oldódnak:</value></data>
+  <data name="LicensingSourceStatistic" xml:space="preserve"><value>Forrásstatisztika</value></data>
+  <data name="LicensingSourceIncluded" xml:space="preserve"><value>Éles források</value></data>
+  <data name="LicensingSourceExcluded" xml:space="preserve"><value>Tesztforrások</value></data>
+  <data name="LicensingSourceDomain" xml:space="preserve"><value>AD-tartományobjektumok</value></data>
+  <data name="LicensingSourcePartition" xml:space="preserve"><value>AD LDS-partícióobjektumok</value></data>
+  <data name="LicensingSourceCloudOnly" xml:space="preserve"><value>Entra (csak felhőbeli)</value></data>
+  <data name="LicensingSourceHybrid" xml:space="preserve"><value>Entra (hibrid)</value></data>
+  <data name="LicensingSourceGuest" xml:space="preserve"><value>Entra (vendég)</value></data>
+  <data name="LicensingSourceDetailsTitle" xml:space="preserve"><value>Statisztikák forrásonként</value></data>
+  <data name="LicensingSourceName" xml:space="preserve"><value>Forrás</value></data>
+  <data name="LicensingSourceClassification" xml:space="preserve"><value>Mentett besorolás</value></data>
+  <data name="LicensingSourceObjects" xml:space="preserve"><value>AD- vagy AD LDS-objektumok</value></data>
 </root>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Users" xml:space="preserve"><value>users</value></data>
+  <data name="Groups" xml:space="preserve"><value>groups</value></data>
+  <data name="PasswordUsers" xml:space="preserve"><value>password chart users</value></data>
+  <data name="Root" xml:space="preserve"><value>partition root</value></data>
+  <data name="DiscoveryFailed" xml:space="preserve"><value>AD LDS partition discovery failed ({0}: {1})</value></data>
+  <data name="CollectFailed" xml:space="preserve"><value>AD LDS {0} collection failed ({1}: {2})</value></data>
+  <data name="RootUnique" xml:space="preserve"><value>The AD LDS partition root was not uniquely returned for '{0}'.</value></data>
+  <data name="RootInvalid" xml:space="preserve"><value>The AD LDS partition root response is invalid.</value></data>
+  <data name="RootIdentity" xml:space="preserve"><value>The AD LDS partition root name or identity is invalid for '{0}'.</value></data>
+  <data name="ReplicaInvalid" xml:space="preserve"><value>AD LDS replica locations are missing or invalid for partition '{0}'.</value></data>
+  <data name="AccountUnknown" xml:space="preserve"><value>AD LDS account state is unavailable or inconsistent for {0} user(s).</value></data>
+  <data name="PasswordUnknown" xml:space="preserve"><value>AD LDS password state is unavailable or invalid for {0} user(s).</value></data>
+  <data name="PasswordNotCollected" xml:space="preserve"><value>AD LDS password chart users were not collected.</value></data>
+  <data name="DatasetUnavailable" xml:space="preserve"><value>AD LDS {0} are unavailable for partition '{1}': {2}</value></data>
+  <data name="DatasetDuplicate" xml:space="preserve"><value>AD LDS {0} contain a missing or duplicate distinguished name in partition '{1}'.</value></data>
+  <data name="DatasetOutside" xml:space="preserve"><value>AD LDS {0} contain an object outside partition '{1}'.</value></data>
+  <data name="TcpOk" xml:space="preserve"><value>TCP {0} reachable in {1} ms.</value></data>
+  <data name="TcpFailed" xml:space="preserve"><value>TCP connection to port {0} failed: {1}</value></data>
+  <data name="LdapRootOk" xml:space="preserve"><value>LDAP bind + RootDSE read on port {0} in {1} ms.</value></data>
+  <data name="LdapOk" xml:space="preserve"><value>LDAP bind on port {0} succeeded in {1} ms.</value></data>
+  <data name="LdapFailed" xml:space="preserve"><value>LDAP bind failed on port {0}: {1}</value></data>
+  <data name="LdapError" xml:space="preserve"><value>LDAP error on port {0}: {1}</value></data>
+  <data name="NoAccount" xml:space="preserve"><value>Service account is not configured.</value></data>
+  <data name="SecretError" xml:space="preserve"><value>Could not read service-account password: {0}</value></data>
+  <data name="Timeout" xml:space="preserve"><value>Timed out after {0} seconds.</value></data>
+  <data name="ProbeError" xml:space="preserve"><value>Probe failed: {0}</value></data>
+</root>

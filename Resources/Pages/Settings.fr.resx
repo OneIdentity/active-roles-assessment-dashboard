@@ -579,4 +579,24 @@
   <data name="PageInfo" xml:space="preserve">
     <value>Configurer les paramètres du tableau de bord</value>
   </data>
+  <data name="LicensingSourceTitle" xml:space="preserve"><value>Sources de test</value></data>
+  <data name="LicensingSourceHint" xml:space="preserve"><value>Sélectionnez les domaines, locataires et partitions AD LDS de test. Les sources manquantes restent sélectionnées jusqu&apos;à leur suppression explicite.</value></data>
+  <data name="LicensingSourcePending" xml:space="preserve"><value>Enregistrez les modifications pour appliquer ces sélections au décompte de licences distinct. Consultez les statistiques des sources enregistrées dans le tableau de bord Licences.</value></data>
+  <data name="LicensingSourceUnavailable" xml:space="preserve"><value>Impossible de mettre à jour les sélections de sources. Vérifiez les statistiques et réessayez ; les paramètres existants n&apos;ont pas été modifiés.</value></data>
+  <data name="LicensingSourceMissing" xml:space="preserve"><value>Introuvable dans les statistiques les plus récentes</value></data>
+  <data name="LicensingSourcePreviewTitle" xml:space="preserve"><value>Aperçu de la classification des sources enregistrée</value></data>
+  <data name="LicensingSourcePreviewHint" xml:space="preserve"><value>Basé sur les dernières statistiques en cache et les sélections enregistrées ; enregistrez les modifications pour mettre à jour cet aperçu. Il s&apos;agit de décomptes bruts par source, et non de décomptes de licences. Les utilisateurs hybrides peuvent se recouper avec les utilisateurs Active Directory et ne sont pas dédoublonnés.</value></data>
+  <data name="LicensingSourcePreviewUnavailable" xml:space="preserve"><value>L&apos;aperçu des statistiques des sources est indisponible tant que ces problèmes ne sont pas résolus :</value></data>
+  <data name="LicensingSourceStatistic" xml:space="preserve"><value>Statistique de source</value></data>
+  <data name="LicensingSourceIncluded" xml:space="preserve"><value>Sources de production</value></data>
+  <data name="LicensingSourceExcluded" xml:space="preserve"><value>Sources de test</value></data>
+  <data name="LicensingSourceDomain" xml:space="preserve"><value>Objets de domaine AD</value></data>
+  <data name="LicensingSourcePartition" xml:space="preserve"><value>Objets de partition AD LDS</value></data>
+  <data name="LicensingSourceCloudOnly" xml:space="preserve"><value>Entra cloud uniquement</value></data>
+  <data name="LicensingSourceHybrid" xml:space="preserve"><value>Entra hybride</value></data>
+  <data name="LicensingSourceGuest" xml:space="preserve"><value>Entra invité</value></data>
+  <data name="LicensingSourceDetailsTitle" xml:space="preserve"><value>Statistiques par source</value></data>
+  <data name="LicensingSourceName" xml:space="preserve"><value>Source</value></data>
+  <data name="LicensingSourceClassification" xml:space="preserve"><value>Classification enregistrée</value></data>
+  <data name="LicensingSourceObjects" xml:space="preserve"><value>Objets AD ou AD LDS</value></data>
 </root>

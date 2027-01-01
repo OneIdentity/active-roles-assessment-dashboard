@@ -19,17 +19,32 @@ public sealed class DefinitionCatalogTests
         {
             DefinitionCatalog.Apply(registry);
 
-            Assert.Equal(Describe(legacyCategories), Describe(CategoryInfo.All));
-            Assert.Equal(Describe(legacyCharts), Describe(ChartInfo.All));
-            Assert.Equal(Describe(legacyKpis), Describe(KpiInfo.All));
+            // Items defined only in the embedded files (such as the Licensing detail categories) have no
+            // compiled-in counterpart; every compiled-in item must still project unchanged and in order.
+            var categoryKeys = Keys(legacyCategories.Select(c => c.Key));
+            Assert.Equal(Describe(legacyCategories), Describe(CategoryInfo.All.Where(c => categoryKeys.Contains(c.Key))));
+            var chartKeys = Keys(legacyCharts.Select(c => c.Key));
+            Assert.Equal(Describe(legacyCharts), Describe(ChartInfo.All.Where(c => chartKeys.Contains(c.Key))));
+            var kpiKeys = Keys(legacyKpis.Select(k => k.Key));
+            Assert.Equal(Describe(legacyKpis), Describe(KpiInfo.All.Where(k => kpiKeys.Contains(k.Key))));
 
             foreach (var dashboard in DashboardInfo.All)
             {
                 var categories = CategoryInfo.ForDashboard(dashboard);
                 Assert.NotEmpty(categories);
                 foreach (var category in categories)
-                    Assert.Equal(KpiInfo.ForCategory(category).Count, legacyKpis.Count(k => k.CategoryKey == category.Key)
-                        + (category.IsRiskCategory ? KpiInfo.ForCategory(category).Count(k => k.CategoryKey != category.Key) : 0));
+                {
+                    var kpis = KpiInfo.ForCategory(category);
+                    if (!categoryKeys.Contains(category.Key))
+                    {
+                        Assert.NotEmpty(kpis);
+                        continue;
+                    }
+
+                    Assert.Equal(kpis.Count, legacyKpis.Count(k => k.CategoryKey == category.Key)
+                        + kpis.Count(k => k.CategoryKey == category.Key && !kpiKeys.Contains(k.Key))
+                        + (category.IsRiskCategory ? kpis.Count(k => k.CategoryKey != category.Key) : 0));
+                }
             }
         }
         finally
@@ -57,6 +72,8 @@ public sealed class DefinitionCatalogTests
             DefinitionCatalog.Reset();
         }
     }
+
+    private static HashSet<string> Keys(IEnumerable<string> keys) => keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     private static List<string> Describe(IEnumerable<CategoryInfo> items) =>
         items.Select(c => $"{c.Key}|{c.DisplayName}|{c.DashboardKey}|{c.SortOrder}|{c.KpiSortOrder}|{c.IsOverviewCategory}|{c.IsRiskCategory}").ToList();
