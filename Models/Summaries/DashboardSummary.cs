@@ -165,7 +165,7 @@ public class DashboardSummary
             if (ds.Error != null)
                 return new ManagedObjectSummary { Error = ds.Error };
             var runs = ds.Items
-                .Select(i => Services.ActiveRolesService.ParseStatisticsRun(SegmentAttributes.AttrOf(i, "edsaStatisticsCountXML")))
+                .Select(i => ActiveRolesValueParser.ParseStatisticsRun(SegmentAttributes.AttrOf(i, "edsaStatisticsCountXML")))
                 .ToList();
             return new ManagedObjectSummary
             {

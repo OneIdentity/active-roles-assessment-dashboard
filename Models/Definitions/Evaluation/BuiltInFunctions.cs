@@ -84,20 +84,20 @@ internal static class BuiltInFunctions
         ["isBlank"] = (1, 1, (a, _) => ExprValue.List(a[0]).All(string.IsNullOrWhiteSpace)),
         ["aceHasDeny"] = (1, 1, (a, _) => ExprValue.List(a[0]).Any(AceListHasDeny)),
         ["xmlCount"] = (2, 2, (a, _) => (double)XmlElementCount(ExprValue.Text(a[0]), ExprValue.Text(a[1]))),
-        ["friendlyOsName"] = (2, 2, (a, _) => Services.ActiveRolesService.GetFriendlyOSName(ExprValue.Text(a[0]), ExprValue.Text(a[1]))),
+        ["friendlyOsName"] = (2, 2, (a, _) => ActiveRolesValueParser.GetFriendlyOSName(ExprValue.Text(a[0]), ExprValue.Text(a[1]))),
         ["homeTenant"] = (1, 1, (a, _) => EntraTotalsSummary.HomeTenantOfUpn(ExprValue.Text(a[0]))),
         ["iif"] = (3, 3, (a, _) => ExprValue.Truthy(a[0]) ? a[1] : a[2]),
         ["abs"] = (1, 1, (a, _) => ExprValue.Number(a[0]) is { } n ? Math.Abs(n) : null),
         ["round"] = (1, 1, (a, _) => ExprValue.Number(a[0]) is { } n ? Math.Round(n) : null),
         // cnList(dns): distinct common names of DN values, comma-separated.
-        ["cnList"] = (1, 1, (a, _) => string.Join(", ", ExprValue.List(a[0]).Select(Services.ActiveRolesService.GetCnFromDn)
+        ["cnList"] = (1, 1, (a, _) => string.Join(", ", ExprValue.List(a[0]).Select(ActiveRolesValueParser.GetCnFromDn)
             .Where(n => !string.IsNullOrEmpty(n)).Distinct(StringComparer.OrdinalIgnoreCase))),
-        ["arBool"] = (1, 1, (a, _) => Services.ActiveRolesService.ParseArBool(ExprValue.Text(a[0]))),
-        ["arTime"] = (1, 1, (a, _) => Services.ActiveRolesService.ParseArTime(ExprValue.Text(a[0]))?.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) ?? string.Empty),
-        ["replicationRole"] = (1, 1, (a, _) => Services.ActiveRolesService.ParseReplicationRole(ExprValue.Text(a[0])).ToString()),
-        ["scriptType"] = (1, 1, (a, _) => Services.ActiveRolesService.MapScriptType(ExprValue.Text(a[0]))),
-        ["apeRuleCount"] = (1, 1, (a, _) => (double)Services.ActiveRolesService.CountApeRules(ExprValue.Text(a[0]))),
-        ["membershipRuleCount"] = (1, 1, (a, _) => (double)Services.ActiveRolesService.CountMembershipRules(ExprValue.Text(a[0]))),
+        ["arBool"] = (1, 1, (a, _) => ActiveRolesValueParser.ParseArBool(ExprValue.Text(a[0]))),
+        ["arTime"] = (1, 1, (a, _) => ActiveRolesValueParser.ParseArTime(ExprValue.Text(a[0]))?.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) ?? string.Empty),
+        ["replicationRole"] = (1, 1, (a, _) => ActiveRolesValueParser.ParseReplicationRole(ExprValue.Text(a[0])).ToString()),
+        ["scriptType"] = (1, 1, (a, _) => ActiveRolesValueParser.MapScriptType(ExprValue.Text(a[0]))),
+        ["apeRuleCount"] = (1, 1, (a, _) => (double)ActiveRolesValueParser.CountApeRules(ExprValue.Text(a[0]))),
+        ["membershipRuleCount"] = (1, 1, (a, _) => (double)ActiveRolesValueParser.CountMembershipRules(ExprValue.Text(a[0]))),
         // missingNames('attrA', valueA, 'attrB', valueB, ...): comma-separated names whose value is blank.
         ["missingNames"] = (2, 12, (a, _) => string.Join(", ", Enumerable.Range(0, a.Count / 2)
             .Where(i => string.IsNullOrWhiteSpace(ExprValue.Text(a[i * 2 + 1])))

@@ -31,6 +31,7 @@
 	<Compile Include="$(SharedRoot)Models\Segments\**\*.cs" Link="Shared\Models\Segments\%(RecursiveDir)%(Filename)%(Extension)" />
 	<Compile Include="$(SharedRoot)Models\Summaries\**\*.cs" Link="Shared\Models\Summaries\%(RecursiveDir)%(Filename)%(Extension)" />
 	<Compile Include="$(SharedRoot)Models\Users\**\*.cs" Link="Shared\Models\Users\%(RecursiveDir)%(Filename)%(Extension)" />
+	<Compile Include="$(SharedRoot)Models\Parsing\**\*.cs" Link="Shared\Models\Parsing\%(RecursiveDir)%(Filename)%(Extension)" />
 	<Compile Include="$(SharedRoot)Models\ScheduledTaskModels.cs" Link="Shared\Models\ScheduledTaskModels.cs" />
 	<Compile Include="$(SharedRoot)Models\CertificateMonitoringModels.cs" Link="Shared\Models\CertificateMonitoringModels.cs" />
 	<Compile Include="$(SharedRoot)Services\Certificates\CertificateInspector.cs" Link="Shared\Services\Certificates\CertificateInspector.cs" />
