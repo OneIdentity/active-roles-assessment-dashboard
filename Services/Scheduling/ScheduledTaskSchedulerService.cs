@@ -19,7 +19,7 @@ public class ScheduledTaskSchedulerService : BackgroundService
     /// <summary>Upper bound on a single wait so configuration edits are always picked up.</summary>
     internal static readonly TimeSpan MaxWait = TimeSpan.FromHours(1);
 
-    private readonly IOptionsMonitor<ActiveRolesConfig> _config;
+    private readonly IOptionsMonitor<ScheduledTasksConfig> _config;
     private readonly ScheduledTaskRunStore _runStore;
     private readonly Dictionary<ScheduledTaskType, IScheduledTaskExecutor> _executors;
     private readonly ILogger<ScheduledTaskSchedulerService> _logger;
@@ -38,7 +38,7 @@ public class ScheduledTaskSchedulerService : BackgroundService
         type is ScheduledTaskType.Snapshot or ScheduledTaskType.Assessment;
 
     public ScheduledTaskSchedulerService(
-        IOptionsMonitor<ActiveRolesConfig> config,
+        IOptionsMonitor<ScheduledTasksConfig> config,
         ScheduledTaskRunStore runStore,
         IEnumerable<IScheduledTaskExecutor> executors,
         SupersetRebuildNotifier rebuildNotifier,
@@ -189,7 +189,7 @@ public class ScheduledTaskSchedulerService : BackgroundService
         => ScheduleCalculator.NextOccurrence(task.Schedule, after, _time.LocalTimeZone);
 
     private IEnumerable<ScheduledTaskDefinition> EligibleTasks()
-        => _config.CurrentValue.ScheduledTasks.Tasks.Where(t =>
+        => _config.CurrentValue.Tasks.Where(t =>
             t.Enabled
             && !string.IsNullOrWhiteSpace(t.Id)
             && t.Type != ScheduledTaskType.DataRefresh

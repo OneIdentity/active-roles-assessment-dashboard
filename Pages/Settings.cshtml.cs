@@ -23,6 +23,8 @@ public partial class SettingsModel : PageModel
     private readonly ActiveRoles.Dashboard.Services.Notifications.SmtpSecretProtector _smtpProtector;
     private readonly ActiveRoles.Dashboard.Services.Notifications.SmtpEmailSender _emailSender;
     private readonly DashboardCacheHolder? _dashboardCache;
+    private readonly IOptionsMonitor<NotificationsConfig> _notificationsConfig;
+    private readonly IOptionsMonitor<CertificateMonitoringConfig> _certificatesConfig;
 
     public SettingsModel(IOptionsMonitor<ActiveRolesConfig> arConfig, UserSettingsService userSettingsService, IWebHostEnvironment env, IStringLocalizer<SettingsModel> localizer, PerUserSummaryCache summaryCache, ServiceAccountSecretProtector secretProtector, RoleService roleService, DirectoryFactsResolver directoryFacts,
         ActiveRoles.Dashboard.Models.Definitions.DefinitionStore definitionStore, IHostApplicationLifetime lifetime,
@@ -30,8 +32,12 @@ public partial class SettingsModel : PageModel
         AssessmentUpdateStore assessmentUpdates,
         ActiveRoles.Dashboard.Services.Notifications.SmtpSecretProtector smtpProtector,
         ActiveRoles.Dashboard.Services.Notifications.SmtpEmailSender emailSender,
+        IOptionsMonitor<NotificationsConfig> notificationsConfig,
+        IOptionsMonitor<CertificateMonitoringConfig> certificatesConfig,
         IConfiguration configuration, DashboardCacheHolder? dashboardCache = null)
     {
+        _notificationsConfig = notificationsConfig;
+        _certificatesConfig = certificatesConfig;
         _dashboardCache = dashboardCache;
         _configuration = configuration;
         _smtpProtector = smtpProtector;
@@ -275,7 +281,7 @@ public partial class SettingsModel : PageModel
         ServiceAccountUsername = config.ServiceAccount.Username;
         ServiceAccountPassword = string.Empty;
 
-        LoadNotificationSettings(config);
+        LoadNotificationSettings(_notificationsConfig.CurrentValue, _certificatesConfig.CurrentValue);
         LoadOnStartup = config.DataRefresh.LoadOnStartup;
 
         // Performance Tests (automatic performance-trending sampler)

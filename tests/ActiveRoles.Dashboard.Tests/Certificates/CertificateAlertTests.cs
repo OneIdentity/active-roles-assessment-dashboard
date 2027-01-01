@@ -88,11 +88,11 @@ public class CertificateAlertTests : IDisposable
     {
         var sender = new FakeSender();
         var disabled = Configured();
-        disabled.Certificates.Alerts.Enabled = false;
+        disabled.Alerts.Enabled = false;
         Assert.Null(await CreateService(disabled, sender).NotifyAsync(new[] { Transition("a", null, CertificateStatus.Expired) }));
 
         var noRecipients = Configured();
-        noRecipients.Certificates.Alerts.Recipients.Clear();
+        noRecipients.Alerts.Recipients.Clear();
         var note = await CreateService(noRecipients, sender).NotifyAsync(new[] { Transition("a", null, CertificateStatus.Expired) });
         Assert.Contains("not configured", note);
         Assert.Empty(sender.Sent);
@@ -115,7 +115,7 @@ public class CertificateAlertTests : IDisposable
         closed.Stop();
 
         var config = Configured();
-        config.Certificates.Endpoints.Add(new() { Id = "down", Host = "localhost", Port = closedPort });
+        config.Endpoints.Add(new() { Id = "down", Host = "localhost", Port = closedPort });
         var sender = new FakeSender();
         var results = new CertificateResultStore(_dir, NullLogger<CertificateResultStore>.Instance);
         var executor = new ScheduledCertificateCheckTaskExecutor(new StaticOptions(config), new CertificateInspector(), results, CreateService(config, sender));
@@ -141,15 +141,15 @@ public class CertificateAlertTests : IDisposable
         new(new MonitoredCertificateEndpoint { Id = name, Name = name, Host = name + ".example.com" }, previous,
             new CertificateInspectionResult { Host = name + ".example.com", Status = current });
 
-    private static ActiveRolesConfig Configured()
+    private static CertificateMonitoringConfig Configured()
     {
-        var config = new ActiveRolesConfig();
-        config.Certificates.Alerts.Enabled = true;
-        config.Certificates.Alerts.Recipients.Add("ops@example.com");
+        var config = new CertificateMonitoringConfig();
+        config.Alerts.Enabled = true;
+        config.Alerts.Recipients.Add("ops@example.com");
         return config;
     }
 
-    private static CertificateAlertService CreateService(ActiveRolesConfig config, IEmailSender sender) =>
+    private static CertificateAlertService CreateService(CertificateMonitoringConfig config, IEmailSender sender) =>
         new(new StaticOptions(config), sender, NullLogger<CertificateAlertService>.Instance);
 
     private sealed class FakeSender : IEmailSender
@@ -166,10 +166,10 @@ public class CertificateAlertTests : IDisposable
         }
     }
 
-    private sealed class StaticOptions(ActiveRolesConfig value) : IOptionsMonitor<ActiveRolesConfig>
+    private sealed class StaticOptions(CertificateMonitoringConfig value) : IOptionsMonitor<CertificateMonitoringConfig>
     {
-        public ActiveRolesConfig CurrentValue => value;
-        public ActiveRolesConfig Get(string? name) => value;
-        public IDisposable? OnChange(Action<ActiveRolesConfig, string?> listener) => null;
+        public CertificateMonitoringConfig CurrentValue => value;
+        public CertificateMonitoringConfig Get(string? name) => value;
+        public IDisposable? OnChange(Action<CertificateMonitoringConfig, string?> listener) => null;
     }
 }

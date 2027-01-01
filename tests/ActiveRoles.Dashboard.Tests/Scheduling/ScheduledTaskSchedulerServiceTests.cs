@@ -61,9 +61,9 @@ public class ScheduledTaskSchedulerServiceTests : IDisposable
     };
 
     private (ScheduledTaskSchedulerService Scheduler, SupersetRebuildNotifier Notifier) Create(
-        ActiveRolesConfig config, ScheduledTaskRunStore store, RecordingExecutor executor)
+        ScheduledTasksConfig config, ScheduledTaskRunStore store, RecordingExecutor executor)
     {
-        var monitor = Substitute.For<IOptionsMonitor<ActiveRolesConfig>>();
+        var monitor = Substitute.For<IOptionsMonitor<ScheduledTasksConfig>>();
         monitor.CurrentValue.Returns(config);
         var notifier = new SupersetRebuildNotifier();
         var scheduler = new ScheduledTaskSchedulerService(monitor, store, [executor], notifier,
@@ -87,8 +87,8 @@ public class ScheduledTaskSchedulerServiceTests : IDisposable
     [Fact]
     public async Task Task_runs_at_scheduled_time_and_records_history()
     {
-        var config = new ActiveRolesConfig();
-        config.ScheduledTasks.Tasks.Add(Task1());
+        var config = new ScheduledTasksConfig();
+        config.Tasks.Add(Task1());
         var store = NewStore();
         var executor = new RecordingExecutor();
         var (scheduler, _) = Create(config, store, executor);
@@ -113,8 +113,8 @@ public class ScheduledTaskSchedulerServiceTests : IDisposable
     [Fact]
     public async Task Task_assigned_to_other_server_does_not_run()
     {
-        var config = new ActiveRolesConfig();
-        config.ScheduledTasks.Tasks.Add(Task1(server: "SRV2"));
+        var config = new ScheduledTasksConfig();
+        config.Tasks.Add(Task1(server: "SRV2"));
         var executor = new RecordingExecutor();
         var (scheduler, _) = Create(config, NewStore(), executor);
         await scheduler.StartAsync(CancellationToken.None);
@@ -129,8 +129,8 @@ public class ScheduledTaskSchedulerServiceTests : IDisposable
     [Fact]
     public async Task Failure_is_recorded()
     {
-        var config = new ActiveRolesConfig();
-        config.ScheduledTasks.Tasks.Add(Task1());
+        var config = new ScheduledTasksConfig();
+        config.Tasks.Add(Task1());
         var store = NewStore();
         var executor = new RecordingExecutor { Fail = true };
         var (scheduler, _) = Create(config, store, executor);
@@ -148,10 +148,10 @@ public class ScheduledTaskSchedulerServiceTests : IDisposable
     [Fact]
     public async Task Missed_occurrence_runs_once_at_startup_when_enabled()
     {
-        var config = new ActiveRolesConfig();
+        var config = new ScheduledTasksConfig();
         var task = Task1(time: "02:00");
         task.RunMissedOnStartup = true;
-        config.ScheduledTasks.Tasks.Add(task);
+        config.Tasks.Add(task);
         var store = NewStore();
         store.Add(new ScheduledTaskRunRecord { TaskId = "t1", StartedUtc = _clock.GetUtcNow().AddDays(-2) });
         var executor = new RecordingExecutor();
@@ -172,13 +172,13 @@ public class ScheduledTaskSchedulerServiceTests : IDisposable
     [Fact]
     public async Task Rebuild_runs_only_tasks_opted_in()
     {
-        var config = new ActiveRolesConfig();
+        var config = new ScheduledTasksConfig();
         var optedIn = Task1();
         optedIn.RunAfterCacheRebuild = true;
-        config.ScheduledTasks.Tasks.Add(optedIn);
+        config.Tasks.Add(optedIn);
         var other = Task1();
         other.Id = "t2";
-        config.ScheduledTasks.Tasks.Add(other);
+        config.Tasks.Add(other);
         var store = NewStore();
         var executor = new RecordingExecutor();
         var (scheduler, notifier) = Create(config, store, executor);
@@ -197,8 +197,8 @@ public class ScheduledTaskSchedulerServiceTests : IDisposable
     [Fact]
     public async Task Missed_occurrence_is_skipped_when_not_enabled()
     {
-        var config = new ActiveRolesConfig();
-        config.ScheduledTasks.Tasks.Add(Task1(time: "02:00"));
+        var config = new ScheduledTasksConfig();
+        config.Tasks.Add(Task1(time: "02:00"));
         var store = NewStore();
         store.Add(new ScheduledTaskRunRecord { TaskId = "t1", StartedUtc = _clock.GetUtcNow().AddDays(-2) });
         var executor = new RecordingExecutor();

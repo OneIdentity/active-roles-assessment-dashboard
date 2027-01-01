@@ -118,9 +118,9 @@ public class CertificateMonitoringTests : IDisposable
         var closedPort = ((IPEndPoint)closedListener.LocalEndpoint).Port;
         closedListener.Stop();
 
-        var config = new ActiveRolesConfig();
-        config.Certificates.Endpoints.Add(new() { Id = "ok", Host = "localhost", Port = openPort, Environment = "lab" });
-        config.Certificates.Endpoints.Add(new() { Id = "down", Host = "localhost", Port = closedPort, Environment = "lab" });
+        var config = new CertificateMonitoringConfig();
+        config.Endpoints.Add(new() { Id = "ok", Host = "localhost", Port = openPort, Environment = "lab" });
+        config.Endpoints.Add(new() { Id = "down", Host = "localhost", Port = closedPort, Environment = "lab" });
         var results = new CertificateResultStore(_dir, NullLogger<CertificateResultStore>.Instance);
         var executor = new ScheduledCertificateCheckTaskExecutor(new StaticOptions(config), new CertificateInspector(), results);
 
@@ -144,10 +144,10 @@ public class CertificateMonitoringTests : IDisposable
         return X509CertificateLoader.LoadPkcs12(c.Export(X509ContentType.Pfx), null);
     }
 
-    private sealed class StaticOptions(ActiveRolesConfig value) : IOptionsMonitor<ActiveRolesConfig>
+    private sealed class StaticOptions(CertificateMonitoringConfig value) : IOptionsMonitor<CertificateMonitoringConfig>
     {
-        public ActiveRolesConfig CurrentValue => value;
-        public ActiveRolesConfig Get(string? name) => value;
-        public IDisposable? OnChange(Action<ActiveRolesConfig, string?> listener) => null;
+        public CertificateMonitoringConfig CurrentValue => value;
+        public CertificateMonitoringConfig Get(string? name) => value;
+        public IDisposable? OnChange(Action<CertificateMonitoringConfig, string?> listener) => null;
     }
 }

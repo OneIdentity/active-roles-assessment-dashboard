@@ -19,11 +19,11 @@ public sealed record CertificateStatusTransition(
 /// </summary>
 public sealed class CertificateAlertService
 {
-    private readonly IOptionsMonitor<ActiveRolesConfig> _config;
+    private readonly IOptionsMonitor<CertificateMonitoringConfig> _config;
     private readonly IEmailSender _email;
     private readonly ILogger<CertificateAlertService> _logger;
 
-    public CertificateAlertService(IOptionsMonitor<ActiveRolesConfig> config, IEmailSender email, ILogger<CertificateAlertService> logger)
+    public CertificateAlertService(IOptionsMonitor<CertificateMonitoringConfig> config, IEmailSender email, ILogger<CertificateAlertService> logger)
     {
         _config = config;
         _email = email;
@@ -96,7 +96,7 @@ public sealed class CertificateAlertService
     /// </summary>
     public async Task<string?> NotifyAsync(IEnumerable<CertificateStatusTransition> transitions, CancellationToken ct = default)
     {
-        var config = _config.CurrentValue.Certificates.Alerts;
+        var config = _config.CurrentValue.Alerts;
         if (!config.Enabled)
             return null;
 

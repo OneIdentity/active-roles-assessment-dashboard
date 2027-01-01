@@ -14,6 +14,9 @@ public class PackagedConfigurationTests
             .AddJsonFile(RepositoryPaths.PackagedAppSettings, optional: false)
             .Build();
         var settings = configuration.GetSection("ActiveRoles").Get<ActiveRolesConfig>();
+        var certificates = configuration.GetSection("ActiveRoles:Certificates").Get<CertificateMonitoringConfig>() ?? new();
+        var scheduledTasks = configuration.GetSection("ActiveRoles:ScheduledTasks").Get<ScheduledTasksConfig>() ?? new();
+        var notifications = configuration.GetSection("ActiveRoles:Notifications").Get<NotificationsConfig>() ?? new();
 
         Assert.NotNull(settings);
         Assert.True(string.IsNullOrEmpty(settings.ApiBaseUrl));
@@ -37,16 +40,16 @@ public class PackagedConfigurationTests
         Assert.Equal(0, settings.Licensing.AzureObjects);
         Assert.Equal(0, settings.Licensing.SaasObjects);
         Assert.Equal(0, settings.Licensing.TotalObjects);
-        Assert.Empty(settings.Certificates.Endpoints);
-        Assert.False(settings.Certificates.Alerts.Enabled);
-        Assert.Empty(settings.Certificates.Alerts.Recipients);
-        Assert.Equal(CertificateAlertConfig.DefaultStatuses, settings.Certificates.Alerts.EffectiveStatuses);
-        Assert.Empty(settings.ScheduledTasks.Tasks);
-        Assert.False(settings.Notifications.Smtp.IsConfigured);
-        Assert.True(string.IsNullOrEmpty(settings.Notifications.Smtp.Host));
-        Assert.True(string.IsNullOrEmpty(settings.Notifications.Smtp.From));
-        Assert.True(string.IsNullOrEmpty(settings.Notifications.Smtp.Username));
-        Assert.True(string.IsNullOrEmpty(settings.Notifications.Smtp.ProtectedPassword));
+        Assert.Empty(certificates.Endpoints);
+        Assert.False(certificates.Alerts.Enabled);
+        Assert.Empty(certificates.Alerts.Recipients);
+        Assert.Equal(CertificateAlertConfig.DefaultStatuses, certificates.Alerts.EffectiveStatuses);
+        Assert.Empty(scheduledTasks.Tasks);
+        Assert.False(notifications.Smtp.IsConfigured);
+        Assert.True(string.IsNullOrEmpty(notifications.Smtp.Host));
+        Assert.True(string.IsNullOrEmpty(notifications.Smtp.From));
+        Assert.True(string.IsNullOrEmpty(notifications.Smtp.Username));
+        Assert.True(string.IsNullOrEmpty(notifications.Smtp.ProtectedPassword));
     }
 
     [Fact]

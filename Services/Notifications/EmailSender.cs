@@ -22,19 +22,19 @@ public sealed class SmtpEmailSender : IEmailSender
 {
     private const int TimeoutMilliseconds = 30_000;
 
-    private readonly IOptionsMonitor<ActiveRolesConfig> _config;
+    private readonly IOptionsMonitor<NotificationsConfig> _config;
     private readonly SmtpSecretProtector _protector;
 
-    public SmtpEmailSender(IOptionsMonitor<ActiveRolesConfig> config, SmtpSecretProtector protector)
+    public SmtpEmailSender(IOptionsMonitor<NotificationsConfig> config, SmtpSecretProtector protector)
     {
         _config = config;
         _protector = protector;
     }
 
-    public bool IsConfigured => _config.CurrentValue.Notifications.Smtp.IsConfigured;
+    public bool IsConfigured => _config.CurrentValue.Smtp.IsConfigured;
 
     public Task SendAsync(EmailMessage message, CancellationToken ct = default) =>
-        SendAsync(_config.CurrentValue.Notifications.Smtp, message, ct);
+        SendAsync(_config.CurrentValue.Smtp, message, ct);
 
     /// <summary>Sends using explicit settings (used by the Settings page test-email action).</summary>
     public async Task SendAsync(SmtpConfig smtp, EmailMessage message, CancellationToken ct = default)

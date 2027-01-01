@@ -69,6 +69,11 @@ QuestPDF.Settings.License = LicenseType.Community;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.Configure<ActiveRolesConfig>(builder.Configuration.GetSection("ActiveRoles"));
+// Feature options live under the ActiveRoles section but are bound separately so each feature
+// depends only on its own settings. Run history and certificate results are kept under App_Data.
+builder.Services.Configure<ScheduledTasksConfig>(builder.Configuration.GetSection("ActiveRoles:ScheduledTasks"));
+builder.Services.Configure<CertificateMonitoringConfig>(builder.Configuration.GetSection("ActiveRoles:Certificates"));
+builder.Services.Configure<NotificationsConfig>(builder.Configuration.GetSection("ActiveRoles:Notifications"));
 
 // Data Protection: persist the key ring under the content root so the encrypted
 // service-account secret can be decrypted across restarts and deployments. The service
@@ -165,7 +170,7 @@ builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Notifications.IEmai
 builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Certificates.CertificateAlertService>();
 builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Scheduling.IScheduledTaskExecutor, ActiveRoles.Dashboard.Services.Scheduling.ScheduledCertificateCheckTaskExecutor>();
 builder.Services.AddSingleton(sp => new ActiveRoles.Dashboard.Services.Scheduling.ScheduledTaskSchedulerService(
-    sp.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<ActiveRoles.Dashboard.Models.ActiveRolesConfig>>(),
+    sp.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<ScheduledTasksConfig>>(),
     sp.GetRequiredService<ActiveRoles.Dashboard.Services.Scheduling.ScheduledTaskRunStore>(),
     sp.GetServices<ActiveRoles.Dashboard.Services.Scheduling.IScheduledTaskExecutor>(),
     sp.GetRequiredService<ActiveRoles.Dashboard.Services.Scheduling.SupersetRebuildNotifier>(),

@@ -17,17 +17,20 @@ public class CertificateInspectorModel : DashboardPageModel
     private readonly CertificateEndpointStore _endpoints;
     private readonly CertificateResultStore _results;
     private readonly CertificateAlertService _alerts;
+    private readonly IOptionsMonitor<CertificateMonitoringConfig> _certificatesConfig;
 
     public CertificateInspectorModel(
         ActiveRolesService arService,
         UserSettingsService userSettingsService,
         IOptionsMonitor<ActiveRolesConfig> arConfig,
+        IOptionsMonitor<CertificateMonitoringConfig> certificatesConfig,
         CertificateInspector inspector,
         CertificateEndpointStore endpoints,
         CertificateResultStore results,
         CertificateAlertService alerts)
         : base(arService, userSettingsService, arConfig)
     {
+        _certificatesConfig = certificatesConfig;
         _inspector = inspector;
         _endpoints = endpoints;
         _results = results;
@@ -131,7 +134,7 @@ public class CertificateInspectorModel : DashboardPageModel
         if (existing != null && (!string.Equals(existing.Host, saved.Host, StringComparison.OrdinalIgnoreCase)
                                  || existing.Port != saved.Port || existing.Protocol != saved.Protocol))
         {
-            _results.Prune(ArConfig.CurrentValue.Certificates.Endpoints
+            _results.Prune(_certificatesConfig.CurrentValue.Endpoints
                 .Select(e => e.Id)
                 .Where(id => !string.Equals(id, saved.Id, StringComparison.OrdinalIgnoreCase)));
         }
@@ -154,14 +157,14 @@ public class CertificateInspectorModel : DashboardPageModel
         {
             foreach (var endpoint in endpoints)
                 _endpoints.Delete(endpoint.Id);
-            _results.Prune(ArConfig.CurrentValue.Certificates.Endpoints.Select(e => e.Id));
+            _results.Prune(_certificatesConfig.CurrentValue.Endpoints.Select(e => e.Id));
             return Task.CompletedTask;
         });
 
     public Task<IActionResult> OnPostCheckSelectedAsync(List<string> ids, CancellationToken ct) =>
         ManageSelectedAsync(ids, async endpoints =>
         {
-            var days = Math.Clamp(ArConfig.CurrentValue.Certificates.WarningDays, 1, 3650);
+            var days = Math.Clamp(_certificatesConfig.CurrentValue.WarningDays, 1, 3650);
             var transitions = new List<CertificateStatusTransition>();
             foreach (var endpoint in endpoints)
             {
@@ -194,7 +197,7 @@ public class CertificateInspectorModel : DashboardPageModel
 
     private MonitoredCertificateEndpoint? FindEndpoint(string id)
     {
-        var e = ArConfig.CurrentValue.Certificates.Endpoints.FirstOrDefault(x => string.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase));
+        var e = _certificatesConfig.CurrentValue.Endpoints.FirstOrDefault(x => string.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase));
         return e == null ? null : new MonitoredCertificateEndpoint
         {
             Id = e.Id, Name = e.Name, Host = e.Host, Port = e.Port, Protocol = e.Protocol, Environment = e.Environment, Enabled = e.Enabled
@@ -203,7 +206,7 @@ public class CertificateInspectorModel : DashboardPageModel
 
     private void LoadMonitored()
     {
-        var config = ArConfig.CurrentValue.Certificates;
+        var config = _certificatesConfig.CurrentValue;
         MonitorWarningDays = config.WarningDays;
         Monitored = config.Endpoints
             .Where(e => !string.IsNullOrWhiteSpace(e.Id))

@@ -12,14 +12,14 @@ public static class ScheduledTaskConfiguration
     /// Effective daily refresh time: ScheduledTasks:DataRefresh:TimeOfDay when set, otherwise the
     /// legacy DataRefresh:DailyRefreshTime.
     /// </summary>
-    public static string ResolveDataRefreshTime(ActiveRolesConfig config)
-        => string.IsNullOrWhiteSpace(config.ScheduledTasks.DataRefresh.TimeOfDay)
-            ? config.DataRefresh.DailyRefreshTime
-            : config.ScheduledTasks.DataRefresh.TimeOfDay;
+    public static string ResolveDataRefreshTime(ScheduledTasksConfig tasks, DataRefreshConfig legacy)
+        => string.IsNullOrWhiteSpace(tasks.DataRefresh.TimeOfDay)
+            ? legacy.DailyRefreshTime
+            : tasks.DataRefresh.TimeOfDay;
 
     /// <summary>The system refresh schedule: always daily, only the time is configurable.</summary>
-    public static ScheduleDefinition DataRefreshSchedule(ActiveRolesConfig config)
-        => new() { Frequency = ScheduleFrequency.Daily, TimeOfDay = ResolveDataRefreshTime(config) };
+    public static ScheduleDefinition DataRefreshSchedule(ScheduledTasksConfig tasks, DataRefreshConfig legacy)
+        => new() { Frequency = ScheduleFrequency.Daily, TimeOfDay = ResolveDataRefreshTime(tasks, legacy) };
 
     /// <summary>True when the task is assigned to this server (empty ExecutingServer = any server).</summary>
     public static bool RunsOnThisServer(string? executingServer, string machineName)

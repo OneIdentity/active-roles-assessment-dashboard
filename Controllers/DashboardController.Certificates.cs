@@ -12,11 +12,11 @@ public partial class DashboardController
     /// <summary>The Certificates tab is shown to Certificate Inspector users once at least one endpoint is monitored.</summary>
     private bool CanViewCertificates(DashboardAccess access) =>
         RolePermissionRegistry.CanUseCertificateInspector(access.Permissions, access.IsActiveRolesAdmin)
-        && _arConfig.CurrentValue.Certificates.Endpoints.Any(e => !string.IsNullOrWhiteSpace(e.Id));
+        && _certificatesConfig.CurrentValue.Endpoints.Any(e => !string.IsNullOrWhiteSpace(e.Id));
 
     private CertificatesView BuildCertificates()
     {
-        var config = _arConfig.CurrentValue.Certificates;
+        var config = _certificatesConfig.CurrentValue;
         var view = new CertificatesView { WarningDays = config.WarningDays };
         foreach (var endpoint in config.Endpoints.Where(e => !string.IsNullOrWhiteSpace(e.Id)))
         {

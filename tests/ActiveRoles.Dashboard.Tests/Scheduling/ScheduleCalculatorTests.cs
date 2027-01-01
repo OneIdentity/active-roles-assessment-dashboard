@@ -162,11 +162,11 @@ public class ScheduleCalculatorTests
     [Fact]
     public void Data_refresh_time_prefers_scheduled_tasks_section_over_legacy()
     {
-        var config = new ActiveRolesConfig();
-        config.DataRefresh.DailyRefreshTime = "03:00";
-        Assert.Equal("03:00", ScheduledTaskConfiguration.ResolveDataRefreshTime(config));
+        var legacy = new DataRefreshConfig { DailyRefreshTime = "03:00" };
+        var tasks = new ScheduledTasksConfig();
+        Assert.Equal("03:00", ScheduledTaskConfiguration.ResolveDataRefreshTime(tasks, legacy));
 
-        config.ScheduledTasks.DataRefresh.TimeOfDay = "04:30";
-        Assert.Equal("04:30", ScheduledTaskConfiguration.ResolveDataRefreshTime(config));
+        tasks.DataRefresh.TimeOfDay = "04:30";
+        Assert.Equal("04:30", ScheduledTaskConfiguration.ResolveDataRefreshTime(tasks, legacy));
     }
 }

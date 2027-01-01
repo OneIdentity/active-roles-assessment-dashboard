@@ -37,13 +37,17 @@ public class CertificateDashboardTabTests : IDisposable
 
         _app = new DashboardAppFactory(activeRoles: _server)
         {
-            ConfigureServices = services => services.AddSingleton<IPostConfigureOptions<ActiveRolesConfig>>(sp =>
-                new PostConfigureOptions<ActiveRolesConfig>(Options.DefaultName, c =>
+            ConfigureServices = services =>
+            {
+                services.AddSingleton<IPostConfigureOptions<ActiveRolesConfig>>(sp =>
+                    new PostConfigureOptions<ActiveRolesConfig>(Options.DefaultName, c =>
+                        c.Roles.ProtectedMatrix = sp.GetRequiredService<RolePermissionProtector>().Protect(json)));
+                services.PostConfigure<CertificateMonitoringConfig>(c =>
                 {
-                    c.Roles.ProtectedMatrix = sp.GetRequiredService<RolePermissionProtector>().Protect(json);
-                    c.Certificates.WarningDays = 30;
-                    c.Certificates.Endpoints = withEndpoints ? Endpoints.ToList() : new();
-                }))
+                    c.WarningDays = 30;
+                    c.Endpoints = withEndpoints ? Endpoints.ToList() : new();
+                });
+            }
         };
         return _app;
     }

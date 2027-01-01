@@ -21,6 +21,7 @@ public class SupersetLoaderHostedService : BackgroundService
     private readonly IOptionsMonitor<ActiveRolesConfig> _config;
     private readonly ILogger<SupersetLoaderHostedService> _logger;
     private readonly TimeProvider _time;
+    private readonly IOptionsMonitor<ScheduledTasksConfig> _scheduledTasks;
     private readonly ScheduledTaskRunStore _runStore;
     private readonly SupersetRebuildNotifier _rebuildNotifier;
 
@@ -45,11 +46,13 @@ public class SupersetLoaderHostedService : BackgroundService
         ArPermissionModelService permissionModelService,
         PerUserSummaryCache userCache,
         IOptionsMonitor<ActiveRolesConfig> config,
+        IOptionsMonitor<ScheduledTasksConfig> scheduledTasks,
         ILogger<SupersetLoaderHostedService> logger,
         ScheduledTaskRunStore runStore,
         SupersetRebuildNotifier rebuildNotifier,
         TimeProvider? time = null)
     {
+        _scheduledTasks = scheduledTasks;
         _time = time ?? TimeProvider.System;
         _runStore = runStore;
         _rebuildNotifier = rebuildNotifier;
@@ -97,7 +100,7 @@ public class SupersetLoaderHostedService : BackgroundService
             else
             {
                 _logger.LogInformation("Next scheduled superset refresh in {Delay} (at {Time} local).",
-                    delay, ScheduledTaskConfiguration.ResolveDataRefreshTime(_config.CurrentValue));
+                    delay, ScheduledTaskConfiguration.ResolveDataRefreshTime(_scheduledTasks.CurrentValue, _config.CurrentValue.DataRefresh));
             }
 
             // Wait until either the daily time elapses or a manual refresh is triggered.
@@ -307,7 +310,7 @@ public class SupersetLoaderHostedService : BackgroundService
     /// </summary>
     private TimeSpan TimeUntilNextDailyRefresh()
     {
-        var schedule = ScheduledTaskConfiguration.DataRefreshSchedule(_config.CurrentValue);
+        var schedule = ScheduledTaskConfiguration.DataRefreshSchedule(_scheduledTasks.CurrentValue, _config.CurrentValue.DataRefresh);
         var now = _time.GetUtcNow();
         if (ScheduleCalculator.NextOccurrence(schedule, now, _time.LocalTimeZone) is not { } next)
         {

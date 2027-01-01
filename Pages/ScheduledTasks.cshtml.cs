@@ -15,16 +15,19 @@ public class ScheduledTasksModel : DashboardPageModel
     private readonly ScheduledTaskDefinitionStore _store;
     private readonly ScheduledTaskRunStore _runs;
     private readonly ScheduledTaskSchedulerService _scheduler;
+    private readonly IOptionsMonitor<ScheduledTasksConfig> _tasksConfig;
 
     public ScheduledTasksModel(
         ActiveRolesService arService,
         UserSettingsService userSettingsService,
         IOptionsMonitor<ActiveRolesConfig> arConfig,
+        IOptionsMonitor<ScheduledTasksConfig> tasksConfig,
         ScheduledTaskDefinitionStore store,
         ScheduledTaskRunStore runs,
         ScheduledTaskSchedulerService scheduler)
         : base(arService, userSettingsService, arConfig)
     {
+        _tasksConfig = tasksConfig;
         _store = store;
         _runs = runs;
         _scheduler = scheduler;
@@ -247,20 +250,21 @@ public class ScheduledTasksModel : DashboardPageModel
     }
 
     private ScheduledTaskDefinition? FindTask(string id) =>
-        ArConfig.CurrentValue.ScheduledTasks.Tasks.FirstOrDefault(t => string.Equals(t.Id, id, StringComparison.OrdinalIgnoreCase));
+        _tasksConfig.CurrentValue.Tasks.FirstOrDefault(t => string.Equals(t.Id, id, StringComparison.OrdinalIgnoreCase));
 
     private void Load()
     {
-        var config = ArConfig.CurrentValue;
+        var config = _tasksConfig.CurrentValue;
+        var legacyRefresh = ArConfig.CurrentValue.DataRefresh;
         var now = DateTimeOffset.Now;
-        DataRefreshTime = ScheduledTaskConfiguration.ResolveDataRefreshTime(config);
+        DataRefreshTime = ScheduledTaskConfiguration.ResolveDataRefreshTime(config, legacyRefresh);
         DataRefreshTimeInput ??= DataRefreshTime;
-        var refreshSchedule = ScheduledTaskConfiguration.DataRefreshSchedule(config);
+        var refreshSchedule = ScheduledTaskConfiguration.DataRefreshSchedule(config, legacyRefresh);
         DataRefreshNextRun = ScheduleCalculator.Validate(refreshSchedule).Count == 0
             ? ScheduleCalculator.NextOccurrence(refreshSchedule, now, TimeZoneInfo.Local)
             : null;
         DataRefreshLastRun = _runs.GetLastRun(ScheduledTaskConfiguration.DataRefreshTaskId);
-        Tasks = config.ScheduledTasks.Tasks
+        Tasks = config.Tasks
             .Where(t => t.Type != ScheduledTaskType.DataRefresh)
             .OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase)
             .Select(t => new TaskRow(

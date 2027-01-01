@@ -27,9 +27,9 @@ public partial class SettingsModel
 
     public static IReadOnlyList<ActiveRoles.Dashboard.Services.Certificates.CertificateStatus> AlertableStatuses => CertificateAlertConfig.DefaultStatuses;
 
-    private void LoadNotificationSettings(ActiveRolesConfig config)
+    private void LoadNotificationSettings(NotificationsConfig notifications, CertificateMonitoringConfig certificates)
     {
-        var smtp = config.Notifications.Smtp;
+        var smtp = notifications.Smtp;
         SmtpHost = smtp.Host;
         SmtpPort = smtp.Port;
         SmtpEnableSsl = smtp.EnableSsl;
@@ -38,7 +38,7 @@ public partial class SettingsModel
         SmtpFrom = smtp.From;
         SmtpHasPassword = !string.IsNullOrEmpty(smtp.ProtectedPassword);
 
-        var alerts = config.Certificates.Alerts;
+        var alerts = certificates.Alerts;
         CertAlertsEnabled = alerts.Enabled;
         CertAlertRecipients = string.Join("\n", alerts.Recipients);
         CertAlertStatuses = alerts.EffectiveStatuses.ToList();
@@ -53,12 +53,12 @@ public partial class SettingsModel
         if (SmtpPort < 1 || SmtpPort > 65535)
         {
             NotificationErrors.Add(_localizer["Error_SmtpPortRange"]);
-            SmtpPort = _arConfig.CurrentValue.Notifications.Smtp.Port;
+            SmtpPort = _notificationsConfig.CurrentValue.Smtp.Port;
         }
         if (SmtpFrom.Length > 0 && !System.Net.Mail.MailAddress.TryCreate(SmtpFrom, out _))
         {
             NotificationErrors.Add(string.Format(_localizer["Error_InvalidEmail"].Value, SmtpFrom));
-            SmtpFrom = _arConfig.CurrentValue.Notifications.Smtp.From;
+            SmtpFrom = _notificationsConfig.CurrentValue.Smtp.From;
         }
         var (valid, invalid) = ActiveRoles.Dashboard.Services.Notifications.SmtpEmailSender.ParseRecipients(CertAlertRecipients);
         foreach (var bad in invalid)
@@ -135,7 +135,7 @@ public partial class SettingsModel
             SmtpHasPassword = !string.IsNullOrEmpty(postedPassword) || (!postedClear && SmtpHasPassword);
         }
 
-        var stored = _arConfig.CurrentValue.Notifications.Smtp;
+        var stored = _notificationsConfig.CurrentValue.Smtp;
         var smtp = new SmtpConfig
         {
             Host = SmtpHost, Port = SmtpPort, EnableSsl = SmtpEnableSsl, Username = SmtpUsername, From = SmtpFrom,

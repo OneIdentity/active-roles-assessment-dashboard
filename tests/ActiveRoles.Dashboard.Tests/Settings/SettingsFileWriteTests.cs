@@ -76,8 +76,8 @@ public class SettingsFileWriteTests
         Assert.Equal("mail.example.test", (string?)json["ActiveRoles"]!["Notifications"]!["Smtp"]!["Host"]);
         Assert.Equal("ops@example.test", (string?)json["ActiveRoles"]!["Certificates"]!["Alerts"]!["Recipients"]![0]);
         var live = app.Services.GetRequiredService<IOptionsMonitor<ActiveRolesConfig>>().CurrentValue;
-        Assert.Equal("mail.example.test", live.Notifications.Smtp.Host);
-        Assert.Equal("ops@example.test", Assert.Single(live.Certificates.Alerts.Recipients));
+        Assert.Equal("mail.example.test", app.Services.GetRequiredService<IOptionsMonitor<NotificationsConfig>>().CurrentValue.Smtp.Host);
+        Assert.Equal("ops@example.test", Assert.Single(app.Services.GetRequiredService<IOptionsMonitor<CertificateMonitoringConfig>>().CurrentValue.Alerts.Recipients));
         Assert.Equal("en-US", (string?)json["ActiveRoles"]!["DefaultLanguage"]);
         Assert.Equal("en-US", live.DefaultLanguage);
         Assert.Equal("en-US", app.Services.GetRequiredService<UserSettingsService>().Load(FakeActiveRolesServer.ValidUser).Language);
@@ -169,7 +169,8 @@ public class SettingsFileWriteTests
         var live = app.Services.GetRequiredService<IOptionsMonitor<ActiveRolesConfig>>().CurrentValue;
         Assert.Equal(loadOnStartup, live.DataRefresh.LoadOnStartup);
         Assert.Equal(hasScheduledTime ? "04:45" : "03:15",
-            ActiveRoles.Dashboard.Services.Scheduling.ScheduledTaskConfiguration.ResolveDataRefreshTime(live));
+            ActiveRoles.Dashboard.Services.Scheduling.ScheduledTaskConfiguration.ResolveDataRefreshTime(
+                app.Services.GetRequiredService<IOptionsMonitor<ScheduledTasksConfig>>().CurrentValue, live.DataRefresh));
         if (hasEnvironmentFile)
             Assert.Equal(baseBefore, File.ReadAllText(app.ContentRoot.AppSettingsPath));
     }

@@ -243,7 +243,10 @@ public sealed class DefinitionAdminServiceTests : IDisposable
         var facts = new Services.DirectoryFactsResolver(roles, summaryCache, NullLogger<Services.DirectoryFactsResolver>.Instance);
         var http = new DefaultHttpContext { Session = Substitute.For<ISession>() };
         var page = new SettingsModel(options, null!, null!, null!, summaryCache, null!, roles, facts,
-            null!, null!, admin, null!, null!, null!, null!)
+            null!, null!, admin, null!, null!, null!,
+            new ActiveRoles.Dashboard.Tests.Infrastructure.TestOptionsMonitor<ActiveRoles.Dashboard.Models.NotificationsConfig>(new()),
+            new ActiveRoles.Dashboard.Tests.Infrastructure.TestOptionsMonitor<ActiveRoles.Dashboard.Models.CertificateMonitoringConfig>(new()),
+            null!)
         {
             PageContext = new PageContext { HttpContext = http }
         };

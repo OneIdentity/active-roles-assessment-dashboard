@@ -24,16 +24,18 @@ public partial class DashboardController : ControllerBase
     private readonly UserSettingsService _userSettingsService;
     private readonly DashboardCacheHolder _cache;
     private readonly IOptionsMonitor<ActiveRolesConfig> _arConfig;
+    private readonly IOptionsMonitor<CertificateMonitoringConfig> _certificatesConfig;
     private readonly KpiThresholdService _thresholds;
     private readonly KpiExclusionService _exclusions;
     private readonly CertificateResultStore _certificateResults;
 
-    public DashboardController(DashboardDataService data, UserSettingsService userSettingsService, DashboardCacheHolder cache, IOptionsMonitor<ActiveRolesConfig> arConfig, KpiThresholdService thresholds, KpiExclusionService exclusions, CertificateResultStore certificateResults)
+    public DashboardController(DashboardDataService data, UserSettingsService userSettingsService, DashboardCacheHolder cache, IOptionsMonitor<ActiveRolesConfig> arConfig, KpiThresholdService thresholds, KpiExclusionService exclusions, CertificateResultStore certificateResults, IOptionsMonitor<CertificateMonitoringConfig> certificatesConfig)
     {
         _data = data;
         _userSettingsService = userSettingsService;
         _cache = cache;
         _arConfig = arConfig;
+        _certificatesConfig = certificatesConfig;
         _thresholds = thresholds;
         _exclusions = exclusions;
         _certificateResults = certificateResults;

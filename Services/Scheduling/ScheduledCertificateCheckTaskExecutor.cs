@@ -20,12 +20,12 @@ public sealed class ScheduledCertificateCheckTaskExecutor : IScheduledTaskExecut
     public const string FailOnExpiredParameter = "FailOnExpired";
     private const int MaxParallel = 4;
 
-    private readonly IOptionsMonitor<ActiveRolesConfig> _config;
+    private readonly IOptionsMonitor<CertificateMonitoringConfig> _config;
     private readonly CertificateInspector _inspector;
     private readonly CertificateResultStore _results;
     private readonly CertificateAlertService? _alerts;
 
-    public ScheduledCertificateCheckTaskExecutor(IOptionsMonitor<ActiveRolesConfig> config, CertificateInspector inspector, CertificateResultStore results, CertificateAlertService? alerts = null)
+    public ScheduledCertificateCheckTaskExecutor(IOptionsMonitor<CertificateMonitoringConfig> config, CertificateInspector inspector, CertificateResultStore results, CertificateAlertService? alerts = null)
     {
         _config = config;
         _inspector = inspector;
@@ -56,7 +56,7 @@ public sealed class ScheduledCertificateCheckTaskExecutor : IScheduledTaskExecut
     public async Task<string?> ExecuteAsync(ScheduledTaskDefinition task, CancellationToken ct)
     {
         var options = ParseOptions(task);
-        var config = _config.CurrentValue.Certificates;
+        var config = _config.CurrentValue;
         var endpoints = SelectEndpoints(config, options.Environment);
         if (endpoints.Count == 0)
             return "No monitored certificate endpoints in scope.";

@@ -1,5 +1,4 @@
-﻿using ActiveRoles.Dashboard.Services;
-
+﻿
 namespace ActiveRoles.Dashboard.Models;
 
 public class ActiveRolesConfig
@@ -119,16 +118,8 @@ public class ActiveRolesConfig
     // because it concerns the refresh schedule, not the collection credentials.
     public DataRefreshConfig DataRefresh { get; set; } = new();
 
-    // Scheduled task definitions (system data refresh time + user-defined tasks). Run history is
-    // persisted separately under App_Data, never in appsettings.
-    public ScheduledTasksConfig ScheduledTasks { get; set; } = new();
-
-    // Endpoint certificate monitoring (monitored endpoints + expiry threshold). Latest results are
-    // persisted under App_Data\Certificates, never in appsettings.
-    public CertificateMonitoringConfig Certificates { get; set; } = new();
-
-    // Outbound notification channels (SMTP). The password is stored Data-Protection encrypted.
-    public NotificationsConfig Notifications { get; set; } = new();
+    // ActiveRoles:ScheduledTasks, ActiveRoles:Certificates and ActiveRoles:Notifications are bound
+    // as their own options (ScheduledTasksConfig, CertificateMonitoringConfig, NotificationsConfig).
 
     // Automatic, interval-based capture of performance-probe latency for trend charts.
     // Collection reuses the service-account identity; samples are held in memory only.
