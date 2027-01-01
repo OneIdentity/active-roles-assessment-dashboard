@@ -1,11 +1,11 @@
 using System.Globalization;
 using System.Resources;
 
-namespace ActiveRolesDashboard.Services;
+namespace ActiveRoles.Dashboard.Services;
 
 internal static class AdLdsLocalizer
 {
-    private static readonly ResourceManager Resources = new("ActiveRolesDashboard.Resources.AdLdsResources", typeof(AdLdsLocalizer).Assembly);
+    private static readonly ResourceManager Resources = new("ActiveRoles.Dashboard.Resources.AdLdsResources", typeof(AdLdsLocalizer).Assembly);
 
     public static string Text(string key, params object[] arguments)
     {

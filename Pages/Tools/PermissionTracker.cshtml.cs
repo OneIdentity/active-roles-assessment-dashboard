@@ -1,10 +1,10 @@
-﻿using ActiveRolesDashboard.Models;
-using ActiveRolesDashboard.Services;
-using ActiveRolesDashboard.Services.PermissionTracker;
+﻿using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Services;
+using ActiveRoles.Dashboard.Services.PermissionTracker;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 
-namespace ActiveRolesDashboard.Pages.Tools;
+namespace ActiveRoles.Dashboard.Pages.Tools;
 
 /// <summary>
 /// Permission Tracker tool: runs a background scan of native AD permissions (object DACLs) and/or
@@ -14,17 +14,17 @@ namespace ActiveRolesDashboard.Pages.Tools;
 public class PermissionTrackerModel : DashboardPageModel
 {
     private readonly PermissionScanJobManager _scans;
-    private readonly ActiveRolesDashboard.Services.Reporting.ReportExporterFactory _exporters;
+    private readonly ActiveRoles.Dashboard.Services.Reporting.ReportExporterFactory _exporters;
 
     private static readonly System.Resources.ResourceManager Text = new(
-        "ActiveRolesDashboard.Resources.Pages.Tools.PermissionTracker", typeof(PermissionTrackerModel).Assembly);
+        "ActiveRoles.Dashboard.Resources.Pages.Tools.PermissionTracker", typeof(PermissionTrackerModel).Assembly);
 
     public PermissionTrackerModel(
         ActiveRolesService arService,
         UserSettingsService userSettingsService,
         IOptionsMonitor<ActiveRolesConfig> arConfig,
         PermissionScanJobManager scans,
-        ActiveRolesDashboard.Services.Reporting.ReportExporterFactory exporters)
+        ActiveRoles.Dashboard.Services.Reporting.ReportExporterFactory exporters)
         : base(arService, userSettingsService, arConfig)
     {
         _scans = scans;
@@ -184,7 +184,7 @@ public class PermissionTrackerModel : DashboardPageModel
     }
 
     /// <summary>Exports the current scan (with the active filters) as PDF, Excel or Word.</summary>
-    public async Task<IActionResult> OnPostExportAsync(string job, ActiveRolesDashboard.Models.Reporting.ReportFormat format)
+    public async Task<IActionResult> OnPostExportAsync(string job, ActiveRoles.Dashboard.Models.Reporting.ReportFormat format)
     {
         var redirect = await InitializePageAsync();
         if (redirect != null) return redirect;

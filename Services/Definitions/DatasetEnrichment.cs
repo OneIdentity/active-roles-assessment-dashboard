@@ -2,10 +2,10 @@ using System.Collections.Concurrent;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
-using ActiveRolesDashboard.Models.Definitions;
-using Evaluation = ActiveRolesDashboard.Models.Definitions.Evaluation;
+using ActiveRoles.Dashboard.Models.Definitions;
+using Evaluation = ActiveRoles.Dashboard.Models.Definitions.Evaluation;
 
-namespace ActiveRolesDashboard.Services.Definitions;
+namespace ActiveRoles.Dashboard.Services.Definitions;
 
 /// <summary>Directory lookups that dataset enrichments may perform.</summary>
 public interface IDirectoryLookup

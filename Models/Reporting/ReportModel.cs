@@ -1,4 +1,4 @@
-namespace ActiveRolesDashboard.Models.Reporting;
+namespace ActiveRoles.Dashboard.Models.Reporting;
 
 /// <summary>The scope of an export request.</summary>
 public enum ReportScope

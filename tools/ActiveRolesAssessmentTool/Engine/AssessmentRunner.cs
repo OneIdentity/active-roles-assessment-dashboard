@@ -1,8 +1,8 @@
 using System.Text.Json;
-using ActiveRolesDashboard.Models;
-using ActiveRolesDashboard.Models.Definitions;
+using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Models.Definitions;
 
-namespace ActiveRolesAssessmentTool.Engine;
+namespace ActiveRoles.Dashboard.AssessmentTool.Engine;
 
 /// <summary>
 /// Runs a complete assessment over every selected domain and tenant: collects each selected area,

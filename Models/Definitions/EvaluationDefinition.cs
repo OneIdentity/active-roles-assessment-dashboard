@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace ActiveRolesDashboard.Models.Definitions;
+namespace ActiveRoles.Dashboard.Models.Definitions;
 
 /// <summary>
 /// How a KPI value is calculated from its dataset. Uses an expression where possible and a

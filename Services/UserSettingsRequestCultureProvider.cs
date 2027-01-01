@@ -1,8 +1,8 @@
 using System.Linq;
-using ActiveRolesDashboard.Models;
+using ActiveRoles.Dashboard.Models;
 using Microsoft.AspNetCore.Localization;
 
-namespace ActiveRolesDashboard.Services;
+namespace ActiveRoles.Dashboard.Services;
 
 /// <summary>
 /// Resolves the request culture in priority order:

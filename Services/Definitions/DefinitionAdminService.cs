@@ -1,8 +1,8 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using ActiveRolesDashboard.Models.Definitions;
+using ActiveRoles.Dashboard.Models.Definitions;
 
-namespace ActiveRolesDashboard.Services.Definitions;
+namespace ActiveRoles.Dashboard.Services.Definitions;
 
 public enum DefinitionKind
 {

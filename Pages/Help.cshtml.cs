@@ -1,6 +1,6 @@
-using ActiveRolesDashboard.Services;
+using ActiveRoles.Dashboard.Services;
 
-namespace ActiveRolesDashboard.Pages;
+namespace ActiveRoles.Dashboard.Pages;
 
 /// <summary>
 /// Basic help page rendered in the IRIS shell. Reuses <see cref="PrivacyModel"/> so the shared

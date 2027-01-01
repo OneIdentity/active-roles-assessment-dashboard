@@ -1,8 +1,8 @@
 using System.Text.Json;
-using ActiveRolesDashboard.Models;
-using ActiveRolesDashboard.Models.Definitions;
+using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Models.Definitions;
 
-namespace ActiveRolesDashboard.Services;
+namespace ActiveRoles.Dashboard.Services;
 
 /// <summary>
 /// Projects a service-account AD LDS inventory onto what a delegated viewer may see, using the same

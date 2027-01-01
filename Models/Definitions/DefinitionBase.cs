@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace ActiveRolesDashboard.Models.Definitions;
+namespace ActiveRoles.Dashboard.Models.Definitions;
 
 /// <summary>
 /// Properties shared by every stored definition. Display text is not stored here; it is

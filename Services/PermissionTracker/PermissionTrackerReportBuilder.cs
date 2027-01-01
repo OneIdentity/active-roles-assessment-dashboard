@@ -1,6 +1,6 @@
-﻿using ActiveRolesDashboard.Models.Reporting;
+﻿using ActiveRoles.Dashboard.Models.Reporting;
 
-namespace ActiveRolesDashboard.Services.PermissionTracker;
+namespace ActiveRoles.Dashboard.Services.PermissionTracker;
 
 /// <summary>
 /// Turns a Permission Tracker scan into a format-neutral <see cref="ReportModel"/> so the existing

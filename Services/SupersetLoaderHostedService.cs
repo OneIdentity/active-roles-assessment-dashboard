@@ -1,8 +1,8 @@
-using ActiveRolesDashboard.Models;
-using ActiveRolesDashboard.Services.Scheduling;
+using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Services.Scheduling;
 using Microsoft.Extensions.Options;
 
-namespace ActiveRolesDashboard.Services;
+namespace ActiveRoles.Dashboard.Services;
 
 /// <summary>
 /// Background service that owns the lifecycle of the shared dashboard superset. It performs the

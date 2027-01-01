@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.DataProtection;
 
-namespace ActiveRolesDashboard.Services;
+namespace ActiveRoles.Dashboard.Services;
 
 /// <summary>
 /// Encrypts and decrypts the collection service-account password using ASP.NET Core

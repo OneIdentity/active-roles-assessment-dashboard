@@ -1,10 +1,10 @@
-using ActiveRolesDashboard.Models;
-using ActiveRolesDashboard.Services;
-using ActiveRolesDashboard.Services.Certificates;
+using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Services;
+using ActiveRoles.Dashboard.Services.Certificates;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 
-namespace ActiveRolesDashboard.Pages.Tools;
+namespace ActiveRoles.Dashboard.Pages.Tools;
 
 /// <summary>
 /// Certificate Inspector tool: connects to an endpoint and reports the certificate it presents

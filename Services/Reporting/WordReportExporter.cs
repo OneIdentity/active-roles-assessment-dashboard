@@ -1,12 +1,12 @@
 using System.Globalization;
 using System.IO.Compression;
 using System.Text;
-using ActiveRolesDashboard.Models.Reporting;
+using ActiveRoles.Dashboard.Models.Reporting;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 
-namespace ActiveRolesDashboard.Services.Reporting;
+namespace ActiveRoles.Dashboard.Services.Reporting;
 
 /// <summary>
 /// Renders a <see cref="ReportModel"/> to a Microsoft Word (.docx) document using the

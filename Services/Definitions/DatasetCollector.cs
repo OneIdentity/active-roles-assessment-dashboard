@@ -1,8 +1,8 @@
 using System.Text.Json;
-using ActiveRolesDashboard.Models;
-using ActiveRolesDashboard.Models.Definitions;
+using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Models.Definitions;
 
-namespace ActiveRolesDashboard.Services.Definitions;
+namespace ActiveRoles.Dashboard.Services.Definitions;
 
 /// <summary>
 /// Retrieves datasets described by the definitions through the Active Roles REST search.

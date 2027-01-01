@@ -1,4 +1,4 @@
-namespace ActiveRolesDashboard.Models;
+namespace ActiveRoles.Dashboard.Models;
 
 /// <summary>
 /// The subject area an assessment targets. A rule may apply to more than one type
@@ -1719,7 +1719,7 @@ public class AssessmentCheck
     public bool RecommendationFromUpdate { get; set; }
 
     /// <summary>Per-culture text supplied by an update pack, persisted so historical runs render consistently.</summary>
-    public Dictionary<string, ActiveRolesDashboard.Models.AssessmentUpdates.AssessmentRuleText>? LocalizedText { get; set; }
+    public Dictionary<string, ActiveRoles.Dashboard.Models.AssessmentUpdates.AssessmentRuleText>? LocalizedText { get; set; }
 }
 
 public class AssessmentCategory

@@ -2,8 +2,8 @@
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text.Json;
-using ActiveRolesDashboard.Models;
-using ActiveRolesDashboard.Services;
+using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Localization;
@@ -11,7 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Localization;
 
-namespace ActiveRolesDashboard.Pages;
+namespace ActiveRoles.Dashboard.Pages;
 
 public class LoginModel : PageModel
 {

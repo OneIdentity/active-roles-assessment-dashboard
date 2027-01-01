@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace ActiveRolesDashboard.Models;
+namespace ActiveRoles.Dashboard.Models;
 
 /// <summary>
 /// Exclusion patterns (ActiveRoles:KpiExclusions) for known false positives. Patterns use

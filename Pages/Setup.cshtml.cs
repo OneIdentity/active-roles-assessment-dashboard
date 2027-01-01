@@ -1,12 +1,12 @@
 ﻿using System.Text.Json;
 using System.Text.Json.Nodes;
-using ActiveRolesDashboard.Models;
-using ActiveRolesDashboard.Services;
+using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Options;
 
-namespace ActiveRolesDashboard.Pages;
+namespace ActiveRoles.Dashboard.Pages;
 
 [IgnoreAntiforgeryToken]
 public class SetupModel : PageModel

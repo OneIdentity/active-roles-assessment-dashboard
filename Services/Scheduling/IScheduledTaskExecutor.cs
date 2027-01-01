@@ -1,6 +1,6 @@
-using ActiveRolesDashboard.Models;
+using ActiveRoles.Dashboard.Models;
 
-namespace ActiveRolesDashboard.Services.Scheduling;
+namespace ActiveRoles.Dashboard.Services.Scheduling;
 
 /// <summary>Executes one kind of scheduled task. Registered per <see cref="ScheduledTaskType"/>.</summary>
 public interface IScheduledTaskExecutor

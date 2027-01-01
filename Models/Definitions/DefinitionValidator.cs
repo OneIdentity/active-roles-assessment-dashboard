@@ -1,4 +1,4 @@
-namespace ActiveRolesDashboard.Models.Definitions;
+namespace ActiveRoles.Dashboard.Models.Definitions;
 
 /// <summary>Checks ids, required fields and cross references of a merged definition set.</summary>
 public static class DefinitionValidator

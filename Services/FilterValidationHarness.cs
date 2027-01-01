@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace ActiveRolesDashboard.Services;
+namespace ActiveRoles.Dashboard.Services;
 
 /// <summary>
 /// Result of validating the per-user filter for a single principal against the shared superset.

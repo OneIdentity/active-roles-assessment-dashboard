@@ -1,7 +1,7 @@
 @page
-@model ActiveRolesDashboard.Pages.Tools.PermissionTrackerModel
+@model ActiveRoles.Dashboard.Pages.Tools.PermissionTrackerModel
 @inject Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer Localizer
-@using ActiveRolesDashboard.Services.PermissionTracker
+@using ActiveRoles.Dashboard.Services.PermissionTracker
 @{
     ViewData["Title"] = "Permission Tracker";
     Layout = null;
@@ -44,7 +44,7 @@
 <div class="page iris-shell-page">
     @{
         ViewData["IrisActive"] = "tools";
-        ViewData["IrisCrumb"] = ActiveRolesDashboard.Services.ToolCatalog.Localize("Tools", "Tools");
+        ViewData["IrisCrumb"] = ActiveRoles.Dashboard.Services.ToolCatalog.Localize("Tools", "Tools");
     }
     <partial name="_IrisShell" />
     <main class="iris-shell-main">
@@ -198,7 +198,7 @@
                     <table class="ga-table pt-table" data-filter="@Localizer["ColumnFilter"]" data-select-all="@Localizer["SelectAll"]" data-apply="@Localizer["Apply"]" data-clear="@Localizer["Clear"]" data-search="@Localizer["Search"]" data-empty="@Localizer["NoMatches"]">
                         <thead><tr><th>@Localizer["Object"]</th><th>@Localizer["Trustee"]</th><th>@Localizer["AccessTemplate"]</th><th>@Localizer["Type"]</th><th>@Localizer["Rights"]</th><th>@Localizer["AppliesTo"]</th><th>@Localizer["Risk"]</th></tr></thead>
                         <tbody>
-                        @foreach (var r in arRows.Take(ActiveRolesDashboard.Pages.Tools.PermissionTrackerModel.MaxTableRows))
+                        @foreach (var r in arRows.Take(ActiveRoles.Dashboard.Pages.Tools.PermissionTrackerModel.MaxTableRows))
                         {
                             <tr>
                                 <td title="@r.SecuredObjectDn">@r.SecuredObjectDn</td>
@@ -212,9 +212,9 @@
                         }
                         </tbody>
                     </table>
-                    @if (arRows.Count > ActiveRolesDashboard.Pages.Tools.PermissionTrackerModel.MaxTableRows)
+                    @if (arRows.Count > ActiveRoles.Dashboard.Pages.Tools.PermissionTrackerModel.MaxTableRows)
                     {
-                        <p class="snap-hint">@Localizer["RowsTruncated", ActiveRolesDashboard.Pages.Tools.PermissionTrackerModel.MaxTableRows]</p>
+                        <p class="snap-hint">@Localizer["RowsTruncated", ActiveRoles.Dashboard.Pages.Tools.PermissionTrackerModel.MaxTableRows]</p>
                     }
                 }
                 else
@@ -227,7 +227,7 @@
                                 <summary class="group-tree-row">
                                     <span class="pt-chevron" aria-hidden="true"></span>
                                     <span class="pt-icon pt-icon-object" aria-hidden="true"></span>
-                                    <span class="tree-name">@(ActiveRolesDashboard.Pages.Tools.PermissionTrackerModel.ParentDn(objGroup.Key) is { } p ? objGroup.Key[..(objGroup.Key.Length - p.Length - 1)] : objGroup.Key)</span>
+                                    <span class="tree-name">@(ActiveRoles.Dashboard.Pages.Tools.PermissionTrackerModel.ParentDn(objGroup.Key) is { } p ? objGroup.Key[..(objGroup.Key.Length - p.Length - 1)] : objGroup.Key)</span>
                                     <span class="tree-dn" title="@objGroup.Key">@objGroup.Key</span>
                                 </summary>
                                 <ul class="group-tree">
@@ -278,7 +278,7 @@
                         <table class="ga-table pt-table" data-filter="@Localizer["ColumnFilter"]" data-select-all="@Localizer["SelectAll"]" data-apply="@Localizer["Apply"]" data-clear="@Localizer["Clear"]" data-search="@Localizer["Search"]" data-empty="@Localizer["NoMatches"]">
                             <thead><tr><th>@Localizer["Object"]</th><th>@Localizer["Trustee"]</th><th>@Localizer["Type"]</th><th>@Localizer["Rights"]</th><th>@Localizer["AppliesTo"]</th><th>@Localizer["Inherited"]</th><th>@Localizer["Risk"]</th></tr></thead>
                             <tbody>
-                            @foreach (var (obj, e) in adRows.Take(ActiveRolesDashboard.Pages.Tools.PermissionTrackerModel.MaxTableRows))
+                            @foreach (var (obj, e) in adRows.Take(ActiveRoles.Dashboard.Pages.Tools.PermissionTrackerModel.MaxTableRows))
                             {
                                 <tr>
                                     <td title="@obj.Dn">@obj.Name</td>
@@ -290,7 +290,7 @@
                                     <td>@if (e.IsHighRisk) { <span class="pt-risk">@Localizer["HighRisk"]</span> }</td>
                                 </tr>
                             }
-                            @foreach (var (obj, r) in arOverlay.Take(ActiveRolesDashboard.Pages.Tools.PermissionTrackerModel.MaxTableRows))
+                            @foreach (var (obj, r) in arOverlay.Take(ActiveRoles.Dashboard.Pages.Tools.PermissionTrackerModel.MaxTableRows))
                             {
                                 <tr class="pt-ars-row">
                                     <td title="@obj.Dn">@obj.Name</td>
@@ -304,9 +304,9 @@
                             }
                             </tbody>
                         </table>
-                        @if (adRows.Count > ActiveRolesDashboard.Pages.Tools.PermissionTrackerModel.MaxTableRows)
+                        @if (adRows.Count > ActiveRoles.Dashboard.Pages.Tools.PermissionTrackerModel.MaxTableRows)
                         {
-                            <p class="snap-hint">@Localizer["RowsTruncated", ActiveRolesDashboard.Pages.Tools.PermissionTrackerModel.MaxTableRows]</p>
+                            <p class="snap-hint">@Localizer["RowsTruncated", ActiveRoles.Dashboard.Pages.Tools.PermissionTrackerModel.MaxTableRows]</p>
                         }
                     }
                 }

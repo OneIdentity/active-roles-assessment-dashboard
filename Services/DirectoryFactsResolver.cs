@@ -1,6 +1,6 @@
-using ActiveRolesDashboard.Models;
+using ActiveRoles.Dashboard.Models;
 
-namespace ActiveRolesDashboard.Services;
+namespace ActiveRoles.Dashboard.Services;
 
 /// <summary>
 /// The directory-derived facts about an authenticated user that gate dashboard access: whether the

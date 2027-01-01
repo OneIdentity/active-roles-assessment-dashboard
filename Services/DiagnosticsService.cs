@@ -5,10 +5,10 @@ using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Runtime.Versioning;
-using ActiveRolesDashboard.Models;
+using ActiveRoles.Dashboard.Models;
 using Microsoft.Extensions.Options;
 
-namespace ActiveRolesDashboard.Services;
+namespace ActiveRoles.Dashboard.Services;
 
 /// <summary>
 /// Runs live, on-demand performance / connectivity diagnostics against Active Roles,

@@ -1,9 +1,9 @@
-using ActiveRolesDashboard.Models;
-using ActiveRolesDashboard.Services;
+using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 
-namespace ActiveRolesDashboard.Pages;
+namespace ActiveRoles.Dashboard.Pages;
 
 /// <summary>
 /// Renders a MITRE ATT&CK exposure view derived from live dashboard KPI counts. Unlike

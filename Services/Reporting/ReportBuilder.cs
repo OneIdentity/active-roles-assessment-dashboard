@@ -1,7 +1,7 @@
-using ActiveRolesDashboard.Models;
-using ActiveRolesDashboard.Models.Reporting;
+using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Models.Reporting;
 
-namespace ActiveRolesDashboard.Services.Reporting;
+namespace ActiveRoles.Dashboard.Services.Reporting;
 
 /// <summary>
 /// Builds a format-neutral <see cref="ReportModel"/> from a computed <see cref="DashboardSummary"/>

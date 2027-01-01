@@ -1,9 +1,9 @@
 using System.Text.Json;
-using ActiveRolesAssessmentTool.Engine;
-using ActiveRolesDashboard.Models;
-using ActiveRolesDashboard.Models.Definitions;
+using ActiveRoles.Dashboard.AssessmentTool.Engine;
+using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Models.Definitions;
 
-namespace ActiveRolesAssessmentTool.Tests;
+namespace ActiveRoles.Dashboard.AssessmentTool.Tests;
 
 public class AssessmentEngineTests
 {

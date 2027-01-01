@@ -1,8 +1,8 @@
 using System.Text.Json;
-using ActiveRolesDashboard.Models;
+using ActiveRoles.Dashboard.Models;
 using Microsoft.Extensions.Options;
 
-namespace ActiveRolesDashboard.Services;
+namespace ActiveRoles.Dashboard.Services;
 
 /// <summary>
 /// The resolved role assignment for a user: the assigned <see cref="DashboardRole"/> and the

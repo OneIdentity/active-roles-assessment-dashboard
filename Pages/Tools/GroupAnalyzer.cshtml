@@ -1,5 +1,5 @@
 ﻿@page
-@model ActiveRolesDashboard.Pages.Tools.GroupAnalyzerModel
+@model ActiveRoles.Dashboard.Pages.Tools.GroupAnalyzerModel
 @inject Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer Localizer
 @{
     ViewData["Title"] = "Group Analyzer";
@@ -29,7 +29,7 @@
 <div class="page iris-shell-page">
     @{
         ViewData["IrisActive"] = "tools";
-        ViewData["IrisCrumb"] = ActiveRolesDashboard.Services.ToolCatalog.Localize("Tools", "Tools");
+        ViewData["IrisCrumb"] = ActiveRoles.Dashboard.Services.ToolCatalog.Localize("Tools", "Tools");
     }
     <partial name="_IrisShell" />
     <main class="iris-shell-main">
@@ -82,7 +82,7 @@
                 </select>
                 @if (Model.MatchesTruncated)
                 {
-                    <p class="snap-hint">@Localizer["MatchesTruncated", ActiveRolesDashboard.Pages.Tools.GroupAnalyzerModel.MaxMatches]</p>
+                    <p class="snap-hint">@Localizer["MatchesTruncated", ActiveRoles.Dashboard.Pages.Tools.GroupAnalyzerModel.MaxMatches]</p>
                 }
             </div>
         }
@@ -163,7 +163,7 @@
             }
             @if (set.Truncated)
             {
-                <p>@Localizer["PathsTruncated", ActiveRolesDashboard.Pages.Tools.GroupAnalyzerModel.MaxPaths]</p>
+                <p>@Localizer["PathsTruncated", ActiveRoles.Dashboard.Pages.Tools.GroupAnalyzerModel.MaxPaths]</p>
             }
         }
 
@@ -198,7 +198,7 @@
             }
             @if (userPaths.Truncated)
             {
-                <p>@Localizer["PathsTruncated", ActiveRolesDashboard.Pages.Tools.GroupAnalyzerModel.MaxPaths]</p>
+                <p>@Localizer["PathsTruncated", ActiveRoles.Dashboard.Pages.Tools.GroupAnalyzerModel.MaxPaths]</p>
             }
         }
         else if (report.IsCircular)

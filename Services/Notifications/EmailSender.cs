@@ -1,9 +1,9 @@
 using System.Net;
 using System.Net.Mail;
-using ActiveRolesDashboard.Models;
+using ActiveRoles.Dashboard.Models;
 using Microsoft.Extensions.Options;
 
-namespace ActiveRolesDashboard.Services.Notifications;
+namespace ActiveRoles.Dashboard.Services.Notifications;
 
 /// <summary>A plain-text email message.</summary>
 public sealed record EmailMessage(IReadOnlyList<string> To, string Subject, string Body);

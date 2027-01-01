@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace ActiveRolesDashboard.Services;
+namespace ActiveRoles.Dashboard.Services;
 
 /// <summary>
 /// Calculates transitive (indirect) group membership — Active Roles' <c>edsaMemberIndirect</c>

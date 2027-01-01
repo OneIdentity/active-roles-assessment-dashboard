@@ -1,7 +1,7 @@
 using System.Globalization;
-using ActiveRolesDashboard.Models;
+using ActiveRoles.Dashboard.Models;
 
-namespace ActiveRolesDashboard.Services;
+namespace ActiveRoles.Dashboard.Services;
 
 /// <summary>
 /// The on-demand tools shown as tabs on the Tools pages. Each tool is gated by its own permission;
@@ -25,7 +25,7 @@ public static class ToolCatalog
     ];
 
     private static readonly System.Resources.ResourceManager Resources = new(
-        "ActiveRolesDashboard.Resources.ToolResources", typeof(ToolCatalog).Assembly);
+        "ActiveRoles.Dashboard.Resources.ToolResources", typeof(ToolCatalog).Assembly);
 
     public static string Localize(string key, string fallback)
     {

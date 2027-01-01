@@ -2,7 +2,7 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace ActiveRolesDashboard.Models.Definitions;
+namespace ActiveRoles.Dashboard.Models.Definitions;
 
 /// <summary>
 /// Loads embedded definitions, layers writable overrides from a directory on top (items replace
@@ -11,7 +11,7 @@ namespace ActiveRolesDashboard.Models.Definitions;
 /// </summary>
 public sealed class DefinitionStore
 {
-    private const string ResourcePrefix = "ActiveRolesDashboard.Definitions.";
+    private const string ResourcePrefix = "ActiveRoles.Dashboard.Definitions.";
     private const string FileSuffix = ".definitions.json";
 
     /// <summary>Highest definition file schema version this build understands.</summary>

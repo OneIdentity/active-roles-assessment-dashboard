@@ -1,12 +1,12 @@
 using System.Text.Json;
-using ActiveRolesDashboard.Models;
-using ActiveRolesDashboard.Models.Definitions;
-using ActiveRolesDashboard.Services;
+using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Models.Definitions;
+using ActiveRoles.Dashboard.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 
-namespace ActiveRolesDashboard.Controllers;
+namespace ActiveRoles.Dashboard.Controllers;
 
 /// <summary>Caller-scoped, on-demand AD LDS connectivity diagnostics.</summary>
 [ApiController]

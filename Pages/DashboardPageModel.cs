@@ -1,6 +1,6 @@
 using System.Text.Json;
-using ActiveRolesDashboard.Models;
-using ActiveRolesDashboard.Services;
+using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace ActiveRolesDashboard.Pages;
+namespace ActiveRoles.Dashboard.Pages;
 
 [Authorize]
 public abstract class DashboardPageModel : PageModel

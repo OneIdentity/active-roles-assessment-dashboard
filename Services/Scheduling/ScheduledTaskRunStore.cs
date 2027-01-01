@@ -1,7 +1,7 @@
 using System.Text.Json;
-using ActiveRolesDashboard.Models;
+using ActiveRoles.Dashboard.Models;
 
-namespace ActiveRolesDashboard.Services.Scheduling;
+namespace ActiveRoles.Dashboard.Services.Scheduling;
 
 /// <summary>
 /// Persists scheduled-task execution history to App_Data/ScheduledTasks/runs.json. Task

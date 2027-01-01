@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace ActiveRolesDashboard.Services.PermissionTracker;
+namespace ActiveRoles.Dashboard.Services.PermissionTracker;
 
 /// <summary>
 /// Recognises ACEs that come from a class's schema <c>defaultSecurityDescriptor</c> (applied by AD when

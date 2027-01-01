@@ -1,7 +1,7 @@
-using ActiveRolesDashboard.Models;
+using ActiveRoles.Dashboard.Models;
 using Microsoft.Extensions.Options;
 
-namespace ActiveRolesDashboard.Services;
+namespace ActiveRoles.Dashboard.Services;
 
 /// <summary>
 /// Background service that captures performance-probe latency at a fixed interval so the trend

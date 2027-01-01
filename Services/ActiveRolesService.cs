@@ -2,11 +2,11 @@
 using System.Globalization;
 using System.Net.Http.Headers;
 using System.Text.Json;
-using ActiveRolesDashboard.Models;
+using ActiveRoles.Dashboard.Models;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace ActiveRolesDashboard.Services;
+namespace ActiveRoles.Dashboard.Services;
 
 public class ActiveRolesService
 {

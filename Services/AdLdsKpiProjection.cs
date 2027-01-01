@@ -1,9 +1,9 @@
 using System.Globalization;
 using System.Text.Json;
-using ActiveRolesDashboard.Models.Definitions;
-using ActiveRolesDashboard.Models.Reporting;
+using ActiveRoles.Dashboard.Models.Definitions;
+using ActiveRoles.Dashboard.Models.Reporting;
 
-namespace ActiveRolesDashboard.Services;
+namespace ActiveRoles.Dashboard.Services;
 
 /// <summary>Projects a complete AD LDS application-partition inventory into dashboard-ready values and detail tables.</summary>
 public static class AdLdsKpiProjection

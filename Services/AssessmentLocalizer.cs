@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text;
 using Microsoft.Extensions.Localization;
 
-namespace ActiveRolesDashboard.Services;
+namespace ActiveRoles.Dashboard.Services;
 
 /// <summary>
 /// Marker type used to locate the shared assessment resource set
@@ -35,7 +35,7 @@ public static class AssessmentLocalizer
     /// <summary>Wires the shared resource manager. Call once during application startup.</summary>
     /// <remarks>
     /// Binds directly to the embedded resource base name
-    /// <c>ActiveRolesDashboard.Resources.AssessmentResources</c> via a
+    /// <c>ActiveRoles.Dashboard.Resources.AssessmentResources</c> via a
     /// <see cref="System.Resources.ResourceManager"/>. This avoids the
     /// <see cref="IStringLocalizerFactory"/> base-name derivation (which combines the marker
     /// type's namespace with ResourcesPath) not matching the actual compiled resource name and
@@ -45,7 +45,7 @@ public static class AssessmentLocalizer
     public static void Initialize(IStringLocalizerFactory factory)
     {
         _resources = new System.Resources.ResourceManager(
-            "ActiveRolesDashboard.Resources.AssessmentResources",
+            "ActiveRoles.Dashboard.Resources.AssessmentResources",
             typeof(AssessmentResources).Assembly);
     }
 
@@ -62,19 +62,19 @@ public static class AssessmentLocalizer
     /// parent) wins; when a pack changed the title but has no text for the culture, the persisted
     /// title is used instead of a resource translation that may describe the old rule.
     /// </summary>
-    public static string Title(ActiveRolesDashboard.Models.AssessmentCheck? check, string ruleId, string fallback) =>
+    public static string Title(ActiveRoles.Dashboard.Models.AssessmentCheck? check, string ruleId, string fallback) =>
         check == null ? Title(ruleId, fallback)
         : PackText(check, t => t.Title) ?? (check.TitleFromUpdate ? fallback : Title(ruleId, fallback));
 
-    /// <summary>Title for a check (see <see cref="Title(ActiveRolesDashboard.Models.AssessmentCheck?, string, string)"/>).</summary>
-    public static string Title(ActiveRolesDashboard.Models.AssessmentCheck check) => Title(check, check.RuleId, check.Title);
+    /// <summary>Title for a check (see <see cref="Title(ActiveRoles.Dashboard.Models.AssessmentCheck?, string, string)"/>).</summary>
+    public static string Title(ActiveRoles.Dashboard.Models.AssessmentCheck check) => Title(check, check.RuleId, check.Title);
 
     /// <summary>Recommendation for a check, with the same update-pack precedence as titles.</summary>
-    public static string Recommendation(ActiveRolesDashboard.Models.AssessmentCheck check) =>
+    public static string Recommendation(ActiveRoles.Dashboard.Models.AssessmentCheck check) =>
         PackText(check, t => t.Recommendation)
         ?? (check.RecommendationFromUpdate ? check.Recommendation : Recommendation(check.RuleId, check.Recommendation));
 
-    private static string? PackText(ActiveRolesDashboard.Models.AssessmentCheck check, Func<ActiveRolesDashboard.Models.AssessmentUpdates.AssessmentRuleText, string?> pick)
+    private static string? PackText(ActiveRoles.Dashboard.Models.AssessmentCheck check, Func<ActiveRoles.Dashboard.Models.AssessmentUpdates.AssessmentRuleText, string?> pick)
     {
         if (check.LocalizedText is not { Count: > 0 } texts)
             return null;

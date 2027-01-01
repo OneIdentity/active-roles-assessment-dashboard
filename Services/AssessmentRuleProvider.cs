@@ -1,6 +1,6 @@
-using ActiveRolesDashboard.Models;
+using ActiveRoles.Dashboard.Models;
 
-namespace ActiveRolesDashboard.Services;
+namespace ActiveRoles.Dashboard.Services;
 
 /// <summary>Supplies the effective assessment rules (built-in rules with active update packs applied).</summary>
 public interface IAssessmentRuleProvider

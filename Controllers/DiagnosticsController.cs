@@ -1,11 +1,11 @@
 using System.Text.Json;
-using ActiveRolesDashboard.Models;
-using ActiveRolesDashboard.Services;
+using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 
-namespace ActiveRolesDashboard.Controllers;
+namespace ActiveRoles.Dashboard.Controllers;
 
 /// <summary>
 /// On-demand performance / connectivity diagnostics endpoint. Results are live and are NOT

@@ -1,7 +1,7 @@
 using System.Security.AccessControl;
 using System.Text.Json;
 
-namespace ActiveRolesDashboard.Services.PermissionTracker;
+namespace ActiveRoles.Dashboard.Services.PermissionTracker;
 
 public enum PermissionScanStatus { Queued, Enumerating, AwaitingConfirmation, Running, Completed, Cancelled, Failed }
 
@@ -64,7 +64,7 @@ public sealed class ActiveRolesPermissionScanDataSource(
     ActiveRolesService activeRoles,
     ArPermissionModelService permissionModel,
     ServiceAccountTokenProvider serviceTokens,
-    Microsoft.Extensions.Options.IOptionsMonitor<ActiveRolesDashboard.Models.ActiveRolesConfig> config,
+    Microsoft.Extensions.Options.IOptionsMonitor<ActiveRoles.Dashboard.Models.ActiveRolesConfig> config,
     Microsoft.Extensions.Logging.ILogger<ActiveRolesPermissionScanDataSource> logger) : IPermissionScanDataSource
 {
     /// <summary>

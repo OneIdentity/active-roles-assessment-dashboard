@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace ActiveRolesDashboard.Models;
+namespace ActiveRoles.Dashboard.Models;
 
 /// <summary>
 /// The dashboard scope a diagnostics run is associated with. Determines which server

@@ -1,7 +1,7 @@
-using ActiveRolesDashboard.Models;
+using ActiveRoles.Dashboard.Models;
 using Microsoft.Extensions.Options;
 
-namespace ActiveRolesDashboard.Services.Scheduling;
+namespace ActiveRoles.Dashboard.Services.Scheduling;
 
 /// <summary>
 /// Captures and saves a KPI snapshot from the shared service-account dashboard cache.

@@ -1,10 +1,10 @@
-using ActiveRolesDashboard.Models;
-using ActiveRolesDashboard.Services;
-using ActiveRolesDashboard.Services.Scheduling;
+using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Services;
+using ActiveRoles.Dashboard.Services.Scheduling;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 
-namespace ActiveRolesDashboard.Pages;
+namespace ActiveRoles.Dashboard.Pages;
 
 /// <summary>
 /// Lists, creates, edits, runs and removes scheduled tasks. Every handler re-checks

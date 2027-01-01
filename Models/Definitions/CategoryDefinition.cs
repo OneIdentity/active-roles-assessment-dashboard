@@ -1,4 +1,4 @@
-namespace ActiveRolesDashboard.Models.Definitions;
+namespace ActiveRoles.Dashboard.Models.Definitions;
 
 /// <summary>A group of KPIs on a dashboard.</summary>
 public sealed class CategoryDefinition : DefinitionBase

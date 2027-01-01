@@ -1,7 +1,7 @@
 ﻿using System.Security.Claims;
-using ActiveRolesDashboard.Models;
-using ActiveRolesDashboard.Services;
-using ActiveRolesDashboard.Services.Reporting;
+using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Services;
+using ActiveRoles.Dashboard.Services.Reporting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
@@ -11,7 +11,7 @@ using QuestPDF.Infrastructure;
 
 // One-time secret protection utility (handled BEFORE the web host is built so it can
 // never fall through to app.Run()):
-//   dotnet ActiveRolesDashboard.dll --protect-secret "<password>"
+//   dotnet ActiveRoles.Dashboard.dll --protect-secret "<password>"
 // Encrypts the given service-account password with the SAME Data Protection key ring
 // (application name + App_Data\DataProtectionKeys path) the app uses at runtime, then
 // prints the value to paste into ActiveRoles:ServiceAccount:ProtectedPassword and exits.
@@ -24,7 +24,7 @@ if (args.Contains("--protect-secret", StringComparer.OrdinalIgnoreCase))
         if (Console.IsInputRedirected)
         {
             Console.Error.WriteLine("No interactive console detected. Pass the password as an argument:");
-            Console.Error.WriteLine("    dotnet ActiveRolesDashboard.dll --protect-secret \"<password>\"");
+            Console.Error.WriteLine("    dotnet ActiveRoles.Dashboard.dll --protect-secret \"<password>\"");
             return;
         }
 
@@ -35,7 +35,7 @@ if (args.Contains("--protect-secret", StringComparer.OrdinalIgnoreCase))
     if (string.IsNullOrEmpty(plaintext))
     {
         Console.Error.WriteLine("No password provided. Nothing to protect.");
-        Console.Error.WriteLine("Usage: dotnet ActiveRolesDashboard.dll --protect-secret \"<password>\"");
+        Console.Error.WriteLine("Usage: dotnet ActiveRoles.Dashboard.dll --protect-secret \"<password>\"");
         return;
     }
 
@@ -80,8 +80,8 @@ builder.Services.AddDataProtection()
     .SetApplicationName("ActiveRolesDashboard")
     .PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeysPath));
 
-builder.Services.AddSingleton<ActiveRolesDashboard.Services.ServiceAccountSecretProtector>();
-builder.Services.AddSingleton<ActiveRolesDashboard.Services.RolePermissionProtector>();
+builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.ServiceAccountSecretProtector>();
+builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.RolePermissionProtector>();
 
 var arConfig = builder.Configuration.GetSection("ActiveRoles").Get<ActiveRolesConfig>()!;
 
@@ -129,16 +129,16 @@ builder.Services.AddSingleton<AssessmentService>();
 builder.Services.AddSingleton<MitreExposureService>();
 
 // KPI/category definitions: embedded files plus App_Data\Definitions overrides, applied at startup.
-builder.Services.AddSingleton(sp => new ActiveRolesDashboard.Models.Definitions.DefinitionStore(
+builder.Services.AddSingleton(sp => new ActiveRoles.Dashboard.Models.Definitions.DefinitionStore(
     Path.Combine(builder.Environment.ContentRootPath, "App_Data", "Definitions"),
-    sp.GetRequiredService<ILogger<ActiveRolesDashboard.Models.Definitions.DefinitionStore>>()));
-builder.Services.AddSingleton(sp => sp.GetRequiredService<ActiveRolesDashboard.Models.Definitions.DefinitionStore>().Registry);
-builder.Services.AddSingleton<ActiveRolesDashboard.Services.Definitions.DefinitionAdminService>();
-builder.Services.AddSingleton(sp => new ActiveRolesDashboard.Models.Definitions.Evaluation.KpiFunctionRegistry(
-    sp.GetServices<ActiveRolesDashboard.Models.Definitions.Evaluation.IKpiFunction>()));
-builder.Services.AddSingleton<ActiveRolesDashboard.Models.Definitions.Evaluation.KpiEvaluator>();
-builder.Services.AddSingleton<ActiveRolesDashboard.Services.Definitions.DatasetCollector>();
-builder.Services.AddSingleton<ActiveRolesDashboard.Services.Definitions.DefinitionKpiCalculator>();
+    sp.GetRequiredService<ILogger<ActiveRoles.Dashboard.Models.Definitions.DefinitionStore>>()));
+builder.Services.AddSingleton(sp => sp.GetRequiredService<ActiveRoles.Dashboard.Models.Definitions.DefinitionStore>().Registry);
+builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Definitions.DefinitionAdminService>();
+builder.Services.AddSingleton(sp => new ActiveRoles.Dashboard.Models.Definitions.Evaluation.KpiFunctionRegistry(
+    sp.GetServices<ActiveRoles.Dashboard.Models.Definitions.Evaluation.IKpiFunction>()));
+builder.Services.AddSingleton<ActiveRoles.Dashboard.Models.Definitions.Evaluation.KpiEvaluator>();
+builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Definitions.DatasetCollector>();
+builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Definitions.DefinitionKpiCalculator>();
 
 // Shared-superset cache, service-account collection, and per-user AR permission filtering.
 builder.Services.AddSingleton<DashboardCacheHolder>();
@@ -146,39 +146,39 @@ builder.Services.AddSingleton<ServiceAccountTokenProvider>();
 builder.Services.AddSingleton<ArPermissionModelService>();
 builder.Services.AddSingleton<PerUserDashboardFilter>();
 builder.Services.AddSingleton<FilterValidationHarness>();
-builder.Services.AddSingleton<ActiveRolesDashboard.Services.Scheduling.ScheduledTaskRunStore>();
-builder.Services.AddSingleton<ActiveRolesDashboard.Services.Scheduling.SupersetRebuildNotifier>();
+builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Scheduling.ScheduledTaskRunStore>();
+builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Scheduling.SupersetRebuildNotifier>();
 builder.Services.AddSingleton<SupersetLoaderHostedService>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<SupersetLoaderHostedService>());
 
 // General scheduled tasks (definitions in appsettings, run history under App_Data\ScheduledTasks).
-builder.Services.AddSingleton<ActiveRolesDashboard.Services.Scheduling.ScheduledTaskDefinitionStore>();
-builder.Services.AddSingleton<ActiveRolesDashboard.Services.Scheduling.IScheduledTaskExecutor, ActiveRolesDashboard.Services.Scheduling.ScheduledSnapshotTaskExecutor>();
-builder.Services.AddSingleton<ActiveRolesDashboard.Services.Scheduling.IScheduledTaskExecutor, ActiveRolesDashboard.Services.Scheduling.ScheduledAssessmentTaskExecutor>();
-builder.Services.AddSingleton<ActiveRolesDashboard.Services.Scheduling.IScheduledTaskExecutor>(sp => new ActiveRolesDashboard.Services.Scheduling.ScheduledCleanupTaskExecutor(
+builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Scheduling.ScheduledTaskDefinitionStore>();
+builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Scheduling.IScheduledTaskExecutor, ActiveRoles.Dashboard.Services.Scheduling.ScheduledSnapshotTaskExecutor>();
+builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Scheduling.IScheduledTaskExecutor, ActiveRoles.Dashboard.Services.Scheduling.ScheduledAssessmentTaskExecutor>();
+builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Scheduling.IScheduledTaskExecutor>(sp => new ActiveRoles.Dashboard.Services.Scheduling.ScheduledCleanupTaskExecutor(
     sp.GetRequiredService<SnapshotService>(), sp.GetRequiredService<AssessmentService>()));
-builder.Services.AddSingleton<ActiveRolesDashboard.Services.Certificates.CertificateEndpointStore>();
-builder.Services.AddSingleton<ActiveRolesDashboard.Services.Certificates.CertificateResultStore>();
-builder.Services.AddSingleton<ActiveRolesDashboard.Services.Notifications.SmtpSecretProtector>();
-builder.Services.AddSingleton<ActiveRolesDashboard.Services.Notifications.SmtpEmailSender>();
-builder.Services.AddSingleton<ActiveRolesDashboard.Services.Notifications.IEmailSender>(sp => sp.GetRequiredService<ActiveRolesDashboard.Services.Notifications.SmtpEmailSender>());
-builder.Services.AddSingleton<ActiveRolesDashboard.Services.Certificates.CertificateAlertService>();
-builder.Services.AddSingleton<ActiveRolesDashboard.Services.Scheduling.IScheduledTaskExecutor, ActiveRolesDashboard.Services.Scheduling.ScheduledCertificateCheckTaskExecutor>();
-builder.Services.AddSingleton(sp => new ActiveRolesDashboard.Services.Scheduling.ScheduledTaskSchedulerService(
-    sp.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<ActiveRolesDashboard.Models.ActiveRolesConfig>>(),
-    sp.GetRequiredService<ActiveRolesDashboard.Services.Scheduling.ScheduledTaskRunStore>(),
-    sp.GetServices<ActiveRolesDashboard.Services.Scheduling.IScheduledTaskExecutor>(),
-    sp.GetRequiredService<ActiveRolesDashboard.Services.Scheduling.SupersetRebuildNotifier>(),
-    sp.GetRequiredService<ILogger<ActiveRolesDashboard.Services.Scheduling.ScheduledTaskSchedulerService>>(),
+builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Certificates.CertificateEndpointStore>();
+builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Certificates.CertificateResultStore>();
+builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Notifications.SmtpSecretProtector>();
+builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Notifications.SmtpEmailSender>();
+builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Notifications.IEmailSender>(sp => sp.GetRequiredService<ActiveRoles.Dashboard.Services.Notifications.SmtpEmailSender>());
+builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Certificates.CertificateAlertService>();
+builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Scheduling.IScheduledTaskExecutor, ActiveRoles.Dashboard.Services.Scheduling.ScheduledCertificateCheckTaskExecutor>();
+builder.Services.AddSingleton(sp => new ActiveRoles.Dashboard.Services.Scheduling.ScheduledTaskSchedulerService(
+    sp.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<ActiveRoles.Dashboard.Models.ActiveRolesConfig>>(),
+    sp.GetRequiredService<ActiveRoles.Dashboard.Services.Scheduling.ScheduledTaskRunStore>(),
+    sp.GetServices<ActiveRoles.Dashboard.Services.Scheduling.IScheduledTaskExecutor>(),
+    sp.GetRequiredService<ActiveRoles.Dashboard.Services.Scheduling.SupersetRebuildNotifier>(),
+    sp.GetRequiredService<ILogger<ActiveRoles.Dashboard.Services.Scheduling.ScheduledTaskSchedulerService>>(),
     sp.GetService<TimeProvider>()));
-builder.Services.AddHostedService(sp => sp.GetRequiredService<ActiveRolesDashboard.Services.Scheduling.ScheduledTaskSchedulerService>());
+builder.Services.AddHostedService(sp => sp.GetRequiredService<ActiveRoles.Dashboard.Services.Scheduling.ScheduledTaskSchedulerService>());
 
 // Permission Tracker background scans (in-memory jobs, bounded concurrency, cancelled on shutdown).
-builder.Services.Configure<ActiveRolesDashboard.Services.PermissionTracker.PermissionTrackerOptions>(builder.Configuration.GetSection("PermissionTracker"));
-builder.Services.AddSingleton<ActiveRolesDashboard.Services.PermissionTracker.IPermissionScanDataSource, ActiveRolesDashboard.Services.PermissionTracker.ActiveRolesPermissionScanDataSource>();
-builder.Services.AddSingleton<ActiveRolesDashboard.Services.PermissionTracker.PermissionScanJobManager>();
-builder.Services.AddHostedService(sp => sp.GetRequiredService<ActiveRolesDashboard.Services.PermissionTracker.PermissionScanJobManager>());
-builder.Services.AddSingleton(_ => new ActiveRolesDashboard.Services.Certificates.CertificateInspector());
+builder.Services.Configure<ActiveRoles.Dashboard.Services.PermissionTracker.PermissionTrackerOptions>(builder.Configuration.GetSection("PermissionTracker"));
+builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.PermissionTracker.IPermissionScanDataSource, ActiveRoles.Dashboard.Services.PermissionTracker.ActiveRolesPermissionScanDataSource>();
+builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.PermissionTracker.PermissionScanJobManager>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<ActiveRoles.Dashboard.Services.PermissionTracker.PermissionScanJobManager>());
+builder.Services.AddSingleton(_ => new ActiveRoles.Dashboard.Services.Certificates.CertificateInspector());
 
 // In-memory performance-trend samples + the background sampler that captures them on an interval
 // using the service-account identity (mirrors the superset loader).
@@ -250,39 +250,39 @@ builder.Services.AddControllers();
 // translations become available. The active culture is chosen per-user (see below).
 builder.Services.Configure<Microsoft.AspNetCore.Builder.RequestLocalizationOptions>(options =>
 {
-    var supported = ActiveRolesDashboard.Models.SupportedLanguage.All
+    var supported = ActiveRoles.Dashboard.Models.SupportedLanguage.All
         .Select(l => new System.Globalization.CultureInfo(l.Code))
         .ToList();
     options.DefaultRequestCulture = new Microsoft.AspNetCore.Localization.RequestCulture(
-        ActiveRolesDashboard.Models.SupportedLanguage.DefaultCode);
+        ActiveRoles.Dashboard.Models.SupportedLanguage.DefaultCode);
     options.SupportedCultures = supported;
     options.SupportedUICultures = supported;
 
     // Resolve culture from the authenticated user's saved language, then the
     // configured default, before falling back to the built-in providers.
     options.RequestCultureProviders.Insert(0,
-        new ActiveRolesDashboard.Services.UserSettingsRequestCultureProvider());
+        new ActiveRoles.Dashboard.Services.UserSettingsRequestCultureProvider());
 });
 
 var app = builder.Build();
 
 // Load and validate definitions at startup so invalid embedded definitions fail fast, then
 // project them onto the runtime KPI/category/chart lists.
-ActiveRolesDashboard.Models.Definitions.DefinitionCatalog.Apply(
-    app.Services.GetRequiredService<ActiveRolesDashboard.Models.Definitions.DefinitionStore>().Registry);
+ActiveRoles.Dashboard.Models.Definitions.DefinitionCatalog.Apply(
+    app.Services.GetRequiredService<ActiveRoles.Dashboard.Models.Definitions.DefinitionStore>().Registry);
 
 // Wire the static KPI/category localizer so KpiInfo/CategoryInfo display names
 // (which are static readonly and cannot use DI) resolve from resources at read-time.
-ActiveRolesDashboard.Services.KpiLocalizer.Initialize(
+ActiveRoles.Dashboard.Services.KpiLocalizer.Initialize(
     app.Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizerFactory>());
 
 // Wire the static assessment localizer so persisted rule titles/recommendations/categories
 // (identified by RuleId) resolve from resources at render-time in the current UI culture.
-ActiveRolesDashboard.Services.AssessmentLocalizer.Initialize(
+ActiveRoles.Dashboard.Services.AssessmentLocalizer.Initialize(
     app.Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizerFactory>());
 
 // Wire the static MITRE localizer so tactic/technique text resolves in the current UI culture.
-ActiveRolesDashboard.Services.MitreLocalizer.Initialize(
+ActiveRoles.Dashboard.Services.MitreLocalizer.Initialize(
     app.Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizerFactory>());
 
 // PathBase: set manually for reverse-proxy/Kestrel scenarios.

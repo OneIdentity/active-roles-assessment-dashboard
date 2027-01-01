@@ -1,4 +1,4 @@
-namespace ActiveRolesDashboard.Services;
+namespace ActiveRoles.Dashboard.Services;
 
 /// <summary>
 /// On-demand path enumeration for the Group Analyzer tool. Works on a group-to-group edge map

@@ -1,7 +1,7 @@
-using ActiveRolesDashboard.Models;
-using ActiveRolesDashboard.Models.Definitions;
+using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Models.Definitions;
 
-namespace ActiveRolesDashboard.Services.Definitions;
+namespace ActiveRoles.Dashboard.Services.Definitions;
 
 /// <summary>Concrete REST search for one dataset, with all definition tokens resolved.</summary>
 /// <remarks>

@@ -1,14 +1,14 @@
 ﻿using System.Text.Json;
-using ActiveRolesDashboard.Models;
-using ActiveRolesDashboard.Models.Definitions;
-using ActiveRolesDashboard.Models.Reporting;
-using ActiveRolesDashboard.Models.Definitions.Evaluation;
-using ActiveRolesDashboard.Services;
-using ActiveRolesDashboard.Services.Definitions;
+using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Models.Definitions;
+using ActiveRoles.Dashboard.Models.Reporting;
+using ActiveRoles.Dashboard.Models.Definitions.Evaluation;
+using ActiveRoles.Dashboard.Services;
+using ActiveRoles.Dashboard.Services.Definitions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace ActiveRolesAssessmentTool.Engine;
+namespace ActiveRoles.Dashboard.AssessmentTool.Engine;
 
 /// <summary>
 /// Runs the dashboard's definition KPIs and assessment rules over in-memory data and keeps only

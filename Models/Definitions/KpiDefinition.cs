@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace ActiveRolesDashboard.Models.Definitions;
+namespace ActiveRoles.Dashboard.Models.Definitions;
 
 /// <summary>
 /// Base class for KPI definitions. The <c>kind</c> discriminator selects the child type,

@@ -1,9 +1,9 @@
-using ActiveRolesDashboard.Models.Reporting;
+using ActiveRoles.Dashboard.Models.Reporting;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 
-namespace ActiveRolesDashboard.Services.Reporting;
+namespace ActiveRoles.Dashboard.Services.Reporting;
 
 /// <summary>
 /// Renders a <see cref="ReportModel"/> to a styled PDF using QuestPDF.

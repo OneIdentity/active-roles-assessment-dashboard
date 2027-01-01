@@ -3,6 +3,7 @@
   <PropertyGroup>
 	<TargetFramework>net11.0-windows</TargetFramework>
 	<IsTestProject>true</IsTestProject>
+	<RootNamespace>ActiveRoles.Dashboard.AssessmentTool.Tests</RootNamespace>
 	<IsPublishable>false</IsPublishable>
 	<IsPackable>false</IsPackable>
   </PropertyGroup>

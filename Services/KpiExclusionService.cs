@@ -1,8 +1,8 @@
-using ActiveRolesDashboard.Models;
-using ActiveRolesDashboard.Models.Reporting;
+using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Models.Reporting;
 using Microsoft.Extensions.Options;
 
-namespace ActiveRolesDashboard.Services;
+namespace ActiveRoles.Dashboard.Services;
 
 /// <summary>
 /// Applies configured exclusion patterns (ActiveRoles:KpiExclusions) to KPI counts and detail

@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Xml;
 using System.Xml.Linq;
 
-namespace ActiveRolesDashboard.Services;
+namespace ActiveRoles.Dashboard.Services;
 
 /// <summary>Raw permissions reported for one template in an effective template response.</summary>
 public sealed record EffectiveTemplateEntry(string DistinguishedName, IReadOnlyList<string> PermissionValues);

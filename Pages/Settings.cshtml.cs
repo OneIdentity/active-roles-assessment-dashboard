@@ -1,14 +1,14 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using ActiveRolesDashboard.Models;
-using ActiveRolesDashboard.Services;
+using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 
-namespace ActiveRolesDashboard.Pages;
+namespace ActiveRoles.Dashboard.Pages;
 
 [Authorize]
 public class SettingsModel : PageModel
@@ -20,16 +20,16 @@ public class SettingsModel : PageModel
     private readonly IStringLocalizer<SettingsModel> _localizer;
     private readonly PerUserSummaryCache _summaryCache;
     private readonly ServiceAccountSecretProtector _secretProtector;
-    private readonly ActiveRolesDashboard.Services.Notifications.SmtpSecretProtector _smtpProtector;
-    private readonly ActiveRolesDashboard.Services.Notifications.SmtpEmailSender _emailSender;
+    private readonly ActiveRoles.Dashboard.Services.Notifications.SmtpSecretProtector _smtpProtector;
+    private readonly ActiveRoles.Dashboard.Services.Notifications.SmtpEmailSender _emailSender;
     private readonly DashboardCacheHolder? _dashboardCache;
 
     public SettingsModel(IOptionsMonitor<ActiveRolesConfig> arConfig, UserSettingsService userSettingsService, IWebHostEnvironment env, IStringLocalizer<SettingsModel> localizer, PerUserSummaryCache summaryCache, ServiceAccountSecretProtector secretProtector, RoleService roleService, DirectoryFactsResolver directoryFacts,
-        ActiveRolesDashboard.Models.Definitions.DefinitionStore definitionStore, IHostApplicationLifetime lifetime,
-        ActiveRolesDashboard.Services.Definitions.DefinitionAdminService definitionAdmin,
+        ActiveRoles.Dashboard.Models.Definitions.DefinitionStore definitionStore, IHostApplicationLifetime lifetime,
+        ActiveRoles.Dashboard.Services.Definitions.DefinitionAdminService definitionAdmin,
         AssessmentUpdateStore assessmentUpdates,
-        ActiveRolesDashboard.Services.Notifications.SmtpSecretProtector smtpProtector,
-        ActiveRolesDashboard.Services.Notifications.SmtpEmailSender emailSender,
+        ActiveRoles.Dashboard.Services.Notifications.SmtpSecretProtector smtpProtector,
+        ActiveRoles.Dashboard.Services.Notifications.SmtpEmailSender emailSender,
         IConfiguration configuration, DashboardCacheHolder? dashboardCache = null)
     {
         _dashboardCache = dashboardCache;
@@ -52,16 +52,16 @@ public class SettingsModel : PageModel
 
     private readonly RoleService _roleService;
     private readonly DirectoryFactsResolver _directoryFacts;
-    private readonly ActiveRolesDashboard.Models.Definitions.DefinitionStore _definitionStore;
+    private readonly ActiveRoles.Dashboard.Models.Definitions.DefinitionStore _definitionStore;
     private readonly IHostApplicationLifetime _lifetime;
-    private readonly ActiveRolesDashboard.Services.Definitions.DefinitionAdminService _definitionAdmin;
+    private readonly ActiveRoles.Dashboard.Services.Definitions.DefinitionAdminService _definitionAdmin;
     private readonly AssessmentUpdateStore _assessmentUpdates;
 
     /// <summary>Installed assessment update packs (Settings &gt; Updates &gt; Assessments).</summary>
     public IReadOnlyList<AssessmentUpdatePackInfo> AssessmentUpdatePacks { get; private set; } = [];
 
     /// <summary>Validation result of the last uploaded pack (preview or import).</summary>
-    public ActiveRolesDashboard.Models.AssessmentUpdates.AssessmentUpdateValidationResult? AssessmentUpdateResult { get; private set; }
+    public ActiveRoles.Dashboard.Models.AssessmentUpdates.AssessmentUpdateValidationResult? AssessmentUpdateResult { get; private set; }
 
     /// <summary>True when the last upload was only previewed (not installed).</summary>
     public bool AssessmentUpdatePreviewOnly { get; private set; }
@@ -84,7 +84,7 @@ public class SettingsModel : PageModel
         {
             AssessmentUpdateMessage = _localizer["Updates_NoFile"];
         }
-        else if (packFile.Length > ActiveRolesDashboard.Models.AssessmentUpdates.AssessmentUpdateValidator.MaxPackBytes)
+        else if (packFile.Length > ActiveRoles.Dashboard.Models.AssessmentUpdates.AssessmentUpdateValidator.MaxPackBytes)
         {
             AssessmentUpdateMessage = _localizer["Updates_TooLarge"];
         }
@@ -135,13 +135,13 @@ public class SettingsModel : PageModel
     }
 
     /// <summary>Custom and built-in definitions shown in the admin list.</summary>
-    public IReadOnlyList<ActiveRolesDashboard.Services.Definitions.DefinitionEntry> DefinitionEntries { get; private set; } = [];
+    public IReadOnlyList<ActiveRoles.Dashboard.Services.Definitions.DefinitionEntry> DefinitionEntries { get; private set; } = [];
 
     public string? DefinitionMessage { get; private set; }
 
     public IReadOnlyList<string> DefinitionErrors { get; private set; } = [];
 
-    public async Task<IActionResult> OnPostRemoveDefinitionAsync(ActiveRolesDashboard.Services.Definitions.DefinitionKind kind, string id)
+    public async Task<IActionResult> OnPostRemoveDefinitionAsync(ActiveRoles.Dashboard.Services.Definitions.DefinitionKind kind, string id)
     {
         await ResolvePermissionsAsync();
         if (!IsActiveRolesAdmin)
@@ -501,11 +501,11 @@ public class SettingsModel : PageModel
     // Certificate alerts
     [BindProperty] public bool CertAlertsEnabled { get; set; }
     [BindProperty] public string CertAlertRecipients { get; set; } = string.Empty;
-    [BindProperty] public List<ActiveRolesDashboard.Services.Certificates.CertificateStatus> CertAlertStatuses { get; set; } = new();
+    [BindProperty] public List<ActiveRoles.Dashboard.Services.Certificates.CertificateStatus> CertAlertStatuses { get; set; } = new();
     public List<string> NotificationErrors { get; private set; } = new();
     public string? TestEmailError { get; private set; }
 
-    public static IReadOnlyList<ActiveRolesDashboard.Services.Certificates.CertificateStatus> AlertableStatuses => CertificateAlertConfig.DefaultStatuses;
+    public static IReadOnlyList<ActiveRoles.Dashboard.Services.Certificates.CertificateStatus> AlertableStatuses => CertificateAlertConfig.DefaultStatuses;
 
     // Data Refresh (restart required)
     [BindProperty]
@@ -924,7 +924,7 @@ public class SettingsModel : PageModel
             NotificationErrors.Add(string.Format(_localizer["Error_InvalidEmail"].Value, SmtpFrom));
             SmtpFrom = _arConfig.CurrentValue.Notifications.Smtp.From;
         }
-        var (valid, invalid) = ActiveRolesDashboard.Services.Notifications.SmtpEmailSender.ParseRecipients(CertAlertRecipients);
+        var (valid, invalid) = ActiveRoles.Dashboard.Services.Notifications.SmtpEmailSender.ParseRecipients(CertAlertRecipients);
         foreach (var bad in invalid)
             NotificationErrors.Add(string.Format(_localizer["Error_InvalidEmail"].Value, bad));
         CertAlertRecipients = string.Join("\n", valid);
@@ -1014,7 +1014,7 @@ public class SettingsModel : PageModel
         {
             try
             {
-                await _emailSender.SendAsync(smtp, new ActiveRolesDashboard.Services.Notifications.EmailMessage(recipients,
+                await _emailSender.SendAsync(smtp, new ActiveRoles.Dashboard.Services.Notifications.EmailMessage(recipients,
                     "[Active Roles Dashboard] Test email", "This is a test message from the Active Roles Dashboard notification settings."), ct);
                 Message = _localizer["TestEmail_Sent"];
             }

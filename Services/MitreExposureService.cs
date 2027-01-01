@@ -1,6 +1,6 @@
-using ActiveRolesDashboard.Models;
+using ActiveRoles.Dashboard.Models;
 
-namespace ActiveRolesDashboard.Services;
+namespace ActiveRoles.Dashboard.Services;
 
 /// <summary>
 /// Computes a MITRE ATT&CK exposure view from a <see cref="DashboardSummary"/> by

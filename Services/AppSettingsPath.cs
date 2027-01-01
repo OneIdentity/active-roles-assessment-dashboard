@@ -1,4 +1,4 @@
-namespace ActiveRolesDashboard.Services;
+namespace ActiveRoles.Dashboard.Services;
 
 /// <summary>Resolves the existing environment-specific settings file, or the base settings file.</summary>
 public static class AppSettingsPath

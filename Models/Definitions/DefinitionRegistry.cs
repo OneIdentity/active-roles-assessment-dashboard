@@ -1,4 +1,4 @@
-namespace ActiveRolesDashboard.Models.Definitions;
+namespace ActiveRoles.Dashboard.Models.Definitions;
 
 /// <summary>Immutable, validated view of the effective definitions loaded at startup.</summary>
 public sealed class DefinitionRegistry

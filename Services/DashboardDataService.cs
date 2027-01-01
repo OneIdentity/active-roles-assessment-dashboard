@@ -1,8 +1,8 @@
 ﻿using System.Text.Json;
-using ActiveRolesDashboard.Models;
+using ActiveRoles.Dashboard.Models;
 using Microsoft.Extensions.Options;
 
-namespace ActiveRolesDashboard.Services;
+namespace ActiveRoles.Dashboard.Services;
 
 /// <summary>
 /// The caller's resolved dashboard identity: Active Roles admin flag, dashboard role and the

@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace ActiveRolesDashboard.Models.Definitions.Evaluation;
+namespace ActiveRoles.Dashboard.Models.Definitions.Evaluation;
 
 /// <summary>
 /// Parser for the definition expression language: a small, side-effect free language used in

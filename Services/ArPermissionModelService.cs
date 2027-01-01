@@ -1,9 +1,9 @@
 ﻿using System.Net.Http.Headers;
 using System.Text.Json;
-using ActiveRolesDashboard.Models;
+using ActiveRoles.Dashboard.Models;
 using Microsoft.Extensions.Options;
 
-namespace ActiveRolesDashboard.Services;
+namespace ActiveRoles.Dashboard.Services;
 
 /// <summary>
 /// List Object grant summary for a single Access Template, reduced to what the visibility
@@ -511,14 +511,14 @@ public class ArPermissionModelService
     /// <c>edsaATEList</c> entries, for the Permission Tracker. Uses the SERVICE-ACCOUNT token because
     /// end-user tokens cannot read the Active Roles configuration.
     /// </summary>
-    public async Task<IReadOnlyList<ActiveRolesDashboard.Services.PermissionTracker.ArTemplateLinkRecord>> LoadAccessTemplateLinksAsync(string serviceToken, CancellationToken ct = default)
+    public async Task<IReadOnlyList<ActiveRoles.Dashboard.Services.PermissionTracker.ArTemplateLinkRecord>> LoadAccessTemplateLinksAsync(string serviceToken, CancellationToken ct = default)
     {
         var linkItems = await SearchAsync(
             serviceToken, ConfigDn, "(edsaTrusteeSID=*)", "sub",
             new[] { "name", "objectGUID", "edsaTrusteeSID", "edsvaAccessTemplateDN", "edsvaSecObjectDN" }, ct);
 
         var templates = new Dictionary<string, (string Name, IReadOnlyList<string> Aces)>(StringComparer.OrdinalIgnoreCase);
-        var records = new List<ActiveRolesDashboard.Services.PermissionTracker.ArTemplateLinkRecord>(linkItems.Count);
+        var records = new List<ActiveRoles.Dashboard.Services.PermissionTracker.ArTemplateLinkRecord>(linkItems.Count);
 
         foreach (var item in linkItems)
         {
@@ -537,7 +537,7 @@ public class ArPermissionModelService
             }
 
             var trustees = GetMulti(item, "edsaTrusteeSID").Select(SidToString).Where(s => s.Length > 0).ToList();
-            records.Add(new ActiveRolesDashboard.Services.PermissionTracker.ArTemplateLinkRecord(
+            records.Add(new ActiveRoles.Dashboard.Services.PermissionTracker.ArTemplateLinkRecord(
                 GetAttr(item, "name"), securedDn, templateDn, template.Name, trustees, template.Aces));
         }
 

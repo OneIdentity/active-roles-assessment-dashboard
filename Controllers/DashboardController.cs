@@ -1,12 +1,12 @@
-﻿using ActiveRolesDashboard.Models;
-using ActiveRolesDashboard.Services;
-using ActiveRolesDashboard.Services.Certificates;
+﻿using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Services;
+using ActiveRoles.Dashboard.Services.Certificates;
 using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 
-namespace ActiveRolesDashboard.Controllers;
+namespace ActiveRoles.Dashboard.Controllers;
 
 /// <summary>
 /// REST API that backs the React dashboard

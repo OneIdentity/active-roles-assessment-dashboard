@@ -1,4 +1,4 @@
-namespace ActiveRolesDashboard.Models.Definitions;
+namespace ActiveRoles.Dashboard.Models.Definitions;
 
 /// <summary>Root of a definition file. A store may load several files and merge them.</summary>
 public sealed class DefinitionSet

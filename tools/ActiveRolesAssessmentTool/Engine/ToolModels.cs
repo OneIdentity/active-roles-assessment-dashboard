@@ -1,6 +1,6 @@
-using ActiveRolesDashboard.Models;
+using ActiveRoles.Dashboard.Models;
 
-namespace ActiveRolesAssessmentTool.Engine;
+namespace ActiveRoles.Dashboard.AssessmentTool.Engine;
 
 /// <summary>Assessment areas offered by the tool.</summary>
 public enum AssessmentArea

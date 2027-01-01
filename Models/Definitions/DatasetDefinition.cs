@@ -1,4 +1,4 @@
-namespace ActiveRolesDashboard.Models.Definitions;
+namespace ActiveRoles.Dashboard.Models.Definitions;
 
 /// <summary>
 /// A named collection of objects retrieved once per superset build and shared by every KPI

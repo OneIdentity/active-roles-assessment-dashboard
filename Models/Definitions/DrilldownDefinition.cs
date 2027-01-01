@@ -1,4 +1,4 @@
-namespace ActiveRolesDashboard.Models.Definitions;
+namespace ActiveRoles.Dashboard.Models.Definitions;
 
 /// <summary>Detail view shown when a KPI tile is opened.</summary>
 public sealed class DrilldownDefinition

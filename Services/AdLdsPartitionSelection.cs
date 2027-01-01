@@ -1,4 +1,4 @@
-namespace ActiveRolesDashboard.Services;
+namespace ActiveRoles.Dashboard.Services;
 
 /// <summary>Identifies an application partition within its AD LDS configuration.</summary>
 public readonly record struct AdLdsPartitionKey(string ConfigurationNamingContext, string NamingContext);

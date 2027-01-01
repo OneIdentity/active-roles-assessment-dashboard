@@ -1,4 +1,4 @@
-namespace ActiveRolesDashboard.Models;
+namespace ActiveRoles.Dashboard.Models;
 
 /// <summary>
 /// The fixed set of dashboard roles. New roles cannot be added and existing roles cannot be

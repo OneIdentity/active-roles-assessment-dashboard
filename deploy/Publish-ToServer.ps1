@@ -60,7 +60,7 @@ $ErrorActionPreference = "Stop"
 
 # Resolve paths relative to this script (repo\deploy\ -> repo root).
 $repoRoot   = Split-Path -Parent $PSScriptRoot
-$project    = Join-Path $repoRoot "ActiveRolesDashboard.csproj"
+$project    = Join-Path $repoRoot "ActiveRoles.Dashboard.csproj"
 $publishDir = Join-Path $repoRoot "publish\$Target"
 
 if (-not $RemotePath) {
@@ -117,7 +117,7 @@ if ($IncludeAppSettings) {
     Write-Host "==> Seeded appsettings.json on the target." -ForegroundColor Cyan
     Write-Host "    IMPORTANT: the ProtectedPassword in it (if any) was encrypted on THIS machine" -ForegroundColor Yellow
     Write-Host "    and will NOT decrypt on $Target. Regenerate it there:" -ForegroundColor Yellow
-    Write-Host "        dotnet ActiveRolesDashboard.dll --protect-secret `"<password>`"" -ForegroundColor Yellow
+    Write-Host "        dotnet ActiveRoles.Dashboard.dll --protect-secret `"<password>`"" -ForegroundColor Yellow
 }
 else {
     Write-Host "==> Preserved the target's existing appsettings.json (not overwritten)." -ForegroundColor DarkGray
@@ -160,5 +160,5 @@ Write-Host "==> Deploy complete." -ForegroundColor Green
 if ($IncludeAppSettings) {
 	Write-Host "    NOTE: appsettings.json was copied. On the target, set ServiceAccount:Username and" -ForegroundColor Yellow
 	Write-Host "    a ProtectedPassword generated ON THE TARGET (pass the password as an argument):" -ForegroundColor Yellow
-	Write-Host "        dotnet ActiveRolesDashboard.dll --protect-secret `"<password>`"" -ForegroundColor Yellow
+	Write-Host "        dotnet ActiveRoles.Dashboard.dll --protect-secret `"<password>`"" -ForegroundColor Yellow
 }

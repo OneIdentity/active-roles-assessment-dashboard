@@ -1,7 +1,7 @@
 @page
-@model ActiveRolesDashboard.Pages.ScheduledTasksModel
-@using ActiveRolesDashboard.Models
-@using ActiveRolesDashboard.Services.Scheduling
+@model ActiveRoles.Dashboard.Pages.ScheduledTasksModel
+@using ActiveRoles.Dashboard.Models
+@using ActiveRoles.Dashboard.Services.Scheduling
 @inject Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer Localizer
 @{
     ViewData["Title"] = Localizer["PageTitle"].Value;
@@ -104,7 +104,7 @@
 
     @if (!string.IsNullOrEmpty(Model.StatusKey))
     {
-        <div class="snap-status">@string.Format(Localizer[Model.StatusKey].Value, Model.StatusArg == ActiveRolesDashboard.Pages.ScheduledTasksModel.Localizer_DataRefreshName ? Localizer["Type_DataRefresh"].Value : Model.StatusArg)</div>
+        <div class="snap-status">@string.Format(Localizer[Model.StatusKey].Value, Model.StatusArg == ActiveRoles.Dashboard.Pages.ScheduledTasksModel.Localizer_DataRefreshName ? Localizer["Type_DataRefresh"].Value : Model.StatusArg)</div>
     }
 
     <section class="snap-card">

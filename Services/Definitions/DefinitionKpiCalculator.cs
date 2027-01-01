@@ -1,9 +1,9 @@
-using ActiveRolesDashboard.Models;
-using ActiveRolesDashboard.Models.Definitions;
-using ActiveRolesDashboard.Models.Definitions.Evaluation;
-using ActiveRolesDashboard.Models.Reporting;
+using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Models.Definitions;
+using ActiveRoles.Dashboard.Models.Definitions.Evaluation;
+using ActiveRoles.Dashboard.Models.Reporting;
 
-namespace ActiveRolesDashboard.Services.Definitions;
+namespace ActiveRoles.Dashboard.Services.Definitions;
 
 /// <summary>
 /// Fills <see cref="DashboardSummary.KpiResults"/> by evaluating every enabled KPI whose

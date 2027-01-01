@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace ActiveRolesDashboard.Models.Definitions.Evaluation;
+namespace ActiveRoles.Dashboard.Models.Definitions.Evaluation;
 
 /// <summary>
 /// Counts the group items with at least one member that is a guest item of the same dataset.

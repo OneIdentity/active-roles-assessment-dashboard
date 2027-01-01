@@ -1,7 +1,7 @@
-using ActiveRolesDashboard.Models;
-using ActiveRolesDashboard.Models.Reporting;
+using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Models.Reporting;
 
-namespace ActiveRolesDashboard.Services;
+namespace ActiveRoles.Dashboard.Services;
 
 /// <summary>Maps the existing global licensing calculation to named KPI values without changing its scope.</summary>
 public static class LicensingKpiProjection

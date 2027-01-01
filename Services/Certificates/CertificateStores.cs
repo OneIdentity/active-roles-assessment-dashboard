@@ -1,9 +1,9 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
-using ActiveRolesDashboard.Models;
+using ActiveRoles.Dashboard.Models;
 
-namespace ActiveRolesDashboard.Services.Certificates;
+namespace ActiveRoles.Dashboard.Services.Certificates;
 
 /// <summary>
 /// Adds, updates and removes monitored certificate endpoints in the active appsettings file

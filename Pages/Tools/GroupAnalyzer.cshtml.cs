@@ -1,9 +1,9 @@
-﻿using ActiveRolesDashboard.Models;
-using ActiveRolesDashboard.Services;
+﻿using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 
-namespace ActiveRolesDashboard.Pages.Tools;
+namespace ActiveRoles.Dashboard.Pages.Tools;
 
 /// <summary>
 /// Group Analyzer tool: on-demand exploration of group nesting (paths, cycles, multi-path nesting)

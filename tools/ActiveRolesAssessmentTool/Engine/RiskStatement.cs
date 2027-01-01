@@ -1,4 +1,4 @@
-namespace ActiveRolesAssessmentTool.Engine;
+namespace ActiveRoles.Dashboard.AssessmentTool.Engine;
 
 /// <summary>
 /// Builds the business-impact statement shown under an area's grade. Uses published industry

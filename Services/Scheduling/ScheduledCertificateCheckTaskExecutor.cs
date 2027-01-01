@@ -1,8 +1,8 @@
-using ActiveRolesDashboard.Models;
-using ActiveRolesDashboard.Services.Certificates;
+using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Services.Certificates;
 using Microsoft.Extensions.Options;
 
-namespace ActiveRolesDashboard.Services.Scheduling;
+namespace ActiveRoles.Dashboard.Services.Scheduling;
 
 /// <summary>
 /// Checks the certificates presented by the monitored endpoints (ActiveRoles:Certificates:Endpoints)

@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace ActiveRolesDashboard.Models.Definitions.Evaluation;
+namespace ActiveRoles.Dashboard.Models.Definitions.Evaluation;
 
 /// <summary>Inputs shared by every evaluation: the clock and named parameters (e.g. <c>$staleDays</c>).</summary>
 public sealed class EvaluationContext

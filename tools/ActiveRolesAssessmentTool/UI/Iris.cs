@@ -1,6 +1,6 @@
 using System.Drawing.Drawing2D;
 
-namespace ActiveRolesAssessmentTool.UI;
+namespace ActiveRoles.Dashboard.AssessmentTool.UI;
 
 /// <summary>IRIS design tokens (wwwroot/css/iris-tokens.css) mapped to WinForms.</summary>
 internal static class Iris

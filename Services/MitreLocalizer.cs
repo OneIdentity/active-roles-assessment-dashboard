@@ -1,8 +1,8 @@
 using System.Globalization;
-using ActiveRolesDashboard.Models;
+using ActiveRoles.Dashboard.Models;
 using Microsoft.Extensions.Localization;
 
-namespace ActiveRolesDashboard.Services;
+namespace ActiveRoles.Dashboard.Services;
 
 /// <summary>
 /// Marker type for the shared MITRE ATT&amp;CK resource set
@@ -25,14 +25,14 @@ public static class MitreLocalizer
     /// <summary>Wires the shared resource manager. Call once during application startup.</summary>
     /// <remarks>
     /// Binds directly to the embedded resource base name
-    /// <c>ActiveRolesDashboard.Resources.MitreResources</c> rather than relying on
+    /// <c>ActiveRoles.Dashboard.Resources.MitreResources</c> rather than relying on
     /// <see cref="IStringLocalizerFactory"/> base-name derivation, which does not match the
     /// compiled resource name and silently falls back to English.
     /// </remarks>
     public static void Initialize(IStringLocalizerFactory factory)
     {
         _resources = new System.Resources.ResourceManager(
-            "ActiveRolesDashboard.Resources.MitreResources",
+            "ActiveRoles.Dashboard.Resources.MitreResources",
             typeof(MitreResources).Assembly);
     }
 

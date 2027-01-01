@@ -1,4 +1,4 @@
-namespace ActiveRolesDashboard.Models;
+namespace ActiveRoles.Dashboard.Models;
 
 /// <summary>
 /// A MITRE ATT&CK tactic (the adversary's goal), used to group techniques on the

@@ -1,10 +1,10 @@
 using System.Globalization;
 using System.Text;
-using ActiveRolesDashboard.Models;
-using ActiveRolesDashboard.Services.Notifications;
+using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Services.Notifications;
 using Microsoft.Extensions.Options;
 
-namespace ActiveRolesDashboard.Services.Certificates;
+namespace ActiveRoles.Dashboard.Services.Certificates;
 
 /// <summary>One endpoint's status change observed during a check.</summary>
 public sealed record CertificateStatusTransition(

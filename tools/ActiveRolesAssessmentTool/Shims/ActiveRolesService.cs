@@ -1,7 +1,7 @@
 using System.Globalization;
-using ActiveRolesDashboard.Models;
+using ActiveRoles.Dashboard.Models;
 
-namespace ActiveRolesDashboard.Services;
+namespace ActiveRoles.Dashboard.Services;
 
 /// <summary>
 /// Tool-only stand-in exposing the pure parsing helpers of the dashboard's ActiveRolesService

@@ -1,4 +1,4 @@
-namespace ActiveRolesDashboard.Models.Definitions;
+namespace ActiveRoles.Dashboard.Models.Definitions;
 
 /// <summary>A chart attached to a KPI or a category.</summary>
 public sealed class ChartDefinition : DefinitionBase

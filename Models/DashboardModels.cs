@@ -2,10 +2,10 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using ActiveRolesDashboard.Models.Reporting;
-using ActiveRolesDashboard.Services;
+using ActiveRoles.Dashboard.Models.Reporting;
+using ActiveRoles.Dashboard.Services;
 
-namespace ActiveRolesDashboard.Models;
+namespace ActiveRoles.Dashboard.Models;
 
 public enum CategorySortOrder
 {

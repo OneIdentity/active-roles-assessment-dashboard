@@ -1,4 +1,4 @@
-namespace ActiveRolesDashboard.Services.PermissionTracker;
+namespace ActiveRoles.Dashboard.Services.PermissionTracker;
 
 /// <summary>
 /// Identifies trustees created by Exchange setup (/PrepareAD), whose ACEs are stamped across the

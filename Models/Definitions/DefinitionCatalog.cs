@@ -1,4 +1,4 @@
-namespace ActiveRolesDashboard.Models.Definitions;
+namespace ActiveRoles.Dashboard.Models.Definitions;
 
 /// <summary>
 /// Projects the loaded <see cref="DefinitionRegistry"/> onto the runtime <see cref="KpiInfo"/>,

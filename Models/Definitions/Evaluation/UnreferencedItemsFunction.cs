@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace ActiveRolesDashboard.Models.Definitions.Evaluation;
+namespace ActiveRoles.Dashboard.Models.Definitions.Evaluation;
 
 /// <summary>
 /// Counts the items whose key is not referenced by any item of another dataset, e.g. access

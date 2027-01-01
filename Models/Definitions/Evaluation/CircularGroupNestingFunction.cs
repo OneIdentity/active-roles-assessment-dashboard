@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace ActiveRolesDashboard.Models.Definitions.Evaluation;
+namespace ActiveRoles.Dashboard.Models.Definitions.Evaluation;
 
 /// <summary>
 /// Counts the groups that lie on at least one membership cycle. Edges run from each group to the

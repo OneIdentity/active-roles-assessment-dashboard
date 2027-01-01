@@ -1,4 +1,4 @@
-namespace ActiveRolesDashboard.Services.Definitions;
+namespace ActiveRoles.Dashboard.Services.Definitions;
 
 /// <summary>A single parsed Dynamic Group / Managed Unit membership rule.</summary>
 public sealed record MembershipRule(int Index, string Raw, string Type, string? Guid, string? Filter);

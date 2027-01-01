@@ -4,7 +4,7 @@ using System.Net.Sockets;
 using System.Security.Authentication;
 using System.Security.Cryptography.X509Certificates;
 
-namespace ActiveRolesDashboard.Services.Certificates;
+namespace ActiveRoles.Dashboard.Services.Certificates;
 
 /// <summary>How the endpoint presents its certificate.</summary>
 public enum CertificateEndpointProtocol

@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using Microsoft.Extensions.Options;
 
-namespace ActiveRolesDashboard.Services.PermissionTracker;
+namespace ActiveRoles.Dashboard.Services.PermissionTracker;
 
 /// <summary>A background Permission Tracker scan owned by one user.</summary>
 public sealed class PermissionScanJob

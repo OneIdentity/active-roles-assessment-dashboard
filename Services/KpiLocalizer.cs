@@ -1,7 +1,7 @@
 using System.Globalization;
 using Microsoft.Extensions.Localization;
 
-namespace ActiveRolesDashboard.Services;
+namespace ActiveRoles.Dashboard.Services;
 
 /// <summary>
 /// Marker type used to locate the shared KPI/category resource set
@@ -29,7 +29,7 @@ public static class KpiLocalizer
     /// <summary>Wires the shared resource manager. Call once during application startup.</summary>
     /// <remarks>
     /// Binds directly to the embedded resource base name
-    /// <c>ActiveRolesDashboard.Resources.KpiResources</c> via a
+    /// <c>ActiveRoles.Dashboard.Resources.KpiResources</c> via a
     /// <see cref="System.Resources.ResourceManager"/> so lookups match the compiled resource name
     /// exactly, rather than relying on the <see cref="IStringLocalizerFactory"/> deriving the base
     /// name from the marker type's namespace and ResourcesPath. The <paramref name="factory"/>
@@ -38,7 +38,7 @@ public static class KpiLocalizer
     public static void Initialize(IStringLocalizerFactory factory)
     {
         _resources = new System.Resources.ResourceManager(
-            "ActiveRolesDashboard.Resources.KpiResources",
+            "ActiveRoles.Dashboard.Resources.KpiResources",
             typeof(KpiResources).Assembly);
     }
 

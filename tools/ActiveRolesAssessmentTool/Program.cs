@@ -1,4 +1,4 @@
-﻿namespace ActiveRolesAssessmentTool;
+﻿namespace ActiveRoles.Dashboard.AssessmentTool;
 
 internal static class Program
 {

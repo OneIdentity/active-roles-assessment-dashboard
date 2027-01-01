@@ -1,6 +1,6 @@
 using System.Security.AccessControl;
 
-namespace ActiveRolesDashboard.Services.PermissionTracker;
+namespace ActiveRoles.Dashboard.Services.PermissionTracker;
 
 /// <summary>A raw Access Template Link: the secured object, its trustees and the template's edsaATEList tokens.</summary>
 public sealed record ArTemplateLinkRecord(

@@ -1,4 +1,4 @@
-namespace ActiveRolesDashboard.Models;
+namespace ActiveRoles.Dashboard.Models;
 
 /// <summary>Shared chart colour palettes.</summary>
 public static class ChartColors

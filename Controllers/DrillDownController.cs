@@ -1,9 +1,9 @@
 ﻿using System.Text.Json;
-using ActiveRolesDashboard.Services;
+using ActiveRoles.Dashboard.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ActiveRolesDashboard.Controllers;
+namespace ActiveRoles.Dashboard.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]

@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/tests/">
+    <Project Path="tests/ActiveRoles.Dashboard.Tests/ActiveRoles.Dashboard.Tests.csproj" />
+  </Folder>
+  <Project Path="ActiveRoles.Dashboard.csproj" />
+  <Project Path="tools/ActiveRolesAssessmentTool.Tests/ActiveRolesAssessmentTool.Tests.csproj">
+    <Build Solution="Debug|*" Project="false" />
+  </Project>
+</Solution>

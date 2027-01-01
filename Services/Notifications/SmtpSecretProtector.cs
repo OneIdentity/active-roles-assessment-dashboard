@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.DataProtection;
 
-namespace ActiveRolesDashboard.Services.Notifications;
+namespace ActiveRoles.Dashboard.Services.Notifications;
 
 /// <summary>
 /// Encrypts and decrypts the SMTP password using ASP.NET Core Data Protection. The encrypted value is

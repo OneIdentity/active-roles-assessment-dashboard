@@ -1,10 +1,10 @@
 using System.DirectoryServices.Protocols;
 using System.Net;
 using System.Text.Json;
-using ActiveRolesDashboard.Models;
-using ActiveRolesDashboard.Services.Definitions;
+using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Services.Definitions;
 
-namespace ActiveRolesAssessmentTool.Engine;
+namespace ActiveRoles.Dashboard.AssessmentTool.Engine;
 
 /// <summary>
 /// Reads Active Directory (and on-premises Exchange attributes stored in AD) over LDAP and shapes

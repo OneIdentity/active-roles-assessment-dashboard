@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace ActiveRolesDashboard.Models;
+namespace ActiveRoles.Dashboard.Models;
 
 /// <summary>
 /// A single captured performance sample: one diagnostics probe (one test against one target)

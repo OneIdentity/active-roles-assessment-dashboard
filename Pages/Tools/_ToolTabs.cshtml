@@ -1,5 +1,5 @@
-@model ActiveRolesDashboard.Pages.DashboardPageModel
-@using ActiveRolesDashboard.Services
+@model ActiveRoles.Dashboard.Pages.DashboardPageModel
+@using ActiveRoles.Dashboard.Services
 @{
     var activeKey = ViewData["ActiveTool"] as string;
     var tools = ToolCatalog.Available(Model.DashboardPermissions, Model.IsActiveRolesAdmin);

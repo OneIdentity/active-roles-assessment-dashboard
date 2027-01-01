@@ -1,6 +1,6 @@
-using ActiveRolesDashboard.Models.Reporting;
+using ActiveRoles.Dashboard.Models.Reporting;
 
-namespace ActiveRolesDashboard.Services.Reporting;
+namespace ActiveRoles.Dashboard.Services.Reporting;
 
 /// <summary>
 /// Renders a format-neutral <see cref="ReportModel"/> to a concrete file format.

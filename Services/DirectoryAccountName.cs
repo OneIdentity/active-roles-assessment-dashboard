@@ -1,7 +1,7 @@
 using System.Text.Json;
-using ActiveRolesDashboard.Models;
+using ActiveRoles.Dashboard.Models;
 
-namespace ActiveRolesDashboard.Services;
+namespace ActiveRoles.Dashboard.Services;
 
 internal readonly record struct DirectoryAccountName(string SearchValue, string? Domain, bool IsUpn)
 {

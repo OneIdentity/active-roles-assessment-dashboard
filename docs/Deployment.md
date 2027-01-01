@@ -90,7 +90,7 @@ password as an argument:
 
 ```powershell
 cd C:\inetpub\wwwroot\ActiveRolesDashboard
-dotnet .\ActiveRolesDashboard.dll --protect-secret "<password>"
+dotnet .\ActiveRoles.Dashboard.dll --protect-secret "<password>"
 ```
 
 This prints an encrypted value and exits without starting the web host. Copy the

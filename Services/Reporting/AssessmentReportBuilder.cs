@@ -1,8 +1,8 @@
-using ActiveRolesDashboard.Models;
-using ActiveRolesDashboard.Models.Reporting;
-using ActiveRolesDashboard.Services;
+using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Models.Reporting;
+using ActiveRoles.Dashboard.Services;
 
-namespace ActiveRolesDashboard.Services.Reporting;
+namespace ActiveRoles.Dashboard.Services.Reporting;
 
 /// <summary>
 /// Maps a computed <see cref="AssessmentResult"/> into a format-neutral

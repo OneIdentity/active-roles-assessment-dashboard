@@ -1,8 +1,8 @@
-using ActiveRolesAssessmentTool.Engine;
-using ActiveRolesAssessmentTool.UI;
-using ActiveRolesDashboard.Models;
+using ActiveRoles.Dashboard.AssessmentTool.Engine;
+using ActiveRoles.Dashboard.AssessmentTool.UI;
+using ActiveRoles.Dashboard.Models;
 
-namespace ActiveRolesAssessmentTool;
+namespace ActiveRoles.Dashboard.AssessmentTool;
 
 /// <summary>
 /// IRIS-styled assessment window: choose areas and connection targets, run with a per-action

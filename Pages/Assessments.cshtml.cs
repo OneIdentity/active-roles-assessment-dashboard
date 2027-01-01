@@ -1,11 +1,11 @@
-using ActiveRolesDashboard.Models;
-using ActiveRolesDashboard.Models.Reporting;
-using ActiveRolesDashboard.Services;
-using ActiveRolesDashboard.Services.Reporting;
+using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Models.Reporting;
+using ActiveRoles.Dashboard.Services;
+using ActiveRoles.Dashboard.Services.Reporting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 
-namespace ActiveRolesDashboard.Pages;
+namespace ActiveRoles.Dashboard.Pages;
 
 public class AssessmentsModel : DashboardPageModel
 {

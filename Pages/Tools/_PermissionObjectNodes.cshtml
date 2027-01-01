@@ -1,6 +1,6 @@
-@model List<ActiveRolesDashboard.Pages.Tools.PermissionTrackerModel.ObjectNode>
+@model List<ActiveRoles.Dashboard.Pages.Tools.PermissionTrackerModel.ObjectNode>
 @{
-    var tracker = (ActiveRolesDashboard.Pages.Tools.PermissionTrackerModel)ViewData["TrackerPage"]!;
+    var tracker = (ActiveRoles.Dashboard.Pages.Tools.PermissionTrackerModel)ViewData["TrackerPage"]!;
 }
 <ul class="group-tree">
 @foreach (var node in Model)
@@ -13,7 +13,7 @@
         <details open="@(node.Children.Count > 0 || risky)">
             <summary class="group-tree-row">
                 <span class="pt-chevron" aria-hidden="true"></span>
-                <span class="pt-icon pt-icon-@ActiveRolesDashboard.Pages.Tools.PermissionTrackerModel.IconFor(obj.ObjectClass)" aria-hidden="true"></span>
+                <span class="pt-icon pt-icon-@ActiveRoles.Dashboard.Pages.Tools.PermissionTrackerModel.IconFor(obj.ObjectClass)" aria-hidden="true"></span>
                 <span class="tree-name">@obj.Name</span>
                 <span class="tree-note">@obj.ObjectClass</span>
                 @if (risky)

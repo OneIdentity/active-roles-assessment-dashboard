@@ -36,10 +36,10 @@ jobs:
 
       # Release also builds the ClientApp (npm ci + Vite) through the project's MSBuild targets.
       - name: Build dashboard and tests
-        run: dotnet build ActiveRolesDashboard.slnx -c Release
+        run: dotnet build ActiveRoles.Dashboard.slnx -c Release
 
       - name: Test dashboard
-        run: dotnet test tests/ActiveRolesDashboard.Tests/ActiveRolesDashboard.Tests.csproj -c Release --no-build --logger trx --results-directory TestResults
+        run: dotnet test tests/ActiveRoles.Dashboard.Tests/ActiveRoles.Dashboard.Tests.csproj -c Release --no-build --logger trx --results-directory TestResults
 
       - name: Test assessment tool
         run: dotnet test tools/ActiveRolesAssessmentTool.Tests/ActiveRolesAssessmentTool.Tests.csproj -c Release --logger trx --results-directory TestResults

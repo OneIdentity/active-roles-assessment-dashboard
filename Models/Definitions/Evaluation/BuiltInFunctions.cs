@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 
-namespace ActiveRolesDashboard.Models.Definitions.Evaluation;
+namespace ActiveRoles.Dashboard.Models.Definitions.Evaluation;
 
 /// <summary>Values flowing through an expression: null, bool, double, string or a list of strings (multi-valued attributes).</summary>
 internal static class ExprValue

@@ -4,7 +4,7 @@
 	<OutputType>WinExe</OutputType>
 	<TargetFramework>net11.0-windows</TargetFramework>
 	<UseWindowsForms>true</UseWindowsForms>
-	<RootNamespace>ActiveRolesAssessmentTool</RootNamespace>
+	<RootNamespace>ActiveRoles.Dashboard.AssessmentTool</RootNamespace>
 	<AssemblyName>ActiveRolesAssessmentTool</AssemblyName>
 	<RuntimeIdentifier>win-x64</RuntimeIdentifier>
 	<SelfContained>true</SelfContained>
@@ -50,11 +50,11 @@
   </ItemGroup>
 
   <ItemGroup>
-	<EmbeddedResource Include="$(SharedRoot)Definitions\ActiveDirectory.definitions.json" LogicalName="ActiveRolesDashboard.Definitions.ActiveDirectory.definitions.json" />
-	<EmbeddedResource Include="$(SharedRoot)Definitions\EntraId.definitions.json" LogicalName="ActiveRolesDashboard.Definitions.EntraId.definitions.json" />
-	<EmbeddedResource Include="$(SharedRoot)Definitions\Exchange.definitions.json" LogicalName="ActiveRolesDashboard.Definitions.Exchange.definitions.json" />
-	<EmbeddedResource Include="$(SharedRoot)Definitions\Main.definitions.json" LogicalName="ActiveRolesDashboard.Definitions.Main.definitions.json" />
-	<EmbeddedResource Include="$(SharedRoot)Definitions\ActiveRoles.definitions.json" LogicalName="ActiveRolesDashboard.Definitions.ActiveRoles.definitions.json" />
+	<EmbeddedResource Include="$(SharedRoot)Definitions\ActiveDirectory.definitions.json" LogicalName="ActiveRoles.Dashboard.Definitions.ActiveDirectory.definitions.json" />
+	<EmbeddedResource Include="$(SharedRoot)Definitions\EntraId.definitions.json" LogicalName="ActiveRoles.Dashboard.Definitions.EntraId.definitions.json" />
+	<EmbeddedResource Include="$(SharedRoot)Definitions\Exchange.definitions.json" LogicalName="ActiveRoles.Dashboard.Definitions.Exchange.definitions.json" />
+	<EmbeddedResource Include="$(SharedRoot)Definitions\Main.definitions.json" LogicalName="ActiveRoles.Dashboard.Definitions.Main.definitions.json" />
+	<EmbeddedResource Include="$(SharedRoot)Definitions\ActiveRoles.definitions.json" LogicalName="ActiveRoles.Dashboard.Definitions.ActiveRoles.definitions.json" />
   </ItemGroup>
 
 </Project>

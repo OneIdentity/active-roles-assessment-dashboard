@@ -1,15 +1,15 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using ActiveRolesDashboard.Models;
-using ActiveRolesDashboard.Models.Definitions;
-using ActiveRolesDashboard.Services;
-using ActiveRolesDashboard.Services.Definitions;
+using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Models.Definitions;
+using ActiveRoles.Dashboard.Services;
+using ActiveRoles.Dashboard.Services.Definitions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Localization;
 
-namespace ActiveRolesDashboard.Pages;
+namespace ActiveRoles.Dashboard.Pages;
 
 /// <summary>
 /// Creates, edits and clones custom dashboard definitions (Active Roles administrators only).

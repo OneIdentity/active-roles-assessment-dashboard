@@ -1,4 +1,4 @@
-namespace ActiveRolesDashboard.Models;
+namespace ActiveRoles.Dashboard.Models;
 
 /// <summary>How the configurable thresholds of a KPI are expressed.</summary>
 public enum KpiThresholdMode

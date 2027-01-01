@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace ActiveRolesDashboard.Models.Definitions;
+namespace ActiveRoles.Dashboard.Models.Definitions;
 
 /// <summary>Logical system a KPI or dataset describes.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<DataSource>))]

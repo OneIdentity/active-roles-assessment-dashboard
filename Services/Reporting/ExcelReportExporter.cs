@@ -1,10 +1,10 @@
 using System.Globalization;
-using ActiveRolesDashboard.Models.Reporting;
+using ActiveRoles.Dashboard.Models.Reporting;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 
-namespace ActiveRolesDashboard.Services.Reporting;
+namespace ActiveRoles.Dashboard.Services.Reporting;
 
 /// <summary>
 /// Renders a <see cref="ReportModel"/> to a Microsoft Excel (.xlsx) workbook using the

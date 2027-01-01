@@ -1,7 +1,7 @@
 using System.Text.Json;
-using ActiveRolesDashboard.Models.Definitions;
+using ActiveRoles.Dashboard.Models.Definitions;
 
-namespace ActiveRolesDashboard.Services;
+namespace ActiveRoles.Dashboard.Services;
 
 public sealed record AdLdsPartitionInventory(AdLdsPartitionReference Partition, DatasetResult Users, DatasetResult Groups, DatasetResult? Root = null, DatasetResult? PasswordUsers = null);
 

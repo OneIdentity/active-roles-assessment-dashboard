@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
-using ActiveRolesDashboard.Models;
+using ActiveRoles.Dashboard.Models;
 
-namespace ActiveRolesDashboard.Services;
+namespace ActiveRoles.Dashboard.Services;
 
 /// <summary>
 /// In-process, capped store of performance-probe samples used to render the per-dashboard trend

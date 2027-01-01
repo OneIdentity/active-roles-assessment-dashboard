@@ -1,4 +1,4 @@
-namespace ActiveRolesDashboard.Models;
+namespace ActiveRoles.Dashboard.Models;
 
 /// <summary>
 /// Tool-only stand-in for the dashboard's session-backed segment filter. The assessment tool

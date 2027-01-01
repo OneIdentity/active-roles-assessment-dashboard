@@ -1,9 +1,9 @@
 ﻿using System.Net.Http.Json;
 using System.Text.Json.Serialization;
-using ActiveRolesDashboard.Models;
+using ActiveRoles.Dashboard.Models;
 using Microsoft.Extensions.Options;
 
-namespace ActiveRolesDashboard.Services;
+namespace ActiveRoles.Dashboard.Services;
 
 public class RstsAuthService
 {

@@ -1,6 +1,6 @@
-using ActiveRolesDashboard.Services.Certificates;
+using ActiveRoles.Dashboard.Services.Certificates;
 
-namespace ActiveRolesDashboard.Models;
+namespace ActiveRoles.Dashboard.Models;
 
 /// <summary>An endpoint whose presented certificate is checked by the certificate monitoring task.</summary>
 public class MonitoredCertificateEndpoint

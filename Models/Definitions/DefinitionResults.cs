@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace ActiveRolesDashboard.Models.Definitions;
+namespace ActiveRoles.Dashboard.Models.Definitions;
 
 /// <summary>Items retrieved for one dataset, or the error that prevented retrieval.</summary>
 public sealed record DatasetResult(IReadOnlyList<JsonElement> Items, string? Error)

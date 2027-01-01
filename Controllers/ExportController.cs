@@ -1,12 +1,12 @@
 ﻿using System.Text.Json;
-using ActiveRolesDashboard.Models;
-using ActiveRolesDashboard.Models.Reporting;
-using ActiveRolesDashboard.Services;
-using ActiveRolesDashboard.Services.Reporting;
+using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Models.Reporting;
+using ActiveRoles.Dashboard.Services;
+using ActiveRoles.Dashboard.Services.Reporting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ActiveRolesDashboard.Controllers;
+namespace ActiveRoles.Dashboard.Controllers;
 
 [ApiController]
 [Route("[controller]")]
