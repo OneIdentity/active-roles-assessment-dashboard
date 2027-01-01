@@ -15,7 +15,7 @@ public class AdAceParserTests
     [Fact]
     public void Base64_binary_descriptor_is_parsed()
     {
-        var sd = new RawSecurityDescriptor($"O:DAD:(A;;GA;;;{Delegate})");
+        var sd = new RawSecurityDescriptor($"O:S-1-5-21-1-2-3-512D:(A;;GA;;;{Delegate})");
         var bytes = new byte[sd.BinaryLength];
         sd.GetBinaryForm(bytes, 0);
 

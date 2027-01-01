@@ -9,6 +9,7 @@ namespace ActiveRolesDashboard.Tests.PermissionTracker;
 public class PermissionScanJobManagerTests
 {
     private const string Sid = "S-1-5-21-1-2-3-1200";
+    private const string DomainAdmins = "S-1-5-21-1-2-3-512";
 
     private sealed class Monitor(PermissionTrackerOptions value) : IOptionsMonitor<PermissionTrackerOptions>
     {
@@ -30,7 +31,7 @@ public class PermissionScanJobManagerTests
         public async Task<RawSecurityDescriptor?> GetSecurityDescriptorAsync(string t, string g, CancellationToken ct)
         {
             if (Blocking) await Gate.Task.WaitAsync(ct);
-            return new RawSecurityDescriptor($"O:DAG:DAD:(A;;GA;;;{Sid})");
+            return new RawSecurityDescriptor($"O:{DomainAdmins}G:{DomainAdmins}D:(A;;GA;;;{Sid})");
         }
 
         public Task<IReadOnlyList<ArTemplateLinkRecord>> LoadAccessTemplateLinksAsync(CancellationToken ct) =>

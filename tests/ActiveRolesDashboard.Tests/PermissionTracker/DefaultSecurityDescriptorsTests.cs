@@ -13,7 +13,7 @@ public class DefaultSecurityDescriptorsTests
     {
         var defaults = DefaultSecurityDescriptors.ParseKeys("D:(A;;RPWPCRCCDCLCLORCWOWDSDDTSW;;;DA)(A;;RPLCLORC;;;AU)");
         var sd = new RawSecurityDescriptor(
-            $"O:DAG:DAD:(A;;RPWPCRCCDCLCLORCWOWDSDDTSW;;;{Domain}-512)(A;;RPLCLORC;;;AU)(A;;WP;;;{Domain}-1105)");
+            $"O:{Domain}-512G:{Domain}-512D:(A;;RPWPCRCCDCLCLORCWOWDSDDTSW;;;{Domain}-512)(A;;RPLCLORC;;;AU)(A;;WP;;;{Domain}-1105)");
 
         var entries = DefaultSecurityDescriptors.Mark(AdAceParser.Parse(sd), defaults);
 
