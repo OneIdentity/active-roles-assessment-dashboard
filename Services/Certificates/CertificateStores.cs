@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models;
 
 namespace ActiveRoles.Dashboard.Services.Certificates;

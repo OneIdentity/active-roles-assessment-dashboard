@@ -1,3 +1,4 @@
+using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models;
 using ActiveRoles.Dashboard.Models.AssessmentUpdates;
 using ActiveRoles.Dashboard.Services;
@@ -34,7 +35,7 @@ public class AssessmentRuleProviderTests : IDisposable
     private static DashboardSummary Summary(int count) => new()
     {
         PasswordNotRequired = new ADUserAccountDetailSummary { TotalCount = count },
-        KpiResults = { ["PasswordNotRequired"] = new Models.Definitions.KpiResult(count, null) }
+        KpiResults = { ["PasswordNotRequired"] = new Core.KpiResult(count, null) }
     };
 
     private static string Pack(string operations) => AssessmentUpdateHasher.Seal($$"""

@@ -64,7 +64,7 @@ public sealed class ActiveRolesPermissionScanDataSource(
     ActiveRolesService activeRoles,
     ArPermissionModelService permissionModel,
     ServiceAccountTokenProvider serviceTokens,
-    Microsoft.Extensions.Options.IOptionsMonitor<ActiveRoles.Dashboard.Models.ActiveRolesConfig> config,
+    Microsoft.Extensions.Options.IOptionsMonitor<ActiveRoles.Dashboard.Core.ActiveRolesConfig> config,
     Microsoft.Extensions.Logging.ILogger<ActiveRolesPermissionScanDataSource> logger) : IPermissionScanDataSource
 {
     /// <summary>

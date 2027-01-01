@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models;
 using ActiveRoles.Dashboard.Models.AssessmentUpdates;
 using ActiveRoles.Dashboard.Services;

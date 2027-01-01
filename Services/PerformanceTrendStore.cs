@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models;
 
 namespace ActiveRoles.Dashboard.Services;

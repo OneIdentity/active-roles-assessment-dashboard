@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using ActiveRoles.Dashboard.Core;
 
 namespace ActiveRoles.Dashboard.Models;
 

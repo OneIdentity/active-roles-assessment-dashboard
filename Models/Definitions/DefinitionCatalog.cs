@@ -1,3 +1,5 @@
+using ActiveRoles.Dashboard.Core;
+
 namespace ActiveRoles.Dashboard.Models.Definitions;
 
 /// <summary>

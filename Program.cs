@@ -1,4 +1,5 @@
 ﻿using System.Security.Claims;
+using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models;
 using ActiveRoles.Dashboard.Services;
 using ActiveRoles.Dashboard.Services.Reporting;
@@ -166,7 +167,7 @@ builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Certificates.Certif
 builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Certificates.CertificateResultStore>();
 builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Notifications.SmtpSecretProtector>();
 builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Notifications.SmtpEmailSender>();
-builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Notifications.IEmailSender>(sp => sp.GetRequiredService<ActiveRoles.Dashboard.Services.Notifications.SmtpEmailSender>());
+builder.Services.AddSingleton<ActiveRoles.Dashboard.Core.IEmailSender>(sp => sp.GetRequiredService<ActiveRoles.Dashboard.Services.Notifications.SmtpEmailSender>());
 builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Certificates.CertificateAlertService>();
 builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Scheduling.IScheduledTaskExecutor, ActiveRoles.Dashboard.Services.Scheduling.ScheduledCertificateCheckTaskExecutor>();
 builder.Services.AddSingleton(sp => new ActiveRoles.Dashboard.Services.Scheduling.ScheduledTaskSchedulerService(
@@ -255,11 +256,11 @@ builder.Services.AddControllers();
 // translations become available. The active culture is chosen per-user (see below).
 builder.Services.Configure<Microsoft.AspNetCore.Builder.RequestLocalizationOptions>(options =>
 {
-    var supported = ActiveRoles.Dashboard.Models.SupportedLanguage.All
+    var supported = ActiveRoles.Dashboard.Core.SupportedLanguage.All
         .Select(l => new System.Globalization.CultureInfo(l.Code))
         .ToList();
     options.DefaultRequestCulture = new Microsoft.AspNetCore.Localization.RequestCulture(
-        ActiveRoles.Dashboard.Models.SupportedLanguage.DefaultCode);
+        ActiveRoles.Dashboard.Core.SupportedLanguage.DefaultCode);
     options.SupportedCultures = supported;
     options.SupportedUICultures = supported;
 
@@ -278,7 +279,7 @@ ActiveRoles.Dashboard.Models.Definitions.DefinitionCatalog.Apply(
 
 // Wire the static KPI/category localizer so KpiInfo/CategoryInfo display names
 // (which are static readonly and cannot use DI) resolve from resources at read-time.
-ActiveRoles.Dashboard.Services.KpiLocalizer.Initialize(
+ActiveRoles.Dashboard.Core.KpiLocalizer.Initialize(
     app.Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizerFactory>());
 
 // Wire the static assessment localizer so persisted rule titles/recommendations/categories

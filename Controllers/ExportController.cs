@@ -1,6 +1,6 @@
 ﻿using System.Text.Json;
+using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models;
-using ActiveRoles.Dashboard.Models.Reporting;
 using ActiveRoles.Dashboard.Services;
 using ActiveRoles.Dashboard.Services.Reporting;
 using Microsoft.AspNetCore.Authorization;

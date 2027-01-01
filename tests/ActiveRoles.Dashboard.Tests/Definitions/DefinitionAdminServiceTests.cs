@@ -26,7 +26,7 @@ public sealed class DefinitionAdminServiceTests : IDisposable
         new(new DefinitionStore(DefinitionStore.LoadEmbedded(typeof(DefinitionStore).Assembly), _dir));
 
     private static string CustomCategory(string id = "Custom_Cat") =>
-        $$"""{ "id": "{{id}}", "dashboardId": "{{Models.DashboardInfo.ActiveDirectory.Key}}", "fallbackText": "Custom" }""";
+        $$"""{ "id": "{{id}}", "dashboardId": "{{Core.DashboardInfo.ActiveDirectory.Key}}", "fallbackText": "Custom" }""";
 
     private static string CompositeKpi(string id, string categoryId, string source) =>
         $$"""{ "kind": "Composite", "id": "{{id}}", "categoryId": "{{categoryId}}", "dataSource": "ActiveRoles", "sources": ["{{source}}"] }""";
@@ -178,7 +178,7 @@ public sealed class DefinitionAdminServiceTests : IDisposable
     {
         var admin = Create();
         Assert.Empty(admin.Save(DefinitionKind.Dataset, """{ "id": "Custom_Data", "dataSource": "ActiveRoles" }""", null));
-        var category = $$"""{ "id": "Custom_Cat", "dashboardId": "{{Models.DashboardInfo.ActiveDirectory.Key}}", "charts": [{ "id": "Chart", "series": [{ "datasetId": "Custom_Data", "groupBy": "name" }] }] }""";
+        var category = $$"""{ "id": "Custom_Cat", "dashboardId": "{{Core.DashboardInfo.ActiveDirectory.Key}}", "charts": [{ "id": "Chart", "series": [{ "datasetId": "Custom_Data", "groupBy": "name" }] }] }""";
         Assert.Empty(admin.Save(DefinitionKind.Category, category, null));
         var path = Path.Combine(_dir, DefinitionAdminService.CustomFileName);
         var before = File.ReadAllText(path);
@@ -235,8 +235,8 @@ public sealed class DefinitionAdminServiceTests : IDisposable
     {
         var admin = Create();
         Assert.Empty(admin.Save(DefinitionKind.Category, CustomCategory(), null));
-        var options = Substitute.For<IOptionsMonitor<Models.ActiveRolesConfig>>();
-        options.CurrentValue.Returns(new Models.ActiveRolesConfig());
+        var options = Substitute.For<IOptionsMonitor<Core.ActiveRolesConfig>>();
+        options.CurrentValue.Returns(new Core.ActiveRolesConfig());
         var roles = new Services.RoleService(null!, options, null!, null!, NullLogger<Services.RoleService>.Instance);
         using var cache = new MemoryCache(new MemoryCacheOptions());
         var summaryCache = new Services.PerUserSummaryCache(cache);

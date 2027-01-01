@@ -1,4 +1,4 @@
-using ActiveRoles.Dashboard.Models.Reporting;
+using ActiveRoles.Dashboard.Core;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;

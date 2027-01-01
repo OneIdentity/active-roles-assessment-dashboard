@@ -1,5 +1,5 @@
+using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models;
-using ActiveRoles.Dashboard.Models.Reporting;
 using ActiveRoles.Dashboard.Services;
 using ActiveRoles.Dashboard.Tests.Infrastructure;
 
@@ -26,7 +26,7 @@ public class KpiExclusionServiceTests
             TotalCount = totalCount,
             Items = names.Select(n => new ADUserAccountDetailInfo { Name = n, Domain = "test.local", Dn = $"CN={n},OU=Users,DC=test,DC=local" }).ToList()
         };
-        summary.KpiResults[Kpi] = new Models.Definitions.KpiResult(totalCount, null);
+        summary.KpiResults[Kpi] = new Core.KpiResult(totalCount, null);
         return summary;
     }
 
@@ -106,7 +106,7 @@ public class KpiExclusionServiceTests
     {
         var service = Create(["*"]);
         var summary = Summary(2, "a", "b");
-        summary.KpiResults[Kpi] = new Models.Definitions.KpiResult(2, "boom");
+        summary.KpiResults[Kpi] = new Core.KpiResult(2, "boom");
         Assert.Equal((2, "boom", false), service.Evaluate(summary, Kpi));
     }
 

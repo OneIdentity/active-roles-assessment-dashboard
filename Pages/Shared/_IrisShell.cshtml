@@ -14,7 +14,7 @@
     var perms = page?.DashboardPermissions
         ?? (ViewContext.ViewData.Model as SettingsModel)?.Permissions
         ?? (ViewContext.ViewData.Model as PrivacyModel)?.Permissions;
-    bool Has(ActiveRoles.Dashboard.Models.DashboardPermission p) => perms?.Contains(p) == true;
+    bool Has(ActiveRoles.Dashboard.Core.DashboardPermission p) => perms?.Contains(p) == true;
     var active = ViewData["IrisActive"] as string ?? "";
     var crumb = ViewData["IrisCrumb"] as string ?? "";
     var appBase = Context.Request.PathBase.Value ?? "";
@@ -39,28 +39,28 @@
             <span class="sidebar-nav-asset sidebar-nav-asset-dashboard" aria-hidden="true"></span>
             <span>@Localizer["Dashboard"]</span>
         </a>
-        @if (Has(ActiveRoles.Dashboard.Models.DashboardPermission.ViewAssessments))
+        @if (Has(ActiveRoles.Dashboard.Core.DashboardPermission.ViewAssessments))
         {
             <a href="@(appBase)/Assessments" class="sidebar-nav-item" aria-current="@Current("assessment")">
                 <span class="sidebar-nav-asset sidebar-nav-asset-assessment" aria-hidden="true"></span>
                 <span>@Localizer["Assessment"]</span>
             </a>
         }
-        @if (Has(ActiveRoles.Dashboard.Models.DashboardPermission.ViewExposureReport))
+        @if (Has(ActiveRoles.Dashboard.Core.DashboardPermission.ViewExposureReport))
         {
             <a href="@(appBase)/AttackExposure" class="sidebar-nav-item" aria-current="@Current("exposure")">
                 <span class="sidebar-nav-asset sidebar-nav-asset-exposure" aria-hidden="true"></span>
                 <span>@Localizer["AttackExposure"]</span>
             </a>
         }
-        @if (Has(ActiveRoles.Dashboard.Models.DashboardPermission.ViewSnapshots))
+        @if (Has(ActiveRoles.Dashboard.Core.DashboardPermission.ViewSnapshots))
         {
             <a href="@(appBase)/Snapshots" class="sidebar-nav-item" aria-current="@Current("snapshots")">
                 <span class="sidebar-nav-asset sidebar-nav-asset-snapshots" aria-hidden="true"></span>
                 <span>@Localizer["Snapshots"]</span>
             </a>
         }
-        @if (perms != null && ActiveRoles.Dashboard.Models.RolePermissionRegistry.CanViewTools(perms,
+        @if (perms != null && ActiveRoles.Dashboard.Core.RolePermissionRegistry.CanViewTools(perms,
             page?.IsActiveRolesAdmin ?? string.Equals(Context.Session.GetString("IsActiveRolesAdmin"), "True", StringComparison.OrdinalIgnoreCase)))
         {
             <a href="@(appBase)/Tools" class="sidebar-nav-item" aria-current="@Current("tools")">
@@ -68,7 +68,7 @@
                 <span>@Localizer["Tools"]</span>
             </a>
         }
-        @if (perms != null && ActiveRoles.Dashboard.Models.RolePermissionRegistry.CanManageAnyScheduledTask(perms,
+        @if (perms != null && ActiveRoles.Dashboard.Core.RolePermissionRegistry.CanManageAnyScheduledTask(perms,
             page?.IsActiveRolesAdmin ?? string.Equals(Context.Session.GetString("IsActiveRolesAdmin"), "True", StringComparison.OrdinalIgnoreCase)))
         {
             <a href="@(appBase)/ScheduledTasks" class="sidebar-nav-item" aria-current="@Current("scheduledtasks")">
@@ -81,7 +81,7 @@
         <div class="sidebar-nav-group-header">
             <span>@Localizer["Other"]</span>
         </div>
-        @if (perms != null && ActiveRoles.Dashboard.Models.RolePermissionRegistry.CanAccessSettings(perms))
+        @if (perms != null && ActiveRoles.Dashboard.Core.RolePermissionRegistry.CanAccessSettings(perms))
         {
             <a href="@(appBase)/Settings" class="sidebar-nav-item" aria-current="@Current("settings")">
                 <span class="sidebar-nav-asset sidebar-nav-asset-settings" aria-hidden="true"></span>

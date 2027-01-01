@@ -1,5 +1,6 @@
 ﻿using System.Text.Json;
 using System.Text.Json.Nodes;
+using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models;
 using ActiveRoles.Dashboard.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -150,7 +151,7 @@ public partial class SettingsModel
         {
             try
             {
-                await _emailSender.SendAsync(smtp, new ActiveRoles.Dashboard.Services.Notifications.EmailMessage(recipients,
+                await _emailSender.SendAsync(smtp, new ActiveRoles.Dashboard.Core.EmailMessage(recipients,
                     "[Active Roles Dashboard] Test email", "This is a test message from the Active Roles Dashboard notification settings."), ct);
                 Message = _localizer["TestEmail_Sent"];
             }

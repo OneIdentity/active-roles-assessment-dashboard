@@ -1,7 +1,7 @@
 ﻿using System.Text.Json;
+using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models;
 using ActiveRoles.Dashboard.Models.Definitions;
-using ActiveRoles.Dashboard.Models.Reporting;
 using ActiveRoles.Dashboard.Models.Definitions.Evaluation;
 using ActiveRoles.Dashboard.Services;
 using ActiveRoles.Dashboard.Services.Definitions;

@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
+using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models.Definitions;
-using ActiveRoles.Dashboard.Models.Reporting;
 
 namespace ActiveRoles.Dashboard.Services;
 
@@ -116,11 +116,11 @@ public static class AdLdsKpiProjection
     /// overview, and the application-user password and lockout states for the exposure report,
     /// applying the same item validation as the AD LDS dashboard KPIs.
     /// </summary>
-    public static Models.AdLdsOverviewTotals CreateOverviewTotals(AdLdsInventory inventory)
+    public static Core.AdLdsOverviewTotals CreateOverviewTotals(AdLdsInventory inventory)
     {
         if (inventory.DiscoveryError is { } discoveryError)
-            return new Models.AdLdsOverviewTotals { Error = discoveryError };
-        var totals = new Models.AdLdsOverviewTotals();
+            return new Core.AdLdsOverviewTotals { Error = discoveryError };
+        var totals = new Core.AdLdsOverviewTotals();
         foreach (var partition in inventory.Partitions)
         {
             var single = new AdLdsInventory([partition], null);
@@ -139,7 +139,7 @@ public static class AdLdsKpiProjection
             var neverExpires = Count(ReadPasswordNeverExpires, "PasswordUnknown");
             var expired = Count(ReadPasswordExpired, "PasswordUnknown");
             var locked = Count(ReadLocked, "AccountUnknown");
-            totals.Partitions.Add(new Models.AdLdsOverviewPartition
+            totals.Partitions.Add(new Core.AdLdsOverviewPartition
             {
                 ConfigurationNamingContext = partition.Partition.ConfigurationNamingContext,
                 NamingContext = partition.Partition.NamingContext,

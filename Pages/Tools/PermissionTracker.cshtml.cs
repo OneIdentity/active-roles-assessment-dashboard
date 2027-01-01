@@ -1,4 +1,5 @@
-﻿using ActiveRoles.Dashboard.Models;
+﻿using ActiveRoles.Dashboard.Core;
+using ActiveRoles.Dashboard.Models;
 using ActiveRoles.Dashboard.Services;
 using ActiveRoles.Dashboard.Services.PermissionTracker;
 using Microsoft.AspNetCore.Mvc;
@@ -184,7 +185,7 @@ public class PermissionTrackerModel : DashboardPageModel
     }
 
     /// <summary>Exports the current scan (with the active filters) as PDF, Excel or Word.</summary>
-    public async Task<IActionResult> OnPostExportAsync(string job, ActiveRoles.Dashboard.Models.Reporting.ReportFormat format)
+    public async Task<IActionResult> OnPostExportAsync(string job, ActiveRoles.Dashboard.Core.ReportFormat format)
     {
         var redirect = await InitializePageAsync();
         if (redirect != null) return redirect;

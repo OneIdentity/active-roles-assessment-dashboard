@@ -53,13 +53,13 @@ public class AdLdsInventoryCollectorTests
     public void Partition_name_requires_one_matching_root_with_a_name()
     {
         var partition = new AdLdsPartitionReference(First, Config, []);
-        var empty = new ActiveRoles.Dashboard.Models.Definitions.DatasetResult([], null);
-        var root = new ActiveRoles.Dashboard.Models.Definitions.DatasetResult([JsonSerializer.SerializeToElement(new { name = "Friendly", distinguishedName = First })], null);
+        var empty = new ActiveRoles.Dashboard.Core.DatasetResult([], null);
+        var root = new ActiveRoles.Dashboard.Core.DatasetResult([JsonSerializer.SerializeToElement(new { name = "Friendly", distinguishedName = First })], null);
         Assert.Equal(("Friendly", (string?)null), AdLdsInventoryCollector.ReadPartitionName(new(partition, empty, empty, root)));
         Assert.NotNull(AdLdsInventoryCollector.ReadPartitionName(new(partition, empty, empty, empty)).Error);
-        var wrong = new ActiveRoles.Dashboard.Models.Definitions.DatasetResult([JsonSerializer.SerializeToElement(new { name = "Wrong", distinguishedName = Second })], null);
+        var wrong = new ActiveRoles.Dashboard.Core.DatasetResult([JsonSerializer.SerializeToElement(new { name = "Wrong", distinguishedName = Second })], null);
         Assert.NotNull(AdLdsInventoryCollector.ReadPartitionName(new(partition, empty, empty, wrong)).Error);
-        Assert.Contains("failed", AdLdsInventoryCollector.ReadPartitionName(new(partition, empty, empty, ActiveRoles.Dashboard.Models.Definitions.DatasetResult.Failed("failed"))).Error);
+        Assert.Contains("failed", AdLdsInventoryCollector.ReadPartitionName(new(partition, empty, empty, ActiveRoles.Dashboard.Core.DatasetResult.Failed("failed"))).Error);
     }
 
     [Fact]

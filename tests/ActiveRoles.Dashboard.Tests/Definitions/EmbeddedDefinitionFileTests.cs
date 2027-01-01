@@ -38,18 +38,18 @@ public class EmbeddedDefinitionFileTests
     [Fact]
     public void Every_static_kpi_is_listed_and_records_its_data_source()
     {
-        var declared = typeof(Models.KpiInfo)
+        var declared = typeof(Core.KpiInfo)
             .GetFields(BindingFlags.Public | BindingFlags.Static)
-            .Where(f => f.FieldType == typeof(Models.KpiInfo))
-            .Select(f => ((Models.KpiInfo)f.GetValue(null)!).Key)
+            .Where(f => f.FieldType == typeof(Core.KpiInfo))
+            .Select(f => ((Core.KpiInfo)f.GetValue(null)!).Key)
             .ToList();
 
         Assert.Equal(declared.Order(), DefinitionCatalog.LegacyKpis.Select(k => k.Key).Order());
 
         // DataSource is recorded on every initializer: the file text must name it once per KPI.
-        var source = File.ReadAllText(Path.Combine(FindRepoRoot(), "Models", "Catalog", "KpiInfo.cs"));
+        var source = File.ReadAllText(Path.Combine(FindRepoRoot(), "src", "ActiveRoles.Dashboard.Core", "Catalog", "KpiInfo.cs"));
         var missing = declared.Where(key => !System.Text.RegularExpressions.Regex.IsMatch(
-            source, $@"Key = ""{key}"",[^\r\n]*DataSource = Definitions\.DataSource\.\w+")).ToList();
+            source, $@"Key = ""{key}"",[^\r\n]*DataSource = DataSource\.\w+")).ToList();
         Assert.Empty(missing);
     }
 

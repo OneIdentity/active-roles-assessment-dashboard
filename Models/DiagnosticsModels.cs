@@ -1,20 +1,7 @@
 using System.Text.Json.Serialization;
+using ActiveRoles.Dashboard.Core;
 
 namespace ActiveRoles.Dashboard.Models;
-
-/// <summary>
-/// The dashboard scope a diagnostics run is associated with. Determines which server
-/// types and probe targets are eligible.
-/// </summary>
-[JsonConverter(typeof(JsonStringEnumConverter))]
-public enum DiagnosticsDashboard
-{
-    ActiveRoles,
-    ActiveDirectory,
-    EntraId,
-    Exchange,
-    AdLds
-}
 
 /// <summary>
 /// The category of infrastructure a probe target represents. Used to filter a run

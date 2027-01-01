@@ -612,30 +612,30 @@
 </html>
 
 @functions {
-    static string SnapshotsModel_Label(Models.SnapshotHeader h)
+    static string SnapshotsModel_Label(Core.SnapshotHeader h)
     {
         var label = string.IsNullOrWhiteSpace(h.Label) ? "(unlabelled)" : h.Label;
         return $"{label} — {h.CreatedUtc:yyyy-MM-dd HH:mm}";
     }
 
-    static string SnapshotsModel_RowClass(Models.DeltaSentiment sentiment) => sentiment switch
+    static string SnapshotsModel_RowClass(Core.DeltaSentiment sentiment) => sentiment switch
     {
-        Models.DeltaSentiment.Good => "snap-good",
-        Models.DeltaSentiment.Bad => "snap-bad",
+        Core.DeltaSentiment.Good => "snap-good",
+        Core.DeltaSentiment.Bad => "snap-bad",
         _ => ""
     };
 
-    static string SnapshotsModel_Change(Models.SnapshotComparisonRow row)
+    static string SnapshotsModel_Change(Core.SnapshotComparisonRow row)
     {
         const string up = "<span class=\"snap-ind snap-ind-up\" aria-hidden=\"true\">&#9650;</span>";
         const string down = "<span class=\"snap-ind snap-ind-down\" aria-hidden=\"true\">&#9660;</span>";
         return row.Direction switch
         {
-            Models.DeltaDirection.Added => "<span class=\"snap-ind-tag\">new</span>",
-            Models.DeltaDirection.Removed => "<span class=\"snap-ind-tag\">removed</span>",
-            Models.DeltaDirection.NoChange => "<span class=\"snap-ind snap-ind-flat\" title=\"No change\">&#8211;</span>",
-            Models.DeltaDirection.Increase => up + Math.Abs(row.Change),
-            Models.DeltaDirection.Decrease => down + Math.Abs(row.Change),
+            Core.DeltaDirection.Added => "<span class=\"snap-ind-tag\">new</span>",
+            Core.DeltaDirection.Removed => "<span class=\"snap-ind-tag\">removed</span>",
+            Core.DeltaDirection.NoChange => "<span class=\"snap-ind snap-ind-flat\" title=\"No change\">&#8211;</span>",
+            Core.DeltaDirection.Increase => up + Math.Abs(row.Change),
+            Core.DeltaDirection.Decrease => down + Math.Abs(row.Change),
             _ => "<span class=\"snap-ind snap-ind-flat\">&#8211;</span>"
         };
     }

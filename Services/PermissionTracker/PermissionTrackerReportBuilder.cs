@@ -1,4 +1,4 @@
-﻿using ActiveRoles.Dashboard.Models.Reporting;
+﻿using ActiveRoles.Dashboard.Core;
 
 namespace ActiveRoles.Dashboard.Services.PermissionTracker;
 

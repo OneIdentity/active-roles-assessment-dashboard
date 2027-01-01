@@ -1,4 +1,5 @@
 ﻿using System.Text.Json;
+using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models;
 
 namespace ActiveRoles.Dashboard.Services;
@@ -121,7 +122,7 @@ public sealed class PerUserDashboardFilter(
         {
             s.CollectedDatasets[id] = dataset.Error != null
                 ? dataset
-                : new Models.Definitions.DatasetResult(PermissionScope.VisibleItems(dataset.Items, user, model), null);
+                : new Core.DatasetResult(PermissionScope.VisibleItems(dataset.Items, user, model), null);
         }
 
         return WithKpiResults(s, superset);

@@ -2,6 +2,7 @@ using System.Net;
 using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models;
 using ActiveRoles.Dashboard.Services;
 using ActiveRoles.Dashboard.Tests.DataLoading;
@@ -138,11 +139,11 @@ public class DashboardDataFilteringTests : IDisposable
             },
             KpiResults =
             {
-                ["ADUserAccounts"] = new Models.Definitions.KpiResult(3, null),
-                ["AdOverviewUsers"] = new Models.Definitions.KpiResult(3, null),
-                ["EntraOverviewUsers"] = new Models.Definitions.KpiResult(0, null),
-                ["AdLdsOverviewUsers"] = new Models.Definitions.KpiResult(0, null),
-                ["EnabledUsers"] = new Models.Definitions.KpiResult(3, null)
+                ["ADUserAccounts"] = new Core.KpiResult(3, null),
+                ["AdOverviewUsers"] = new Core.KpiResult(3, null),
+                ["EntraOverviewUsers"] = new Core.KpiResult(0, null),
+                ["AdLdsOverviewUsers"] = new Core.KpiResult(0, null),
+                ["EnabledUsers"] = new Core.KpiResult(3, null)
             }
         };
     }

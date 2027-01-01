@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using ActiveRoles.Dashboard.Core;
 
 namespace ActiveRoles.Dashboard.Models;
 
@@ -66,17 +67,6 @@ public class ScheduleDefinition
 
     /// <summary>Month (1-12) for <see cref="ScheduleFrequency.Annually"/>.</summary>
     public int Month { get; set; } = 1;
-}
-
-/// <summary>Kinds of work a scheduled task can perform.</summary>
-[JsonConverter(typeof(JsonStringEnumConverter))]
-public enum ScheduledTaskType
-{
-    DataRefresh,
-    Snapshot,
-    Assessment,
-    Cleanup,
-    CertificateCheck
 }
 
 /// <summary>A user-defined scheduled task stored in appsettings.</summary>

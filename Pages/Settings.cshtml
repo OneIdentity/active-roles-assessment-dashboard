@@ -1267,7 +1267,7 @@
                     @for (var i = 0; i < Model.KpiThresholdRows.Count; i++)
                     {
                         var row = Model.KpiThresholdRows[i];
-                        var isPercent = row.Mode == ActiveRoles.Dashboard.Models.KpiThresholdMode.Percent;
+                        var isPercent = row.Mode == ActiveRoles.Dashboard.Core.KpiThresholdMode.Percent;
                         <tr class="kpi-threshold-row" data-name="@row.DisplayName.ToLowerInvariant()">
                             <td>
                                 @row.DisplayName

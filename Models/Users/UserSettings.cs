@@ -1,4 +1,6 @@
-﻿namespace ActiveRoles.Dashboard.Models;
+﻿using ActiveRoles.Dashboard.Core;
+
+namespace ActiveRoles.Dashboard.Models;
 
 public class UserSettings
 {

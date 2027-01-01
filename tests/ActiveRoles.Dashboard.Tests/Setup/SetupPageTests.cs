@@ -178,7 +178,7 @@ public class SetupPageTests : IDisposable
         Assert.Equal(500, (int?)licensing["TotalObjects"]);
 
         var roleGroups = ar["RoleGroups"]!.AsObject();
-        var defaults = new ActiveRoles.Dashboard.Models.RoleGroupsConfig();
+        var defaults = new ActiveRoles.Dashboard.Core.RoleGroupsConfig();
         Assert.Equal("Custom Admins", (string?)roleGroups["DashboardAdmins"]);
         Assert.Equal(defaults.Auditors, (string?)roleGroups["Auditors"]);
         Assert.Equal(defaults.ActiveRolesAdmins, (string?)roleGroups["ActiveRolesAdmins"]);

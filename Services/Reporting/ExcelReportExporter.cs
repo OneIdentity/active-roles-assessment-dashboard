@@ -1,5 +1,5 @@
 using System.Globalization;
-using ActiveRoles.Dashboard.Models.Reporting;
+using ActiveRoles.Dashboard.Core;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;

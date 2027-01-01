@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using ActiveRoles.Dashboard.Core;
 
 namespace ActiveRoles.Dashboard.Models.Definitions.Evaluation;
 

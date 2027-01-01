@@ -1,3 +1,4 @@
+using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models;
 using Microsoft.Extensions.Options;
 

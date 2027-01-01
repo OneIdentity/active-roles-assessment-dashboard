@@ -1,5 +1,5 @@
+using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models;
-using ActiveRoles.Dashboard.Models.Reporting;
 
 namespace ActiveRoles.Dashboard.Services;
 
@@ -61,9 +61,9 @@ public static class LicensingKpiProjection
 
     public static void MarkUnavailable(DashboardSummary summary, KpiSettings settings, string error)
     {
-        foreach (var kpi in Models.KpiInfo.All.Where(k => IsKpi(k.Key) && settings.IsKpiEnabled(k.CategoryKey, k.Key)))
+        foreach (var kpi in Core.KpiInfo.All.Where(k => IsKpi(k.Key) && settings.IsKpiEnabled(k.CategoryKey, k.Key)))
         {
-            summary.KpiResults[kpi.Key] = Models.Definitions.KpiResult.Failed(error);
+            summary.KpiResults[kpi.Key] = Core.KpiResult.Failed(error);
             summary.DefinitionDetailTables[kpi.Key] = new Lazy<ReportTable>(new ReportTable { Error = error });
         }
     }
@@ -76,8 +76,8 @@ public static class LicensingKpiProjection
         foreach (var metric in metrics)
         {
             summary.KpiResults[metric.Key] = metric.Value is { } value
-                ? new Models.Definitions.KpiResult(value, null)
-                : Models.Definitions.KpiResult.Failed("Licensing result is unavailable; review the licensing issues.");
+                ? new Core.KpiResult(value, null)
+                : Core.KpiResult.Failed("Licensing result is unavailable; review the licensing issues.");
         }
 
         var userRows = review.Users?.Select(user => (IReadOnlyList<string>)[

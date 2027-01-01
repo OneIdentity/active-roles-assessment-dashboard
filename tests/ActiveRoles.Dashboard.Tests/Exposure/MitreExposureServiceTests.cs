@@ -1,3 +1,4 @@
+using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models;
 using ActiveRoles.Dashboard.Services;
 using ActiveRoles.Dashboard.Tests.Infrastructure;
@@ -164,7 +165,7 @@ public class MitreExposureServiceTests
                 TotalCount = 1,
                 Items = [new() { Name = "svc_legacy", Dn = "CN=svc_legacy" }]
             },
-            KpiResults = { ["PasswordNotRequired"] = new Models.Definitions.KpiResult(1, null) }
+            KpiResults = { ["PasswordNotRequired"] = new Core.KpiResult(1, null) }
         };
 
         Assert.Equal(ExposureLevel.None, Technique(_service.Build(summary), "T1110").Level);
@@ -201,7 +202,7 @@ public class MitreExposureServiceTests
                 : new AdLdsOverviewTotals()
         };
         foreach (var key in AdLdsExposureKeys.Concat(["ExpiredUsers", "UserAccountLockedOut"]))
-            summary.KpiResults[key] = new Models.Definitions.KpiResult(key == AdLdsOverviewTotals.LockedUsersKpiId ? locked : 0, null);
+            summary.KpiResults[key] = new Core.KpiResult(key == AdLdsOverviewTotals.LockedUsersKpiId ? locked : 0, null);
         return summary;
     }
 

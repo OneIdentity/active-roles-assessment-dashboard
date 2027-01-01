@@ -1,4 +1,5 @@
 using System.Linq;
+using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models;
 using Microsoft.AspNetCore.Localization;
 

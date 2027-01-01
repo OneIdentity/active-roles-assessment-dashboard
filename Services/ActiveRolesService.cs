@@ -2,8 +2,9 @@
 using System.Globalization;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models;
-using static ActiveRoles.Dashboard.Models.ActiveRolesValueParser;
+using static ActiveRoles.Dashboard.Core.ActiveRolesValueParser;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -498,7 +499,7 @@ public class ActiveRolesService
                     catch (Exception ex)
                     {
                         _logger.LogError(ex, "Definition dataset collection failed");
-                        summary.CollectedDatasets = required.ToDictionary(id => id, _ => Models.Definitions.DatasetResult.Failed($"Dataset collection failed: {ex.Message}"));
+                        summary.CollectedDatasets = required.ToDictionary(id => id, _ => Core.DatasetResult.Failed($"Dataset collection failed: {ex.Message}"));
                     }
                 }
 
@@ -3334,7 +3335,7 @@ public class ActiveRolesService
     /// When <paramref name="summary"/> is supplied, its raw user and computer items provide the
     /// permission-scope attributes of non-group members in fixed-object datasets.
     /// </summary>
-    public Task<IReadOnlyDictionary<string, Models.Definitions.DatasetResult>> CollectDatasetsAsync(
+    public Task<IReadOnlyDictionary<string, Core.DatasetResult>> CollectDatasetsAsync(
         string token, Definitions.DatasetCollector collector, IEnumerable<string> datasetIds, DashboardSummary? summary = null) =>
         collector.CollectAsync(datasetIds, _configMonitor.CurrentValue, async r =>
         {

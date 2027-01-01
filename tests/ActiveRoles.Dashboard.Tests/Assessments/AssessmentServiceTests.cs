@@ -1,4 +1,5 @@
 ﻿using System.Text.Json;
+using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models;
 using ActiveRoles.Dashboard.Models.Definitions;
 using ActiveRoles.Dashboard.Models.Definitions.Evaluation;
@@ -48,7 +49,7 @@ public class AssessmentServiceTests : IDisposable
     private static DashboardSummary WithPasswordNotRequired(int count, string? error = null) => new()
     {
         PasswordNotRequired = new ADUserAccountDetailSummary { TotalCount = count, Error = error },
-        KpiResults = { ["PasswordNotRequired"] = new Models.Definitions.KpiResult(count, error) }
+        KpiResults = { ["PasswordNotRequired"] = new Core.KpiResult(count, error) }
     };
 
     // --- Rule library -----------------------------------------------------------
@@ -174,7 +175,7 @@ public class AssessmentServiceTests : IDisposable
         var summary = new DashboardSummary
         {
             PasswordNotRequired = new ADUserAccountDetailSummary { TotalCount = 1, Items = [new() { Name = "svc_x", Dn = "CN=svc_x" }] },
-            KpiResults = { ["PasswordNotRequired"] = new Models.Definitions.KpiResult(1, null) }
+            KpiResults = { ["PasswordNotRequired"] = new Core.KpiResult(1, null) }
         };
 
         Assert.Equal(AssessmentStatus.Pass, Check(_service.Evaluate(summary, AssessmentType.ActiveDirectory), "SEC-PasswordNotRequired").Status);
@@ -376,7 +377,7 @@ public class AssessmentServiceTests : IDisposable
                 : new AdLdsOverviewTotals()
         };
         foreach (var key in AdLdsOverviewTotals.KpiIds)
-            summary.KpiResults[key] = new Models.Definitions.KpiResult(count, null);
+            summary.KpiResults[key] = new Core.KpiResult(count, null);
         return summary;
     }
 
@@ -430,7 +431,7 @@ public class AssessmentServiceTests : IDisposable
         DashboardSummary WithAdFailure(bool available)
         {
             var summary = AdLdsSummary(available, count: 0);
-            summary.KpiResults["PasswordNotRequired"] = new Models.Definitions.KpiResult(3, null);
+            summary.KpiResults["PasswordNotRequired"] = new Core.KpiResult(3, null);
             return summary;
         }
 
