@@ -6,7 +6,7 @@ This document describes the security/compliance assessments
 
 The assessment engine is **metadata-driven**. Every rule targets a single **KPI key**, reads that KPI's count from the collected dashboard telemetry, and compares it against **warn** and **fail** thresholds. An assessment "type" (framework) simply selects the subset of rules that apply to it.
 
-> Source of truth: [`Models/AssessmentModels.cs`](../Models/AssessmentModels.cs) (rule library and types), [`Definitions`](../Definitions) (built-in KPI definitions), and [`Models/DashboardModels.cs`](../Models/DashboardModels.cs) (`GetKpiResult`). Data collection lives in [`Services/ActiveRolesService.cs`](../Services/ActiveRolesService.cs).
+> Source of truth: [`Models/AssessmentModels.cs`](../Models/AssessmentModels.cs) (rule library and types), [`Definitions`](../Definitions) (built-in KPI definitions), and [`Models/Summaries/DashboardSummary.cs`](../Models/Summaries/DashboardSummary.cs) (`GetKpiResult`). Data collection lives in [`Services/ActiveRolesService.cs`](../Services/ActiveRolesService.cs).
 
 ---
 

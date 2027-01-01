@@ -6,7 +6,7 @@ This document describes the **Snapshots** feature
 
 A **snapshot** is a point-in-time capture of every dashboard KPI count, organized by **dashboard → category → KPI**. Snapshots let you record the environment's posture, compare two points in time (or a saved baseline against live data), and view KPI trends across all captures.
 
-> Source of truth: [`Models/SnapshotModels.cs`](../Models/SnapshotModels.cs) (snapshot, comparison and trend models) and [`Services/SnapshotService.cs`](../Services/SnapshotService.cs) (capture, persistence, trend and comparison logic). The UI is [`Pages/Snapshots.cshtml`](../Pages/Snapshots.cshtml) / [`Pages/Snapshots.cshtml.cs`](../Pages/Snapshots.cshtml.cs). KPI definitions live in [`Models/DashboardModels.cs`](../Models/DashboardModels.cs).
+> Source of truth: [`Models/SnapshotModels.cs`](../Models/SnapshotModels.cs) (snapshot, comparison and trend models) and [`Services/SnapshotService.cs`](../Services/SnapshotService.cs) (capture, persistence, trend and comparison logic). The UI is [`Pages/Snapshots.cshtml`](../Pages/Snapshots.cshtml) / [`Pages/Snapshots.cshtml.cs`](../Pages/Snapshots.cshtml.cs). KPI definitions live in [`Definitions`](../Definitions) and the KPI catalogue in [`Models/Catalog/KpiInfo.cs`](../Models/Catalog/KpiInfo.cs).
 >
 > See also the companion [`Assessments.md`](Assessments.md) and [`Exposure.md`](Exposure.md) — all three read the same `DashboardSummary` KPIs.
 

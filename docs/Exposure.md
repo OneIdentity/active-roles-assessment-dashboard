@@ -6,7 +6,7 @@ This document describes the **MITRE ATT&CK Exposure** view
 
 The exposure view is **metadata-driven** and works like the assessment engine, but it is a **visibility model, not a scored compliance grade**. A curated, static catalogue of ATT&CK techniques is mapped to dashboard **KPI keys**; at runtime each mapping is evaluated against the live KPI count to derive a per-technique exposure level.
 
-> Source of truth: [`Models/MitreModels.cs`](../Models/MitreModels.cs) (tactics, technique catalogue, KPI mappings and view models) and [`Services/MitreExposureService.cs`](../Services/MitreExposureService.cs) (exposure computation). Built-in KPI definitions live in [`Definitions`](../Definitions); `GetKpiResult` is in [`Models/DashboardModels.cs`](../Models/DashboardModels.cs). The view is rendered by [`Pages/AttackExposure.cshtml`](../Pages/AttackExposure.cshtml).
+> Source of truth: [`Models/MitreModels.cs`](../Models/MitreModels.cs) (tactics, technique catalogue, KPI mappings and view models) and [`Services/MitreExposureService.cs`](../Services/MitreExposureService.cs) (exposure computation). Built-in KPI definitions live in [`Definitions`](../Definitions); `GetKpiResult` is in [`Models/Summaries/DashboardSummary.cs`](../Models/Summaries/DashboardSummary.cs). The view is rendered by [`Pages/AttackExposure.cshtml`](../Pages/AttackExposure.cshtml).
 >
 > See also the companion [`Assessments.md`](Assessments.md) — both features read the same `DashboardSummary` KPIs.
 
