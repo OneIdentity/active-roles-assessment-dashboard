@@ -1,0 +1,10 @@
+<Project>
+
+  <!-- Settings shared by every project in the repository (dashboard, libraries, tool and tests).
+	   Target frameworks stay in each project: the tool and its tests target net11.0-windows. -->
+  <PropertyGroup>
+	<Nullable>enable</Nullable>
+	<ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+</Project>

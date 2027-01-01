@@ -1,0 +1,34 @@
+<Project>
+
+  <!-- Central package versions: projects reference packages without a Version attribute. -->
+  <PropertyGroup>
+	<ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+
+  <ItemGroup Label="Dashboard">
+	<PackageVersion Include="DocumentFormat.OpenXml" Version="3.5.1" />
+	<PackageVersion Include="Microsoft.Data.SqlClient" Version="7.0.3" />
+	<PackageVersion Include="QuestPDF" Version="2026.7.2" />
+	<PackageVersion Include="System.DirectoryServices" Version="11.0.1" />
+	<PackageVersion Include="System.DirectoryServices.Protocols" Version="11.0.1" />
+  </ItemGroup>
+
+  <ItemGroup Label="Assessment tool">
+	<PackageVersion Include="Azure.Identity" Version="1.21.0" />
+	<PackageVersion Include="Microsoft.Extensions.Localization.Abstractions" Version="11.0.1" />
+	<PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
+	<PackageVersion Include="Microsoft.Extensions.Options" Version="11.0.1" />
+  </ItemGroup>
+
+  <ItemGroup Label="Tests">
+	<PackageVersion Include="coverlet.collector" Version="6.0.4" />
+	<PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
+	<PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.0.0" />
+	<PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+	<PackageVersion Include="NSubstitute" Version="6.2.0" />
+	<PackageVersion Include="WireMock.Net" Version="2.30.0" />
+	<PackageVersion Include="xunit" Version="2.9.3" />
+	<PackageVersion Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+</Project>

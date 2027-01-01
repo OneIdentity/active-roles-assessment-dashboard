@@ -4,8 +4,6 @@
 	<OutputType>WinExe</OutputType>
 	<TargetFramework>net11.0-windows</TargetFramework>
 	<UseWindowsForms>true</UseWindowsForms>
-	<Nullable>enable</Nullable>
-	<ImplicitUsings>enable</ImplicitUsings>
 	<RootNamespace>ActiveRolesAssessmentTool</RootNamespace>
 	<AssemblyName>ActiveRolesAssessmentTool</AssemblyName>
 	<RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -16,11 +14,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-	<PackageReference Include="Azure.Identity" Version="1.21.0" />
-	<PackageReference Include="System.DirectoryServices.Protocols" Version="11.0.1" />
-	<PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
-	<PackageReference Include="Microsoft.Extensions.Options" Version="11.0.1" />
-	<PackageReference Include="Microsoft.Extensions.Localization.Abstractions" Version="11.0.1" />
+	<PackageReference Include="Azure.Identity" />
+	<PackageReference Include="System.DirectoryServices.Protocols" />
+	<PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+	<PackageReference Include="Microsoft.Extensions.Options" />
+	<PackageReference Include="Microsoft.Extensions.Localization.Abstractions" />
   </ItemGroup>
 
   <!-- Shared dashboard source compiled into the tool unchanged. -->
