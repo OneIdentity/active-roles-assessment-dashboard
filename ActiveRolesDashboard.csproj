@@ -3,7 +3,9 @@
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <SpaRoot>ClientApp\</SpaRoot>
-    <DefaultItemExcludes>$(DefaultItemExcludes);$(SpaRoot)node_modules\**;tests\**;tools\**</DefaultItemExcludes>
+    <!-- Local runtime data, earlier publish output and the local MCP config are git-ignored and
+         must never be published (the Web SDK otherwise publishes every *.json in the project). -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);$(SpaRoot)node_modules\**;tests\**;tools\**;App_Data\**;usersettings\**;publish\**;.mcp.json</DefaultItemExcludes>
     <TypeScriptCompileBlocked>true</TypeScriptCompileBlocked>
   </PropertyGroup>
 
@@ -17,19 +19,27 @@
 
   <!-- Build the React front end into wwwroot/app. node_modules is restored on first build;
        the Vite bundle is built when it is missing, in Release builds and on publish. During
-       day-to-day work run `npm run dev` (Vite dev server) or `npm run build` in ClientApp. -->
-  <Target Name="ClientAppNpmInstall" BeforeTargets="Build" Condition="!Exists('$(SpaRoot)node_modules')">
+       day-to-day work run `npm run dev` (Vite dev server) or `npm run build` in ClientApp.
+       The bundle must be built before BeforeBuild: static web assets are resolved from the
+       wwwroot files early in CoreBuild, and Vite replaces the hashed file names (emptyOutDir). -->
+  <Target Name="ClientAppNpmInstall" BeforeTargets="BeforeBuild" Condition="!Exists('$(SpaRoot)node_modules')">
     <Message Importance="high" Text="Restoring ClientApp npm packages..." />
     <Exec Command="npm ci" WorkingDirectory="$(SpaRoot)" />
   </Target>
 
-  <Target Name="ClientAppBuild" AfterTargets="ClientAppNpmInstall" BeforeTargets="Build" Condition="'$(Configuration)' == 'Release' Or !Exists('wwwroot\app\index.html')">
+  <Target Name="ClientAppBuild" AfterTargets="ClientAppNpmInstall" BeforeTargets="BeforeBuild" Condition="'$(Configuration)' == 'Release' Or '$(_IsPublishing)' == 'true' Or !Exists('wwwroot\app\index.html')">
     <Message Importance="high" Text="Building ClientApp (Vite)..." />
     <Exec Command="npm run build" WorkingDirectory="$(SpaRoot)" />
+    <!-- wwwroot was globbed when the project was evaluated; replace the old bundle's items. They are
+         matched by path because a wildcard Remove in a target only matches files still on disk. -->
+    <ItemGroup>
+      <_PreviousClientAppContent Include="@(Content)" Condition="$([System.String]::Copy('%(Content.RelativeDir)').StartsWith('wwwroot\app\', StringComparison.OrdinalIgnoreCase))" />
+      <Content Remove="@(_PreviousClientAppContent)" />
+      <Content Include="wwwroot\app\**" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    </ItemGroup>
   </Target>
 
   <Target Name="ClientAppPublish" AfterTargets="ComputeFilesToPublish">
-    <Exec Command="npm run build" WorkingDirectory="$(SpaRoot)" />
     <ItemGroup>
       <ClientAppDist Include="wwwroot\app\**" />
       <ResolvedFileToPublish Include="@(ClientAppDist->'%(FullPath)')" Exclude="@(ResolvedFileToPublish)">
@@ -50,6 +60,7 @@
 
   <ItemGroup>
     <None Include=".github\copilot-instructions.md" />
+    <None Include=".github\workflows\build-test.yml" />
     <None Include="ClientApp\src\ux\images\figma-privacy.svg" />
     <None Include="ClientApp\src\ux\images\figma-signout.svg" />
     <None Include="obj\ci-strings.ps1" />
