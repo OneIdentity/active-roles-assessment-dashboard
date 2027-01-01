@@ -14,7 +14,7 @@ public class RolePermissionProtector
 {
     // Stable, application-specific purpose string. Changing this invalidates existing
     // protected values, so keep it constant across releases.
-    internal const string Purpose = "ActiveRolesDashboard.Roles.PermissionMatrix.v1";
+    internal const string Purpose = "ActiveRoles.Dashboard.Roles.PermissionMatrix.v1";
 
     private readonly IDataProtector _protector;
 

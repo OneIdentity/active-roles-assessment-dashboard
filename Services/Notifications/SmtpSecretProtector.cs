@@ -9,7 +9,7 @@ namespace ActiveRoles.Dashboard.Services.Notifications;
 public class SmtpSecretProtector
 {
     // Stable purpose string; changing it invalidates existing protected values.
-    internal const string Purpose = "ActiveRolesDashboard.Notifications.Smtp.Password.v1";
+    internal const string Purpose = "ActiveRoles.Dashboard.Notifications.Smtp.Password.v1";
 
     private readonly IDataProtector _protector;
 

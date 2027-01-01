@@ -48,7 +48,7 @@ if (args.Contains("--protect-secret", StringComparer.OrdinalIgnoreCase))
     Directory.CreateDirectory(keysPath);
     using var dpServices = new ServiceCollection()
         .AddDataProtection()
-        .SetApplicationName("ActiveRolesDashboard")
+        .SetApplicationName("ActiveRoles.Dashboard")
         .PersistKeysToFileSystem(new DirectoryInfo(keysPath))
         .Services
         .BuildServiceProvider();
@@ -77,7 +77,7 @@ builder.Services.Configure<ActiveRolesConfig>(builder.Configuration.GetSection("
 var dataProtectionKeysPath = Path.Combine(builder.Environment.ContentRootPath, "App_Data", "DataProtectionKeys");
 Directory.CreateDirectory(dataProtectionKeysPath);
 builder.Services.AddDataProtection()
-    .SetApplicationName("ActiveRolesDashboard")
+    .SetApplicationName("ActiveRoles.Dashboard")
     .PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeysPath));
 
 builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.ServiceAccountSecretProtector>();

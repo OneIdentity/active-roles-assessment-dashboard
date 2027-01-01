@@ -15,7 +15,7 @@ public class ServiceAccountSecretProtector
 {
     // Stable, application-specific purpose string. Changing this invalidates existing
     // protected values, so keep it constant across releases.
-    internal const string Purpose = "ActiveRolesDashboard.ServiceAccount.Password.v1";
+    internal const string Purpose = "ActiveRoles.Dashboard.ServiceAccount.Password.v1";
 
     private readonly IDataProtector _protector;
 

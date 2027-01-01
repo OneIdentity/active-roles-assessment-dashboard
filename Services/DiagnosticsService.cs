@@ -749,7 +749,7 @@ public class DiagnosticsService
             TrustServerCertificate = true,
             Encrypt = true,
             ConnectTimeout = (int)ProbeTimeout.TotalSeconds,
-            ApplicationName = "ActiveRolesDashboard-Diagnostics"
+            ApplicationName = "ActiveRoles.Dashboard-Diagnostics"
         };
 
         var sw = Stopwatch.StartNew();
