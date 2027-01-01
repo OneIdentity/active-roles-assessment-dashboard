@@ -30,6 +30,7 @@
   "kpi:DeprovisionedUsers": "0",
   "kpi:DisabledComputers": "0",
   "kpi:DisabledUsers": "2",
+  "kpi:DisabledWorkflows": "0",
   "kpi:DistributionGroups": "0",
   "kpi:DomainAdmins": "1",
   "kpi:DomainControllers": "0",

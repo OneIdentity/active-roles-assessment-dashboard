@@ -579,4 +579,24 @@
   <data name="PageInfo" xml:space="preserve">
     <value>Configura le impostazioni della dashboard</value>
   </data>
+  <data name="LicensingSourceTitle" xml:space="preserve"><value>Origini di test</value></data>
+  <data name="LicensingSourceHint" xml:space="preserve"><value>Seleziona i domini, i tenant e le partizioni AD LDS di test. Le origini mancanti restano selezionate finché non vengono rimosse esplicitamente.</value></data>
+  <data name="LicensingSourcePending" xml:space="preserve"><value>Salva le modifiche per applicare queste selezioni al conteggio separato delle licenze. Le statistiche delle origini salvate sono disponibili nella dashboard Licenze.</value></data>
+  <data name="LicensingSourceUnavailable" xml:space="preserve"><value>Impossibile aggiornare le selezioni delle origini. Controlla le statistiche e riprova; le impostazioni esistenti non sono state modificate.</value></data>
+  <data name="LicensingSourceMissing" xml:space="preserve"><value>Non trovato nelle statistiche più recenti</value></data>
+  <data name="LicensingSourcePreviewTitle" xml:space="preserve"><value>Anteprima della classificazione delle origini salvata</value></data>
+  <data name="LicensingSourcePreviewHint" xml:space="preserve"><value>Basata sulle statistiche più recenti memorizzate nella cache e sulle selezioni salvate; salva le modifiche per aggiornare questa anteprima. Si tratta di conteggi grezzi per origine, non di conteggi delle licenze. Gli utenti ibridi possono sovrapporsi agli utenti di Active Directory e non vengono deduplicati.</value></data>
+  <data name="LicensingSourcePreviewUnavailable" xml:space="preserve"><value>L&apos;anteprima delle statistiche delle origini non è disponibile finché questi problemi non vengono risolti:</value></data>
+  <data name="LicensingSourceStatistic" xml:space="preserve"><value>Statistica di origine</value></data>
+  <data name="LicensingSourceIncluded" xml:space="preserve"><value>Origini di produzione</value></data>
+  <data name="LicensingSourceExcluded" xml:space="preserve"><value>Origini di test</value></data>
+  <data name="LicensingSourceDomain" xml:space="preserve"><value>Oggetti di dominio AD</value></data>
+  <data name="LicensingSourcePartition" xml:space="preserve"><value>Oggetti di partizione AD LDS</value></data>
+  <data name="LicensingSourceCloudOnly" xml:space="preserve"><value>Entra solo cloud</value></data>
+  <data name="LicensingSourceHybrid" xml:space="preserve"><value>Entra ibrido</value></data>
+  <data name="LicensingSourceGuest" xml:space="preserve"><value>Entra guest</value></data>
+  <data name="LicensingSourceDetailsTitle" xml:space="preserve"><value>Statistiche per origine</value></data>
+  <data name="LicensingSourceName" xml:space="preserve"><value>Origine</value></data>
+  <data name="LicensingSourceClassification" xml:space="preserve"><value>Classificazione salvata</value></data>
+  <data name="LicensingSourceObjects" xml:space="preserve"><value>Oggetti AD o AD LDS</value></data>
 </root>

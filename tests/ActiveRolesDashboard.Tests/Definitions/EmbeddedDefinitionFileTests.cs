@@ -4,6 +4,7 @@ using Xunit;
 
 namespace ActiveRolesDashboard.Tests.Definitions;
 
+[Collection(DefinitionCatalogCollection.Name)]
 public class EmbeddedDefinitionFileTests
 {
     private const string ResourcePrefix = "ActiveRolesDashboard.Definitions.";
@@ -19,9 +20,14 @@ public class EmbeddedDefinitionFileTests
         var kpis = sets.SelectMany(s => s.Kpis).ToList();
         var categories = sets.SelectMany(s => s.Categories).Where(c => !hidden.Contains(c.Id)).ToList();
 
-        Assert.Equal(Models.KpiInfo.All.Count, kpis.Count(k => !hidden.Contains(k.CategoryId)));
-        Assert.Equal(Models.CategoryInfo.All.Count, categories.Count);
-        Assert.Equal(Models.ChartInfo.All.Count, categories.SelectMany(c => c.Charts).Count());
+        // The embedded files are the source of truth: they contain every compiled-in item and may add
+        // definition-only items (such as the Licensing detail categories).
+        var visibleKpiIds = kpis.Where(k => !hidden.Contains(k.CategoryId)).Select(k => k.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var categoryIds = categories.Select(c => c.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var chartIds = categories.SelectMany(c => c.Charts).Select(c => c.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        Assert.Empty(DefinitionCatalog.LegacyKpis.Select(k => k.Key).Where(k => !visibleKpiIds.Contains(k)));
+        Assert.Empty(DefinitionCatalog.LegacyCategories.Select(c => c.Key).Where(k => !categoryIds.Contains(k)));
+        Assert.Empty(DefinitionCatalog.LegacyCharts.Select(c => c.Key).Where(k => !chartIds.Contains(k)));
         Assert.Equal(kpis.Count, kpis.Select(k => k.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count());
 
         var datasetIds = sets.SelectMany(s => s.Datasets).Select(d => d.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -38,7 +44,7 @@ public class EmbeddedDefinitionFileTests
             .Select(f => ((Models.KpiInfo)f.GetValue(null)!).Key)
             .ToList();
 
-        Assert.Equal(declared.Order(), Models.KpiInfo.All.Select(k => k.Key).Order());
+        Assert.Equal(declared.Order(), DefinitionCatalog.LegacyKpis.Select(k => k.Key).Order());
 
         // DataSource is recorded on every initializer: the file text must name it once per KPI.
         var source = File.ReadAllText(Path.Combine(FindRepoRoot(), "Models", "DashboardModels.cs"));

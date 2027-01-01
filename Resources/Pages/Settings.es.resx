@@ -580,4 +580,24 @@
   <data name="PageInfo" xml:space="preserve">
     <value>Configurar los ajustes del panel</value>
   </data>
+  <data name="LicensingSourceTitle" xml:space="preserve"><value>Orígenes de prueba</value></data>
+  <data name="LicensingSourceHint" xml:space="preserve"><value>Seleccione los dominios, inquilinos y particiones de AD LDS de prueba. Los orígenes que falten permanecen seleccionados hasta que se quiten explícitamente.</value></data>
+  <data name="LicensingSourcePending" xml:space="preserve"><value>Guarde los cambios para aplicar estas selecciones al recuento de licencias independiente. Consulte las estadísticas de origen guardadas en el panel Licencias.</value></data>
+  <data name="LicensingSourceUnavailable" xml:space="preserve"><value>No se pudieron actualizar las selecciones de origen. Compruebe las estadísticas y vuelva a intentarlo; la configuración existente no ha cambiado.</value></data>
+  <data name="LicensingSourceMissing" xml:space="preserve"><value>No se encuentra en las estadísticas más recientes</value></data>
+  <data name="LicensingSourcePreviewTitle" xml:space="preserve"><value>Vista previa de la clasificación de orígenes guardada</value></data>
+  <data name="LicensingSourcePreviewHint" xml:space="preserve"><value>Basada en las estadísticas más recientes almacenadas en caché y en las selecciones guardadas; guarde los cambios para actualizar esta vista previa. Son recuentos sin procesar por origen, no recuentos de licencias. Los usuarios híbridos pueden solaparse con los usuarios de Active Directory y no se desduplican.</value></data>
+  <data name="LicensingSourcePreviewUnavailable" xml:space="preserve"><value>La vista previa de las estadísticas de origen no estará disponible hasta que se resuelvan estos problemas:</value></data>
+  <data name="LicensingSourceStatistic" xml:space="preserve"><value>Estadística de origen</value></data>
+  <data name="LicensingSourceIncluded" xml:space="preserve"><value>Orígenes de producción</value></data>
+  <data name="LicensingSourceExcluded" xml:space="preserve"><value>Orígenes de prueba</value></data>
+  <data name="LicensingSourceDomain" xml:space="preserve"><value>Objetos de dominio de AD</value></data>
+  <data name="LicensingSourcePartition" xml:space="preserve"><value>Objetos de partición de AD LDS</value></data>
+  <data name="LicensingSourceCloudOnly" xml:space="preserve"><value>Entra solo en la nube</value></data>
+  <data name="LicensingSourceHybrid" xml:space="preserve"><value>Entra híbrido</value></data>
+  <data name="LicensingSourceGuest" xml:space="preserve"><value>Entra invitado</value></data>
+  <data name="LicensingSourceDetailsTitle" xml:space="preserve"><value>Estadísticas por origen</value></data>
+  <data name="LicensingSourceName" xml:space="preserve"><value>Origen</value></data>
+  <data name="LicensingSourceClassification" xml:space="preserve"><value>Clasificación guardada</value></data>
+  <data name="LicensingSourceObjects" xml:space="preserve"><value>Objetos de AD o AD LDS</value></data>
 </root>

@@ -580,4 +580,24 @@
   <data name="PageInfo" xml:space="preserve">
     <value>Dashboard-Einstellungen konfigurieren</value>
   </data>
+  <data name="LicensingSourceTitle" xml:space="preserve"><value>Testquellen</value></data>
+  <data name="LicensingSourceHint" xml:space="preserve"><value>Wählen Sie Testdomänen, -mandanten und AD LDS-Partitionen aus. Fehlende Quellen bleiben ausgewählt, bis sie ausdrücklich entfernt werden.</value></data>
+  <data name="LicensingSourcePending" xml:space="preserve"><value>Speichern Sie die Änderungen, um diese Auswahl auf die separate Lizenzzählung anzuwenden. Die gespeicherten Quellstatistiken finden Sie im Dashboard „Lizenzierung“.</value></data>
+  <data name="LicensingSourceUnavailable" xml:space="preserve"><value>Die Quellauswahl konnte nicht aktualisiert werden. Überprüfen Sie die Statistiken und versuchen Sie es erneut; die vorhandenen Einstellungen wurden nicht geändert.</value></data>
+  <data name="LicensingSourceMissing" xml:space="preserve"><value>In den neuesten Statistiken nicht gefunden</value></data>
+  <data name="LicensingSourcePreviewTitle" xml:space="preserve"><value>Vorschau der gespeicherten Quellklassifizierung</value></data>
+  <data name="LicensingSourcePreviewHint" xml:space="preserve"><value>Basiert auf den zuletzt zwischengespeicherten Statistiken und der gespeicherten Auswahl; speichern Sie die Änderungen, um diese Vorschau zu aktualisieren. Dies sind reine Quellzählungen, keine Lizenzzählungen. Hybride Benutzer können sich mit Active Directory-Benutzern überschneiden und werden nicht dedupliziert.</value></data>
+  <data name="LicensingSourcePreviewUnavailable" xml:space="preserve"><value>Die Vorschau der Quellstatistiken ist erst verfügbar, wenn diese Probleme behoben sind:</value></data>
+  <data name="LicensingSourceStatistic" xml:space="preserve"><value>Quellstatistik</value></data>
+  <data name="LicensingSourceIncluded" xml:space="preserve"><value>Produktionsquellen</value></data>
+  <data name="LicensingSourceExcluded" xml:space="preserve"><value>Testquellen</value></data>
+  <data name="LicensingSourceDomain" xml:space="preserve"><value>AD-Domänenobjekte</value></data>
+  <data name="LicensingSourcePartition" xml:space="preserve"><value>AD LDS-Partitionsobjekte</value></data>
+  <data name="LicensingSourceCloudOnly" xml:space="preserve"><value>Entra (nur Cloud)</value></data>
+  <data name="LicensingSourceHybrid" xml:space="preserve"><value>Entra (hybrid)</value></data>
+  <data name="LicensingSourceGuest" xml:space="preserve"><value>Entra-Gäste</value></data>
+  <data name="LicensingSourceDetailsTitle" xml:space="preserve"><value>Statistiken nach Quelle</value></data>
+  <data name="LicensingSourceName" xml:space="preserve"><value>Quelle</value></data>
+  <data name="LicensingSourceClassification" xml:space="preserve"><value>Gespeicherte Klassifizierung</value></data>
+  <data name="LicensingSourceObjects" xml:space="preserve"><value>AD- oder AD LDS-Objekte</value></data>
 </root>
