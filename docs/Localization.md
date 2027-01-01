@@ -6,7 +6,7 @@ add a new language or translate a new string.
 
 ## Supported languages
 
-Languages are defined centrally in `SupportedLanguage.All` (`Models/DashboardModels.cs`). The
+Languages are defined centrally in `SupportedLanguage.All` (`Models/UserSettings/SupportedLanguage.cs`). The
 currently supported set is:
 
 | Code | Language | Flag                 |
@@ -125,7 +125,7 @@ to the client as JSON, so the overlay reflects the user's language rather than t
 
 ## Adding a new language
 
-1. Add a new entry to `SupportedLanguage.All` in `Models/DashboardModels.cs` (code, display name, flag image).
+1. Add a new entry to `SupportedLanguage.All` in `Models/UserSettings/SupportedLanguage.cs` (code, display name, flag image).
 2. Add the flag SVG under `wwwroot/img/flags/<code>.svg`.
 3. For every existing resource set, add a `<Name>.<code>.resx` sibling containing translations for all keys.
 4. Register the culture in the supported cultures list in `Program.cs` if cultures are enumerated explicitly.

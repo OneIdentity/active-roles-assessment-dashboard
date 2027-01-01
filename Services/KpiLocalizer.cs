@@ -13,7 +13,7 @@ public sealed class KpiResources
 
 /// <summary>
 /// Static bridge that lets the KPI / category definitions in
-/// <c>Models/DashboardModels.cs</c> (which are <c>static readonly</c> and therefore
+/// <c>Models/Catalog</c> (which are <c>static readonly</c> and therefore
 /// have no access to DI) resolve their display names from resources at read-time.
 ///
 /// The underlying <see cref="IStringLocalizer"/> is set once at startup via

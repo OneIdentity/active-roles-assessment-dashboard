@@ -47,7 +47,7 @@ public class EmbeddedDefinitionFileTests
         Assert.Equal(declared.Order(), DefinitionCatalog.LegacyKpis.Select(k => k.Key).Order());
 
         // DataSource is recorded on every initializer: the file text must name it once per KPI.
-        var source = File.ReadAllText(Path.Combine(FindRepoRoot(), "Models", "DashboardModels.cs"));
+        var source = File.ReadAllText(Path.Combine(FindRepoRoot(), "Models", "Catalog", "KpiInfo.cs"));
         var missing = declared.Where(key => !System.Text.RegularExpressions.Regex.IsMatch(
             source, $@"Key = ""{key}"",[^\r\n]*DataSource = Definitions\.DataSource\.\w+")).ToList();
         Assert.Empty(missing);
