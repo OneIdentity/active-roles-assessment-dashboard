@@ -37,6 +37,12 @@ public sealed class ScheduledCertificateCheckTaskExecutor : IScheduledTaskExecut
 
     public sealed record CheckOptions(string? Environment, bool FailOnExpired);
 
+    public IReadOnlyList<string> ValidateParameters(ScheduledTaskDefinition task)
+    {
+        try { ParseOptions(task); return []; }
+        catch (InvalidOperationException ex) { return [ex.Message]; }
+    }
+
     public static CheckOptions ParseOptions(ScheduledTaskDefinition task)
     {
         var failRaw = ScheduledTaskParameters.Get(task, FailOnExpiredParameter);

@@ -9,4 +9,7 @@ public interface IScheduledTaskExecutor
 
     /// <summary>Runs the task. Returns an optional status message; throws on failure.</summary>
     Task<string?> ExecuteAsync(ScheduledTaskDefinition task, CancellationToken ct);
+
+    /// <summary>Returns validation errors for the task's type-specific parameters; empty when valid.</summary>
+    IReadOnlyList<string> ValidateParameters(ScheduledTaskDefinition task) => [];
 }

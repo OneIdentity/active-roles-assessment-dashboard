@@ -70,6 +70,14 @@ public class ScheduledContentTaskExecutorTests : IDisposable
     }
 
     [Fact]
+    public void Assessment_executor_validates_type_parameter()
+    {
+        var executor = new ScheduledAssessmentTaskExecutor(Assessments(), _cache);
+        Assert.Equal("Select a valid assessment type.", Assert.Single(executor.ValidateParameters(Task(ScheduledTaskType.Assessment, ("AssessmentType", "Nope")))));
+        Assert.Empty(executor.ValidateParameters(Task(ScheduledTaskType.Assessment, ("AssessmentType", "ActiveDirectory"))));
+    }
+
+    [Fact]
     public async Task Assessment_executor_saves_result_using_task_name_as_label()
     {
         Publish();

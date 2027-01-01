@@ -129,7 +129,7 @@ public class ScheduledTasksModel : DashboardPageModel
             Editor.Id = string.Empty;
 
         Editor.Parameters ??= new();
-        Errors = ScheduledTaskDefinitionStore.Validate(Editor).ToList();
+        Errors = _store.Validate(Editor).ToList();
         if (Errors.Count > 0)
         {
             Load();

@@ -73,6 +73,9 @@ public sealed class ScheduledAssessmentTaskExecutor : IScheduledTaskExecutor
             : null;
     }
 
+    public IReadOnlyList<string> ValidateParameters(ScheduledTaskDefinition task) =>
+        ResolveAssessmentType(task) == null ? ["Select a valid assessment type."] : [];
+
     public async Task<string?> ExecuteAsync(ScheduledTaskDefinition task, CancellationToken ct)
     {
         var type = ResolveAssessmentType(task)

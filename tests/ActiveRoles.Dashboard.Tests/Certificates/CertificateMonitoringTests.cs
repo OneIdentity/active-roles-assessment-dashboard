@@ -96,7 +96,8 @@ public class CertificateMonitoringTests : IDisposable
         Assert.True(ScheduledCertificateCheckTaskExecutor.ParseOptions(task).FailOnExpired);
         task.Parameters[ScheduledCertificateCheckTaskExecutor.FailOnExpiredParameter] = "maybe";
         Assert.Throws<InvalidOperationException>(() => ScheduledCertificateCheckTaskExecutor.ParseOptions(task));
-        Assert.NotEmpty(ScheduledTaskDefinitionStore.Validate(new ScheduledTaskDefinition { Name = "x", Type = ScheduledTaskType.CertificateCheck, Parameters = task.Parameters }));
+        var executor = new ScheduledCertificateCheckTaskExecutor(new StaticOptions(new CertificateMonitoringConfig()), new CertificateInspector(), null!);
+        Assert.Equal("Task parameter 'FailOnExpired' must be true or false.", Assert.Single(executor.ValidateParameters(task)));
     }
 
     [Fact]

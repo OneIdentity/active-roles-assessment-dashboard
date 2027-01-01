@@ -24,19 +24,24 @@ public sealed class ScheduledTaskDefinitionStore
 
     private readonly string _appSettingsPath;
     private readonly IConfiguration? _configuration;
+    private readonly Dictionary<ScheduledTaskType, IScheduledTaskExecutor> _executors;
     private readonly object _gate = new();
 
-    public ScheduledTaskDefinitionStore(IWebHostEnvironment env, IConfiguration configuration)
-        : this(AppSettingsPath.Resolve(env), configuration) { }
+    public ScheduledTaskDefinitionStore(IWebHostEnvironment env, IConfiguration configuration, IEnumerable<IScheduledTaskExecutor> executors)
+        : this(AppSettingsPath.Resolve(env), configuration, executors) { }
 
-    public ScheduledTaskDefinitionStore(string appSettingsPath, IConfiguration? configuration = null)
+    public ScheduledTaskDefinitionStore(string appSettingsPath, IConfiguration? configuration = null, IEnumerable<IScheduledTaskExecutor>? executors = null)
     {
         _appSettingsPath = appSettingsPath;
         _configuration = configuration;
+        _executors = (executors ?? []).ToDictionary(e => e.Type);
     }
 
-    /// <summary>Returns validation errors for a definition; empty when valid.</summary>
-    public static IReadOnlyList<string> Validate(ScheduledTaskDefinition task)
+    /// <summary>
+    /// Returns validation errors for a definition; empty when valid. Type-specific parameters are
+    /// validated by the executor registered for the task type.
+    /// </summary>
+    public IReadOnlyList<string> Validate(ScheduledTaskDefinition task)
     {
         var errors = new List<string>();
         if (string.IsNullOrWhiteSpace(task.Name))
@@ -44,21 +49,8 @@ public sealed class ScheduledTaskDefinitionStore
         if (task.Type == ScheduledTaskType.DataRefresh)
             errors.Add("The data refresh task is built in and cannot be added.");
         errors.AddRange(ScheduleCalculator.Validate(task.Schedule));
-
-        switch (task.Type)
-        {
-            case ScheduledTaskType.Assessment when ScheduledAssessmentTaskExecutor.ResolveAssessmentType(task) == null:
-                errors.Add("Select a valid assessment type.");
-                break;
-            case ScheduledTaskType.Cleanup:
-                try { ScheduledCleanupTaskExecutor.ParseOptions(task); }
-                catch (InvalidOperationException ex) { errors.Add(ex.Message); }
-                break;
-            case ScheduledTaskType.CertificateCheck:
-                try { ScheduledCertificateCheckTaskExecutor.ParseOptions(task); }
-                catch (InvalidOperationException ex) { errors.Add(ex.Message); }
-                break;
-        }
+        if (_executors.TryGetValue(task.Type, out var executor))
+            errors.AddRange(executor.ValidateParameters(task));
         return errors;
     }
 

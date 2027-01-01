@@ -36,7 +36,7 @@ public sealed class AppSettingsWriteTests : IDisposable
             .AddJsonFile("appsettings.json", false, false)
             .AddJsonFile("appsettings.Development.json", true, false).Build();
         var certificates = new CertificateEndpointStore(environment, configuration);
-        var tasks = new ScheduledTaskDefinitionStore(environment, configuration);
+        var tasks = new ScheduledTaskDefinitionStore(environment, configuration, []);
 
         var endpoint = certificates.Save(new MonitoredCertificateEndpoint { Host = "example.test" });
         certificates.SetWarningDays(42);

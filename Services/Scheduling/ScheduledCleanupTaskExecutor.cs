@@ -38,6 +38,12 @@ public sealed class ScheduledCleanupTaskExecutor : IScheduledTaskExecutor
 
     public sealed record CleanupOptions(bool Snapshots, bool Assessments, int? MaxAgeDays, int? KeepLatest, AssessmentType? AssessmentType, bool IncludeManual);
 
+    public IReadOnlyList<string> ValidateParameters(ScheduledTaskDefinition task)
+    {
+        try { ParseOptions(task); return []; }
+        catch (InvalidOperationException ex) { return [ex.Message]; }
+    }
+
     /// <summary>Parses and validates the task parameters; throws <see cref="InvalidOperationException"/> when invalid.</summary>
     public static CleanupOptions ParseOptions(ScheduledTaskDefinition task)
     {

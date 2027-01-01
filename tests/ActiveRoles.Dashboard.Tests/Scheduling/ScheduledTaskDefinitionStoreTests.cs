@@ -83,17 +83,35 @@ public class ScheduledTaskDefinitionStoreTests : IDisposable
         var store = new ScheduledTaskDefinitionStore(_path);
         Assert.Throws<InvalidOperationException>(() => store.Save(Assessment(name: " ")));
 
-        var badType = Assessment();
-        badType.Parameters["AssessmentType"] = "Nope";
-        Assert.NotEmpty(ScheduledTaskDefinitionStore.Validate(badType));
-
         var refresh = Assessment();
         refresh.Type = ScheduledTaskType.DataRefresh;
-        Assert.NotEmpty(ScheduledTaskDefinitionStore.Validate(refresh));
+        Assert.NotEmpty(store.Validate(refresh));
+    }
 
-        var cleanup = new ScheduledTaskDefinition { Name = "c", Type = ScheduledTaskType.Cleanup, Parameters = new() { ["Target"] = "All" } };
-        Assert.NotEmpty(ScheduledTaskDefinitionStore.Validate(cleanup));
-        cleanup.Parameters["KeepLatest"] = "5";
-        Assert.Empty(ScheduledTaskDefinitionStore.Validate(cleanup));
+    [Fact]
+    public void Type_specific_validation_is_delegated_to_the_registered_executor()
+    {
+        var executor = new ValidatingExecutor(ScheduledTaskType.Assessment, "Bad parameter.");
+        var store = new ScheduledTaskDefinitionStore(_path, executors: [executor]);
+        var task = Assessment();
+
+        Assert.Equal("Bad parameter.", Assert.Single(store.Validate(task)));
+        Assert.Same(task, executor.Validated);
+        Assert.Equal("Bad parameter.", Assert.Throws<InvalidOperationException>(() => store.Save(task)).Message);
+        Assert.Empty(new ScheduledTaskDefinitionStore(_path).Validate(task));
+    }
+
+    private sealed class ValidatingExecutor(ScheduledTaskType type, string error) : IScheduledTaskExecutor
+    {
+        public ScheduledTaskDefinition? Validated { get; private set; }
+        public ScheduledTaskType Type => type;
+
+        public IReadOnlyList<string> ValidateParameters(ScheduledTaskDefinition task)
+        {
+            Validated = task;
+            return [error];
+        }
+
+        public Task<string?> ExecuteAsync(ScheduledTaskDefinition task, CancellationToken ct) => Task.FromResult<string?>(null);
     }
 }

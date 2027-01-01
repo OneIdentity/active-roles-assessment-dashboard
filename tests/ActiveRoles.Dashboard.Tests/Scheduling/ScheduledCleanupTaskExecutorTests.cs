@@ -74,6 +74,15 @@ public class ScheduledCleanupTaskExecutorTests : IDisposable
     }
 
     [Fact]
+    public void ValidateParameters_reports_parse_errors()
+    {
+        var task = Task(("Target", "All"));
+        Assert.NotEmpty(_executor.ValidateParameters(task));
+        task.Parameters["KeepLatest"] = "5";
+        Assert.Empty(_executor.ValidateParameters(task));
+    }
+
+    [Fact]
     public void Invalid_assessment_type_is_rejected() =>
         Assert.Throws<InvalidOperationException>(() => ScheduledCleanupTaskExecutor.ParseOptions(
             Task(("Target", "Assessments"), ("MaxAgeDays", "5"), ("AssessmentType", "Bogus"))));
