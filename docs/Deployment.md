@@ -11,7 +11,7 @@ The dashboard is a framework-dependent ASP.NET Core (.NET 11) application hosted
 IIS out-of-process (see [`web.config`](../web.config)). Deployment is automated by
 [`deploy/Publish-ToServer.ps1`](../deploy/Publish-ToServer.ps1), which:
 
-1. Uses Visual Studio MSBuild to restore and publish (Release, framework-dependent).
+1. Uses `dotnet publish` to restore and publish (Release, framework-dependent).
 2. Stops the target IIS application pool to release locked DLLs.
 3. Mirrors the publish output to the target with `robocopy /MIR`, **excluding**
    machine-specific state so redeploys never clobber it:
@@ -42,7 +42,7 @@ Back up both files before migrating; do not copy machine-encrypted secrets betwe
 
 | Requirement | Notes |
 | --- | --- |
-| .NET 11 SDK and Visual Studio MSBuild (on the build machine) | Required to build and publish the project, including its COM references. |
+| .NET 11 SDK and Node.js/npm (on the build machine) | Required to build and publish the project, including the ClientApp front end. |
 | ASP.NET Core 11 Hosting Bundle (on the target) | Required because the app is published framework-dependent. |
 | IIS site + application pool (on the target) | The app pool name is passed to the script. |
 | Remote PowerShell / WinRM to the target | Used to stop/start the app pool remotely. |
