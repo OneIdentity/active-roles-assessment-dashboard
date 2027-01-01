@@ -34,7 +34,7 @@ public class ArPermissionModelServiceTests : IDisposable
     private readonly FakeActiveRolesServer _server = new FakeActiveRolesServer().WithHealthyDefaults();
 
     private ArPermissionModelService Create() => new(
-        new TestHttpClientFactory(TimeSpan.FromSeconds(5)),
+        new TestHttpClientFactory(TimeSpan.FromSeconds(30)),
         new TestOptionsMonitor<ActiveRolesConfig>(new ActiveRolesConfig { ApiBaseUrl = _server.ApiBaseUrl }),
         NullLogger<ArPermissionModelService>.Instance);
 

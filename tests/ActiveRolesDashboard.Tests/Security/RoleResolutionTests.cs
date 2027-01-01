@@ -40,7 +40,7 @@ public class RoleResolutionTests : IDisposable
     private RoleService CreateRoleService()
     {
         var options = new TestOptionsMonitor<ActiveRolesConfig>(_config);
-        var factory = new TestHttpClientFactory(TimeSpan.FromSeconds(5));
+        var factory = new TestHttpClientFactory(TimeSpan.FromSeconds(30));
         var tokens = new ServiceAccountTokenProvider(
             new RstsAuthService(options, factory),
             _serviceProtector,

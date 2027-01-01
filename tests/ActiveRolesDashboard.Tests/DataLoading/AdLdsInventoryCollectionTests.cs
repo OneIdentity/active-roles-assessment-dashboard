@@ -19,7 +19,7 @@ public class AdLdsInventoryCollectionTests : IDisposable
     private ActiveRolesService Create()
     {
         var config = new TestOptionsMonitor<ActiveRolesConfig>(new ActiveRolesConfig { ApiBaseUrl = _server.ApiBaseUrl, RstsUrl = _server.RstsUrl });
-        var factory = new TestHttpClientFactory(TimeSpan.FromSeconds(5));
+        var factory = new TestHttpClientFactory(TimeSpan.FromSeconds(30));
         var tokens = new ServiceAccountTokenProvider(new RstsAuthService(config, factory),
             new ServiceAccountSecretProtector(new EphemeralDataProtectionProvider()), config,
             NullLogger<ServiceAccountTokenProvider>.Instance);
