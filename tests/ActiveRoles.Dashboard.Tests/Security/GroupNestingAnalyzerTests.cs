@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using ActiveRoles.Dashboard.Services;
+using ActiveRoles.Dashboard.Sources.ActiveDirectory;
 
 namespace ActiveRoles.Dashboard.Tests.Security;
 

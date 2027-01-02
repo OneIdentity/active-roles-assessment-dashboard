@@ -1,4 +1,4 @@
-namespace ActiveRoles.Dashboard.Services;
+namespace ActiveRoles.Dashboard.Sources.ActiveDirectory;
 
 /// <summary>
 /// Source-agnostic analysis of a group membership graph (Active Directory or Entra ID).

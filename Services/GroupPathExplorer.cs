@@ -1,3 +1,5 @@
+using ActiveRoles.Dashboard.Sources.ActiveDirectory;
+
 namespace ActiveRoles.Dashboard.Services;
 
 /// <summary>
