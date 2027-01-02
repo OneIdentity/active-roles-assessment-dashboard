@@ -880,8 +880,8 @@
 
 		@if (Model.Definitions is { } defs)
 		{
-			var customDefs = Model.DefinitionEntries.Where(e => e.Origin != ActiveRoles.Dashboard.Services.Definitions.DefinitionOrigin.System).ToList();
-			var systemDefs = Model.DefinitionEntries.Where(e => e.Origin == ActiveRoles.Dashboard.Services.Definitions.DefinitionOrigin.System).ToList();
+			var customDefs = Model.DefinitionEntries.Where(e => e.Origin != ActiveRoles.Dashboard.Definitions.DefinitionOrigin.System).ToList();
+			var systemDefs = Model.DefinitionEntries.Where(e => e.Origin == ActiveRoles.Dashboard.Definitions.DefinitionOrigin.System).ToList();
 			<div class="settings-card" id="definitions">
 				<div class="section-header @(Model.DefinitionMessage is null && Model.DefinitionErrors.Count == 0 ? "collapsed" : "")" onclick="toggleSection(this)">
 					<h2>@Localizer["Card_Definitions"]</h2>

@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using ActiveRoles.Dashboard.Core;
+using ActiveRoles.Dashboard.Definitions;
 using ActiveRoles.Dashboard.Models;
 using static ActiveRoles.Dashboard.Core.ActiveRolesValueParser;
 using Microsoft.Extensions.Logging;
@@ -16,10 +17,10 @@ public class ActiveRolesService
     private readonly IOptionsMonitor<ActiveRolesConfig> _configMonitor;
     private readonly ILogger<ActiveRolesService> _logger;
     private readonly ServiceAccountTokenProvider _serviceTokens;
-    private readonly Definitions.DatasetCollector? _datasetCollector;
-    private readonly Definitions.DefinitionKpiCalculator? _kpiCalculator;
+    private readonly DatasetCollector? _datasetCollector;
+    private readonly DefinitionKpiCalculator? _kpiCalculator;
 
-    public ActiveRolesService(IHttpClientFactory httpClientFactory, IOptionsMonitor<ActiveRolesConfig> configMonitor, ILogger<ActiveRolesService> logger, ServiceAccountTokenProvider serviceTokens, Definitions.DatasetCollector? datasetCollector = null, Definitions.DefinitionKpiCalculator? kpiCalculator = null)
+    public ActiveRolesService(IHttpClientFactory httpClientFactory, IOptionsMonitor<ActiveRolesConfig> configMonitor, ILogger<ActiveRolesService> logger, ServiceAccountTokenProvider serviceTokens, DatasetCollector? datasetCollector = null, DefinitionKpiCalculator? kpiCalculator = null)
     {
         _httpClientFactory = httpClientFactory;
         _configMonitor = configMonitor;
@@ -503,7 +504,7 @@ public class ActiveRolesService
                     }
                 }
 
-                _kpiCalculator.Populate(summary, settings, Definitions.DefinitionKpiCalculator.CreateContext(config, DateTimeOffset.UtcNow, summary.ExcludeFromManagementLinkDns));
+                _kpiCalculator.Populate(summary, settings, DefinitionKpiCalculator.CreateContext(config, DateTimeOffset.UtcNow, summary.ExcludeFromManagementLinkDns));
             }
             catch (Exception ex)
             {
@@ -1770,7 +1771,7 @@ public class ActiveRolesService
                 var conditions = GetAttrValues(i, conditionsAttribute).ToList();
                 if (conditions.All(string.IsNullOrWhiteSpace)) continue;
 
-                var parsed = Definitions.MembershipRuleValidator.Parse(conditions, allowIdu);
+                var parsed = MembershipRuleValidator.Parse(conditions, allowIdu);
                 var problems = new List<string>(parsed.Problems);
                 foreach (var rule in parsed.Rules)
                 {
@@ -1779,7 +1780,7 @@ public class ActiveRolesService
                         classCache[rule.Guid] = classes = await GetObjectClassesAsync(token, rule.Guid);
                     if (classes is null)
                         problems.Add($"Rule {rule.Index} ({rule.Type}): object {rule.Guid} does not exist");
-                    else if (Definitions.MembershipRuleValidator.GroupTargetTypes.Contains(rule.Type) && classes.Count > 0
+                    else if (MembershipRuleValidator.GroupTargetTypes.Contains(rule.Type) && classes.Count > 0
                              && !classes.Contains("group", StringComparer.OrdinalIgnoreCase))
                         problems.Add($"Rule {rule.Index} ({rule.Type}): object {rule.Guid} is not a group");
                 }
@@ -3336,7 +3337,7 @@ public class ActiveRolesService
     /// permission-scope attributes of non-group members in fixed-object datasets.
     /// </summary>
     public Task<IReadOnlyDictionary<string, Core.DatasetResult>> CollectDatasetsAsync(
-        string token, Definitions.DatasetCollector collector, IEnumerable<string> datasetIds, DashboardSummary? summary = null) =>
+        string token, DatasetCollector collector, IEnumerable<string> datasetIds, DashboardSummary? summary = null) =>
         collector.CollectAsync(datasetIds, _configMonitor.CurrentValue, async r =>
         {
             var items = await SearchObjectsAsync(token, r.Base, r.Filter, r.Scope, string.Join(",", r.Attributes), $"Dataset:{r.DatasetId}");
@@ -3357,13 +3358,13 @@ public class ActiveRolesService
                 if (!string.IsNullOrEmpty(dn)) byDn.TryAdd(dn, g);
             }
 
-            return Definitions.MembershipExpander.Expand(items,
+            return MembershipExpander.Expand(items,
                 dn => groups.IndirectByDn.TryGetValue(dn, out var m) ? m : null,
                 dn => byDn.TryGetValue(dn, out var raw) ? raw : null);
         }, new DirectoryLookup(this, token));
 
     /// <summary>Directory lookups for dataset enrichments, reusing the legacy collectors' helpers.</summary>
-    private sealed class DirectoryLookup(ActiveRolesService service, string token) : Definitions.IDirectoryLookup
+    private sealed class DirectoryLookup(ActiveRolesService service, string token) : IDirectoryLookup
     {
         public Task<bool> GuidExistsAsync(string guid) => service.GuidExistsAsync(token, guid);
         public Task<IReadOnlyList<string>?> GetObjectClassesAsync(string guid) => service.GetObjectClassesAsync(token, guid);

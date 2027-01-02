@@ -1,9 +1,9 @@
 using System.Net;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using ActiveRoles.Dashboard.Definitions;
 using ActiveRoles.Dashboard.Pages;
 using ActiveRoles.Dashboard.Services;
-using ActiveRoles.Dashboard.Services.Definitions;
 using ActiveRoles.Dashboard.Tests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 

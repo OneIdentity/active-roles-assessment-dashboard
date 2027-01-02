@@ -1,5 +1,6 @@
 ﻿using System.Text.Json;
 using ActiveRoles.Dashboard.Core;
+using ActiveRoles.Dashboard.Definitions;
 using ActiveRoles.Dashboard.Models;
 
 namespace ActiveRoles.Dashboard.Services;
@@ -15,7 +16,7 @@ namespace ActiveRoles.Dashboard.Services;
 /// security-health signals are scoped by domain visibility (the set of domains the viewer can see).
 /// </summary>
 public sealed class PerUserDashboardFilter(
-    Definitions.DefinitionKpiCalculator? kpiCalculator = null,
+    DefinitionKpiCalculator? kpiCalculator = null,
     Microsoft.Extensions.Options.IOptionsMonitor<ActiveRolesConfig>? config = null)
 {
     /// <summary>
@@ -137,7 +138,7 @@ public sealed class PerUserDashboardFilter(
     {
         if (kpiCalculator == null || superset.KpiResults.Count == 0) return filtered;
 
-        var context = Definitions.DefinitionKpiCalculator.CreateContext(config?.CurrentValue ?? new ActiveRolesConfig(), DateTimeOffset.UtcNow, superset.ExcludeFromManagementLinkDns);
+        var context = DefinitionKpiCalculator.CreateContext(config?.CurrentValue ?? new ActiveRolesConfig(), DateTimeOffset.UtcNow, superset.ExcludeFromManagementLinkDns);
         kpiCalculator.Populate(filtered, kpi => superset.KpiResults.ContainsKey(kpi.Id), context);
         return filtered;
     }

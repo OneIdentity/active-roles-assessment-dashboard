@@ -1,5 +1,5 @@
 using System.Reflection;
-using ActiveRoles.Dashboard.Models.Definitions;
+using ActiveRoles.Dashboard.Definitions;
 using Xunit;
 
 namespace ActiveRoles.Dashboard.Tests.Definitions;

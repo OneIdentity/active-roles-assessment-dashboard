@@ -1,10 +1,9 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using ActiveRoles.Dashboard.Core;
+using ActiveRoles.Dashboard.Definitions;
 using ActiveRoles.Dashboard.Models;
-using ActiveRoles.Dashboard.Models.Definitions;
 using ActiveRoles.Dashboard.Services;
-using ActiveRoles.Dashboard.Services.Definitions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;

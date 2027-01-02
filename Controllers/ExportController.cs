@@ -1,5 +1,6 @@
 ﻿using System.Text.Json;
 using ActiveRoles.Dashboard.Core;
+using ActiveRoles.Dashboard.Definitions;
 using ActiveRoles.Dashboard.Models;
 using ActiveRoles.Dashboard.Services;
 using ActiveRoles.Dashboard.Services.Reporting;
@@ -20,9 +21,9 @@ public class ExportController : ControllerBase
     private readonly PerUserSummaryCache _summaryCache;
     private readonly RoleService _roleService;
     private readonly Microsoft.Extensions.Options.IOptionsMonitor<ActiveRolesConfig> _arConfig;
-    private readonly Services.Definitions.DefinitionKpiCalculator? _kpiCalculator;
+    private readonly DefinitionKpiCalculator? _kpiCalculator;
 
-    public ExportController(ReportBuilder reportBuilder, ReportExporterFactory exporterFactory, UserSettingsService userSettings, ActiveRolesService activeRoles, PerUserSummaryCache summaryCache, RoleService roleService, Microsoft.Extensions.Options.IOptionsMonitor<ActiveRolesConfig> arConfig, Services.Definitions.DefinitionKpiCalculator? kpiCalculator = null)
+    public ExportController(ReportBuilder reportBuilder, ReportExporterFactory exporterFactory, UserSettingsService userSettings, ActiveRolesService activeRoles, PerUserSummaryCache summaryCache, RoleService roleService, Microsoft.Extensions.Options.IOptionsMonitor<ActiveRolesConfig> arConfig, DefinitionKpiCalculator? kpiCalculator = null)
     {
         _arConfig = arConfig;
         _kpiCalculator = kpiCalculator;
@@ -101,7 +102,7 @@ public class ExportController : ControllerBase
         // what the user is viewing. Licensing metrics are then restored from the unfiltered calculation.
         var segmentFilter = SegmentFilterSession.Get(HttpContext.Session);
         summary.ApplySegmentFilter(segmentFilter);
-        _kpiCalculator?.Reevaluate(summary, Services.Definitions.DefinitionKpiCalculator.CreateContext(_arConfig.CurrentValue, DateTimeOffset.UtcNow, summary.ExcludeFromManagementLinkDns));
+        _kpiCalculator?.Reevaluate(summary, DefinitionKpiCalculator.CreateContext(_arConfig.CurrentValue, DateTimeOffset.UtcNow, summary.ExcludeFromManagementLinkDns));
         if (licensingReview is not null && licensingSources is not null)
             LicensingKpiProjection.Apply(summary, licensingReview, licensingSources, settings);
         else if (!fullVisibility && summary.LicensingVisible && LicensingKpiProjection.RequiresIdentityData(settings))

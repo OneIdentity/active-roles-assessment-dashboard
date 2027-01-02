@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using ActiveRoles.Dashboard.Core;
-using ActiveRoles.Dashboard.Models.Definitions;
+using ActiveRoles.Dashboard.Definitions;
 
 namespace ActiveRoles.Dashboard.Services;
 

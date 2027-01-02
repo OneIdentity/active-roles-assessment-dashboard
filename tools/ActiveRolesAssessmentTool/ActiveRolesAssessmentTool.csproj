@@ -25,8 +25,7 @@
   <ItemGroup>
 	<Compile Include="$(SharedRoot)src\ActiveRoles.Dashboard.Core\**\*.cs" Exclude="$(SharedRoot)src\ActiveRoles.Dashboard.Core\Segments\SegmentFilterState.cs;$(SharedRoot)src\ActiveRoles.Dashboard.Core\Services\AppSettingsPath.cs" Link="Shared\Core\%(RecursiveDir)%(Filename)%(Extension)" />
 	<Compile Include="$(SharedRoot)Models\KpiThresholdDefaults.cs" Link="Shared\Models\KpiThresholdDefaults.cs" />
-	<Compile Include="$(SharedRoot)Models\Definitions\**\*.cs" Link="Shared\Models\Definitions\%(RecursiveDir)%(Filename)%(Extension)" />
-	<Compile Include="$(SharedRoot)Services\Definitions\**\*.cs" Link="Shared\Services\Definitions\%(RecursiveDir)%(Filename)%(Extension)" />
+	<Compile Include="$(SharedRoot)src\ActiveRoles.Dashboard.Definitions\**\*.cs" Link="Shared\Definitions\%(RecursiveDir)%(Filename)%(Extension)" />
 	<Compile Include="$(SharedRoot)Models\AssessmentModels.cs" Link="Shared\Models\AssessmentModels.cs" />
 	<Compile Include="$(SharedRoot)Models\Users\**\*.cs" Link="Shared\Models\Users\%(RecursiveDir)%(Filename)%(Extension)" />
 	<Compile Include="$(SharedRoot)Models\ScheduledTaskModels.cs" Link="Shared\Models\ScheduledTaskModels.cs" />

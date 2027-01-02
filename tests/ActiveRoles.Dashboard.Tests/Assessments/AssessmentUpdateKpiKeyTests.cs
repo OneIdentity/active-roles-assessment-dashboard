@@ -1,7 +1,7 @@
 using ActiveRoles.Dashboard.Core;
+using ActiveRoles.Dashboard.Definitions;
 using ActiveRoles.Dashboard.Models;
 using ActiveRoles.Dashboard.Models.AssessmentUpdates;
-using ActiveRoles.Dashboard.Models.Definitions;
 using ActiveRoles.Dashboard.Services;
 using ActiveRoles.Dashboard.Tests.Definitions;
 

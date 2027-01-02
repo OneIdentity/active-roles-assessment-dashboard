@@ -1,7 +1,6 @@
 ﻿using ActiveRoles.Dashboard.Core;
+using ActiveRoles.Dashboard.Definitions;
 using ActiveRoles.Dashboard.Models;
-using ActiveRoles.Dashboard.Models.Definitions;
-using ActiveRoles.Dashboard.Models.Definitions.Evaluation;
 using ActiveRoles.Dashboard.Services;
 using ActiveRoles.Dashboard.Tests.Infrastructure;
 using Microsoft.AspNetCore.DataProtection;
@@ -37,8 +36,8 @@ public sealed class DefinitionParityTests : IDisposable
             config,
             NullLogger<ServiceAccountTokenProvider>.Instance);
         var registry = Registry();
-        var calculator = new ActiveRoles.Dashboard.Services.Definitions.DefinitionKpiCalculator(registry, new KpiEvaluator(new KpiFunctionRegistry()));
-        var collector = new ActiveRoles.Dashboard.Services.Definitions.DatasetCollector(registry, NullLogger<ActiveRoles.Dashboard.Services.Definitions.DatasetCollector>.Instance);
+        var calculator = new ActiveRoles.Dashboard.Definitions.DefinitionKpiCalculator(registry, new KpiEvaluator(new KpiFunctionRegistry()));
+        var collector = new ActiveRoles.Dashboard.Definitions.DatasetCollector(registry, NullLogger<ActiveRoles.Dashboard.Definitions.DatasetCollector>.Instance);
         var service = new ActiveRolesService(factory, config, NullLogger<ActiveRolesService>.Instance, tokens, kpiCalculator: calculator, datasetCollector: collector);
         return await service.GetDashboardSummaryAsync(FakeActiveRolesServer.ValidToken);
     }

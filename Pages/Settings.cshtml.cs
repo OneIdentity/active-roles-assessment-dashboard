@@ -28,8 +28,8 @@ public partial class SettingsModel : PageModel
     private readonly IOptionsMonitor<CertificateMonitoringConfig> _certificatesConfig;
 
     public SettingsModel(IOptionsMonitor<ActiveRolesConfig> arConfig, UserSettingsService userSettingsService, IWebHostEnvironment env, IStringLocalizer<SettingsModel> localizer, PerUserSummaryCache summaryCache, ServiceAccountSecretProtector secretProtector, RoleService roleService, DirectoryFactsResolver directoryFacts,
-        ActiveRoles.Dashboard.Models.Definitions.DefinitionStore definitionStore, IHostApplicationLifetime lifetime,
-        ActiveRoles.Dashboard.Services.Definitions.DefinitionAdminService definitionAdmin,
+        ActiveRoles.Dashboard.Definitions.DefinitionStore definitionStore, IHostApplicationLifetime lifetime,
+        ActiveRoles.Dashboard.Definitions.DefinitionAdminService definitionAdmin,
         AssessmentUpdateStore assessmentUpdates,
         ActiveRoles.Dashboard.Services.Notifications.SmtpSecretProtector smtpProtector,
         ActiveRoles.Dashboard.Services.Notifications.SmtpEmailSender emailSender,
@@ -59,9 +59,9 @@ public partial class SettingsModel : PageModel
 
     private readonly RoleService _roleService;
     private readonly DirectoryFactsResolver _directoryFacts;
-    private readonly ActiveRoles.Dashboard.Models.Definitions.DefinitionStore _definitionStore;
+    private readonly ActiveRoles.Dashboard.Definitions.DefinitionStore _definitionStore;
     private readonly IHostApplicationLifetime _lifetime;
-    private readonly ActiveRoles.Dashboard.Services.Definitions.DefinitionAdminService _definitionAdmin;
+    private readonly ActiveRoles.Dashboard.Definitions.DefinitionAdminService _definitionAdmin;
     private readonly AssessmentUpdateStore _assessmentUpdates;
 
     [BindProperty]

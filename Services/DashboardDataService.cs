@@ -1,5 +1,6 @@
 ﻿using System.Text.Json;
 using ActiveRoles.Dashboard.Core;
+using ActiveRoles.Dashboard.Definitions;
 using ActiveRoles.Dashboard.Models;
 using Microsoft.Extensions.Options;
 
@@ -52,7 +53,7 @@ public sealed class DashboardDataService
     private readonly PerUserSummaryCache _userSummaryCache;
     private readonly RoleService _roleService;
     private readonly DirectoryFactsResolver _directoryFacts;
-    private readonly Definitions.DefinitionKpiCalculator? _kpiCalculator;
+    private readonly DefinitionKpiCalculator? _kpiCalculator;
 
     public DashboardDataService(
         ActiveRolesService arService,
@@ -65,7 +66,7 @@ public sealed class DashboardDataService
         PerUserSummaryCache userSummaryCache,
         RoleService roleService,
         DirectoryFactsResolver directoryFacts,
-        Definitions.DefinitionKpiCalculator? kpiCalculator = null)
+        DefinitionKpiCalculator? kpiCalculator = null)
     {
         _arService = arService;
         _userSettingsService = userSettingsService;
@@ -376,7 +377,7 @@ public sealed class DashboardDataService
     private void WithoutAdLdsTotals(DashboardSummary summary)
     {
         summary.AdLdsTotals = new AdLdsOverviewTotals();
-        var context = Definitions.DefinitionKpiCalculator.CreateContext(_arConfig.CurrentValue, DateTimeOffset.UtcNow, summary.ExcludeFromManagementLinkDns);
+        var context = DefinitionKpiCalculator.CreateContext(_arConfig.CurrentValue, DateTimeOffset.UtcNow, summary.ExcludeFromManagementLinkDns);
         _kpiCalculator?.Refresh(summary, context, summary.AdLdsTotals.ToDatasets(), AdLdsOverviewTotals.KpiIds);
     }
 
@@ -488,7 +489,7 @@ public sealed class DashboardDataService
         };
 
         summary.ApplySegmentFilter(filter);
-        var context = Definitions.DefinitionKpiCalculator.CreateContext(_arConfig.CurrentValue, DateTimeOffset.UtcNow, summary.ExcludeFromManagementLinkDns);
+        var context = DefinitionKpiCalculator.CreateContext(_arConfig.CurrentValue, DateTimeOffset.UtcNow, summary.ExcludeFromManagementLinkDns);
         if (onlyKpiId is null)
             _kpiCalculator?.Reevaluate(summary, context);
         else

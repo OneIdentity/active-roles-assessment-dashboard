@@ -355,25 +355,25 @@ public class PermissionFilteringTests
     [Fact]
     public void Definition_datasets_are_filtered_and_kpi_results_recomputed_per_viewer()
     {
-        var registry = new ActiveRoles.Dashboard.Models.Definitions.DefinitionRegistry(new ActiveRoles.Dashboard.Models.Definitions.DefinitionSet
+        var registry = new ActiveRoles.Dashboard.Definitions.DefinitionRegistry(new ActiveRoles.Dashboard.Definitions.DefinitionSet
         {
-            Categories = [new ActiveRoles.Dashboard.Models.Definitions.CategoryDefinition { Id = "Cat", DashboardId = "Main" }],
+            Categories = [new ActiveRoles.Dashboard.Definitions.CategoryDefinition { Id = "Cat", DashboardId = "Main" }],
             Kpis =
             [
-                new ActiveRoles.Dashboard.Models.Definitions.DerivedKpi
+                new ActiveRoles.Dashboard.Definitions.DerivedKpi
                 {
                     Id = "AllExtra", CategoryId = "Cat", SourceDatasetId = "Extra",
-                    Evaluation = new ActiveRoles.Dashboard.Models.Definitions.EvaluationDefinition()
+                    Evaluation = new ActiveRoles.Dashboard.Definitions.EvaluationDefinition()
                 },
-                new ActiveRoles.Dashboard.Models.Definitions.DerivedKpi
+                new ActiveRoles.Dashboard.Definitions.DerivedKpi
                 {
                     Id = "AllUsers", CategoryId = "Cat", SourceDatasetId = "ADUserAccounts",
-                    Evaluation = new ActiveRoles.Dashboard.Models.Definitions.EvaluationDefinition()
+                    Evaluation = new ActiveRoles.Dashboard.Definitions.EvaluationDefinition()
                 }
             ]
         });
-        var calculator = new ActiveRoles.Dashboard.Services.Definitions.DefinitionKpiCalculator(registry,
-            new ActiveRoles.Dashboard.Models.Definitions.Evaluation.KpiEvaluator(new ActiveRoles.Dashboard.Models.Definitions.Evaluation.KpiFunctionRegistry()));
+        var calculator = new ActiveRoles.Dashboard.Definitions.DefinitionKpiCalculator(registry,
+            new ActiveRoles.Dashboard.Definitions.KpiEvaluator(new ActiveRoles.Dashboard.Definitions.KpiFunctionRegistry()));
         var superset = Superset();
         superset.CollectedDatasets["Extra"] = new([Raw("visible-user", "user", UsersLink), Raw("hidden", "user", OtherTrusteeLink)], null);
         calculator.Populate(superset, new KpiSettings(), new() { Now = DateTimeOffset.UtcNow });

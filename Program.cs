@@ -135,16 +135,16 @@ builder.Services.AddSingleton<AssessmentService>();
 builder.Services.AddSingleton<MitreExposureService>();
 
 // KPI/category definitions: embedded files plus App_Data\Definitions overrides, applied at startup.
-builder.Services.AddSingleton(sp => new ActiveRoles.Dashboard.Models.Definitions.DefinitionStore(
+builder.Services.AddSingleton(sp => new ActiveRoles.Dashboard.Definitions.DefinitionStore(
     Path.Combine(builder.Environment.ContentRootPath, "App_Data", "Definitions"),
-    sp.GetRequiredService<ILogger<ActiveRoles.Dashboard.Models.Definitions.DefinitionStore>>()));
-builder.Services.AddSingleton(sp => sp.GetRequiredService<ActiveRoles.Dashboard.Models.Definitions.DefinitionStore>().Registry);
-builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Definitions.DefinitionAdminService>();
-builder.Services.AddSingleton(sp => new ActiveRoles.Dashboard.Models.Definitions.Evaluation.KpiFunctionRegistry(
-    sp.GetServices<ActiveRoles.Dashboard.Models.Definitions.Evaluation.IKpiFunction>()));
-builder.Services.AddSingleton<ActiveRoles.Dashboard.Models.Definitions.Evaluation.KpiEvaluator>();
-builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Definitions.DatasetCollector>();
-builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Definitions.DefinitionKpiCalculator>();
+    sp.GetRequiredService<ILogger<ActiveRoles.Dashboard.Definitions.DefinitionStore>>()));
+builder.Services.AddSingleton(sp => sp.GetRequiredService<ActiveRoles.Dashboard.Definitions.DefinitionStore>().Registry);
+builder.Services.AddSingleton<ActiveRoles.Dashboard.Definitions.DefinitionAdminService>();
+builder.Services.AddSingleton(sp => new ActiveRoles.Dashboard.Definitions.KpiFunctionRegistry(
+    sp.GetServices<ActiveRoles.Dashboard.Definitions.IKpiFunction>()));
+builder.Services.AddSingleton<ActiveRoles.Dashboard.Definitions.KpiEvaluator>();
+builder.Services.AddSingleton<ActiveRoles.Dashboard.Definitions.DatasetCollector>();
+builder.Services.AddSingleton<ActiveRoles.Dashboard.Definitions.DefinitionKpiCalculator>();
 
 // Shared-superset cache, service-account collection, and per-user AR permission filtering.
 builder.Services.AddSingleton<DashboardCacheHolder>();
@@ -274,8 +274,8 @@ var app = builder.Build();
 
 // Load and validate definitions at startup so invalid embedded definitions fail fast, then
 // project them onto the runtime KPI/category/chart lists.
-ActiveRoles.Dashboard.Models.Definitions.DefinitionCatalog.Apply(
-    app.Services.GetRequiredService<ActiveRoles.Dashboard.Models.Definitions.DefinitionStore>().Registry);
+ActiveRoles.Dashboard.Definitions.DefinitionCatalog.Apply(
+    app.Services.GetRequiredService<ActiveRoles.Dashboard.Definitions.DefinitionStore>().Registry);
 
 // Wire the static KPI/category localizer so KpiInfo/CategoryInfo display names
 // (which are static readonly and cannot use DI) resolve from resources at read-time.

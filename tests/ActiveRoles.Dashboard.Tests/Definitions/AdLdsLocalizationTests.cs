@@ -4,7 +4,7 @@ using System.Resources;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using ActiveRoles.Dashboard.Core;
-using ActiveRoles.Dashboard.Models.Definitions;
+using ActiveRoles.Dashboard.Definitions;
 using ActiveRoles.Dashboard.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 

@@ -1,10 +1,8 @@
 ﻿using System.Text.Json;
 using ActiveRoles.Dashboard.Core;
+using ActiveRoles.Dashboard.Definitions;
 using ActiveRoles.Dashboard.Models;
-using ActiveRoles.Dashboard.Models.Definitions;
-using ActiveRoles.Dashboard.Models.Definitions.Evaluation;
 using ActiveRoles.Dashboard.Services;
-using ActiveRoles.Dashboard.Services.Definitions;
 using ActiveRoles.Dashboard.Services.Reporting;
 using ActiveRoles.Dashboard.Tests.Infrastructure;
 using Microsoft.AspNetCore.Hosting;

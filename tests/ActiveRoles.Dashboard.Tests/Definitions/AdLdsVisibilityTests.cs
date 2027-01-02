@@ -1,6 +1,6 @@
 using System.Text.Json;
 using ActiveRoles.Dashboard.Core;
-using ActiveRoles.Dashboard.Models.Definitions;
+using ActiveRoles.Dashboard.Definitions;
 using ActiveRoles.Dashboard.Services;
 
 namespace ActiveRoles.Dashboard.Tests.Definitions;

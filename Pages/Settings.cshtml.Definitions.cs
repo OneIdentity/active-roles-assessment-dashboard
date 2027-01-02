@@ -5,13 +5,13 @@ namespace ActiveRoles.Dashboard.Pages;
 public partial class SettingsModel
 {
     /// <summary>Custom and built-in definitions shown in the admin list.</summary>
-    public IReadOnlyList<ActiveRoles.Dashboard.Services.Definitions.DefinitionEntry> DefinitionEntries { get; private set; } = [];
+    public IReadOnlyList<ActiveRoles.Dashboard.Definitions.DefinitionEntry> DefinitionEntries { get; private set; } = [];
 
     public string? DefinitionMessage { get; private set; }
 
     public IReadOnlyList<string> DefinitionErrors { get; private set; } = [];
 
-    public async Task<IActionResult> OnPostRemoveDefinitionAsync(ActiveRoles.Dashboard.Services.Definitions.DefinitionKind kind, string id)
+    public async Task<IActionResult> OnPostRemoveDefinitionAsync(ActiveRoles.Dashboard.Definitions.DefinitionKind kind, string id)
     {
         await ResolvePermissionsAsync();
         if (!IsActiveRolesAdmin)

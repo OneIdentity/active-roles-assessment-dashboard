@@ -1,7 +1,6 @@
 using System.Text.Json.Nodes;
-using ActiveRoles.Dashboard.Models.Definitions;
+using ActiveRoles.Dashboard.Definitions;
 using ActiveRoles.Dashboard.Pages;
-using ActiveRoles.Dashboard.Services.Definitions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
