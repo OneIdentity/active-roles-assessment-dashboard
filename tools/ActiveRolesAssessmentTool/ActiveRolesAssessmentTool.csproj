@@ -24,20 +24,12 @@
   <!-- Shared dashboard source compiled into the tool unchanged. -->
   <ItemGroup>
 	<Compile Include="$(SharedRoot)src\ActiveRoles.Dashboard.Core\**\*.cs" Exclude="$(SharedRoot)src\ActiveRoles.Dashboard.Core\Segments\SegmentFilterState.cs;$(SharedRoot)src\ActiveRoles.Dashboard.Core\Services\AppSettingsPath.cs" Link="Shared\Core\%(RecursiveDir)%(Filename)%(Extension)" />
-	<Compile Include="$(SharedRoot)Models\KpiThresholdDefaults.cs" Link="Shared\Models\KpiThresholdDefaults.cs" />
+	<Compile Include="$(SharedRoot)src\ActiveRoles.Dashboard.Assessments\**\*.cs" Exclude="$(SharedRoot)src\ActiveRoles.Dashboard.Assessments\Services\MitreExposureService.cs;$(SharedRoot)src\ActiveRoles.Dashboard.Assessments\Services\MitreLocalizer.cs;$(SharedRoot)src\ActiveRoles.Dashboard.Assessments\Reporting\AssessmentReportBuilder.cs" Link="Shared\Assessments\%(RecursiveDir)%(Filename)%(Extension)" />
 	<Compile Include="$(SharedRoot)src\ActiveRoles.Dashboard.Definitions\**\*.cs" Link="Shared\Definitions\%(RecursiveDir)%(Filename)%(Extension)" />
-	<Compile Include="$(SharedRoot)Models\AssessmentModels.cs" Link="Shared\Models\AssessmentModels.cs" />
 	<Compile Include="$(SharedRoot)Models\Users\**\*.cs" Link="Shared\Models\Users\%(RecursiveDir)%(Filename)%(Extension)" />
 	<Compile Include="$(SharedRoot)Models\ScheduledTaskModels.cs" Link="Shared\Models\ScheduledTaskModels.cs" />
 	<Compile Include="$(SharedRoot)Models\CertificateMonitoringModels.cs" Link="Shared\Models\CertificateMonitoringModels.cs" />
 	<Compile Include="$(SharedRoot)Services\Certificates\CertificateInspector.cs" Link="Shared\Services\Certificates\CertificateInspector.cs" />
-	<Compile Include="$(SharedRoot)Services\KpiThresholdService.cs" Link="Shared\Services\KpiThresholdService.cs" />
-	<Compile Include="$(SharedRoot)Models\MitreModels.cs" Link="Shared\Models\MitreModels.cs" />
-	<Compile Include="$(SharedRoot)Services\AssessmentLocalizer.cs" Link="Shared\Services\AssessmentLocalizer.cs" />
-	<Compile Include="$(SharedRoot)Models\AssessmentUpdates\AssessmentUpdatePack.cs" Link="Shared\Models\AssessmentUpdates\AssessmentUpdatePack.cs" />
-	<Compile Include="$(SharedRoot)Services\AssessmentService.cs" Link="Shared\Services\AssessmentService.cs" />
-	<Compile Include="$(SharedRoot)Services\AssessmentRuleProvider.cs" Link="Shared\Services\AssessmentRuleProvider.cs" />
-	<Compile Include="$(SharedRoot)Services\AssessmentUpdateStore.cs" Link="Shared\Services\AssessmentUpdateStore.cs" />
   </ItemGroup>
 
   <ItemGroup>

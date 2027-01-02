@@ -1,3 +1,4 @@
+using ActiveRoles.Dashboard.Assessments;
 using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models;
 using Microsoft.Extensions.Options;
@@ -43,7 +44,7 @@ public sealed class ScheduledSnapshotTaskExecutor : IScheduledTaskExecutor
 
 /// <summary>
 /// Evaluates and saves an assessment from the shared service-account dashboard cache.
-/// Required parameter <c>AssessmentType</c> (an <see cref="Models.AssessmentType"/> name);
+/// Required parameter <c>AssessmentType</c> (an <see cref="AssessmentType"/> name);
 /// optional <c>Label</c>.
 /// </summary>
 public sealed class ScheduledAssessmentTaskExecutor : IScheduledTaskExecutor

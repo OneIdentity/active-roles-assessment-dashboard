@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Xml.Linq;
+using ActiveRoles.Dashboard.Assessments;
 using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models;
 using ActiveRoles.Dashboard.Services;

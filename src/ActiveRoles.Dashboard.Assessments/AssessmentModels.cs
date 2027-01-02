@@ -1,6 +1,6 @@
 using ActiveRoles.Dashboard.Core;
 
-namespace ActiveRoles.Dashboard.Models;
+namespace ActiveRoles.Dashboard.Assessments;
 
 /// <summary>
 /// The subject area an assessment targets. A rule may apply to more than one type
@@ -70,7 +70,7 @@ public static class AssessmentTypeInfo
     };
 
     public static string DisplayName(AssessmentType type) =>
-        Services.AssessmentLocalizer.Localize($"AssessmentName_{type}", DisplayNameEnglish(type));
+        AssessmentLocalizer.Localize($"AssessmentName_{type}", DisplayNameEnglish(type));
 
     /// <summary>English source-of-truth name used as the fallback when no localized value exists.</summary>
     private static string DisplayNameEnglish(AssessmentType type) => type switch
@@ -114,7 +114,7 @@ public static class AssessmentTypeInfo
         var english = DescriptionEnglish(type);
         return string.IsNullOrEmpty(english)
             ? string.Empty
-            : Services.AssessmentLocalizer.Localize($"AssessmentScope_{type}", english);
+            : AssessmentLocalizer.Localize($"AssessmentScope_{type}", english);
     }
 
     /// <summary>English source-of-truth scope text used as the fallback when no localized value exists.</summary>
@@ -1721,7 +1721,7 @@ public class AssessmentCheck
     public bool RecommendationFromUpdate { get; set; }
 
     /// <summary>Per-culture text supplied by an update pack, persisted so historical runs render consistently.</summary>
-    public Dictionary<string, ActiveRoles.Dashboard.Models.AssessmentUpdates.AssessmentRuleText>? LocalizedText { get; set; }
+    public Dictionary<string, AssessmentRuleText>? LocalizedText { get; set; }
 }
 
 public class AssessmentCategory

@@ -1,8 +1,7 @@
 using ActiveRoles.Dashboard.Core;
-using ActiveRoles.Dashboard.Models;
 using Microsoft.Extensions.Options;
 
-namespace ActiveRoles.Dashboard.Services;
+namespace ActiveRoles.Dashboard.Assessments;
 
 /// <summary>
 /// Central resolver for configurable KPI thresholds (ActiveRoles:KpiThresholds). When a KPI has

@@ -1,8 +1,7 @@
 using System.Globalization;
-using ActiveRoles.Dashboard.Models;
 using Microsoft.Extensions.Localization;
 
-namespace ActiveRoles.Dashboard.Services;
+namespace ActiveRoles.Dashboard.Assessments;
 
 /// <summary>
 /// Marker type for the shared MITRE ATT&amp;CK resource set

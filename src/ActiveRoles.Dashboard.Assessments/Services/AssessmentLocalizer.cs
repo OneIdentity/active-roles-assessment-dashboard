@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text;
 using Microsoft.Extensions.Localization;
 
-namespace ActiveRoles.Dashboard.Services;
+namespace ActiveRoles.Dashboard.Assessments;
 
 /// <summary>
 /// Marker type used to locate the shared assessment resource set
@@ -62,19 +62,19 @@ public static class AssessmentLocalizer
     /// parent) wins; when a pack changed the title but has no text for the culture, the persisted
     /// title is used instead of a resource translation that may describe the old rule.
     /// </summary>
-    public static string Title(ActiveRoles.Dashboard.Models.AssessmentCheck? check, string ruleId, string fallback) =>
+    public static string Title(AssessmentCheck? check, string ruleId, string fallback) =>
         check == null ? Title(ruleId, fallback)
         : PackText(check, t => t.Title) ?? (check.TitleFromUpdate ? fallback : Title(ruleId, fallback));
 
-    /// <summary>Title for a check (see <see cref="Title(ActiveRoles.Dashboard.Models.AssessmentCheck?, string, string)"/>).</summary>
-    public static string Title(ActiveRoles.Dashboard.Models.AssessmentCheck check) => Title(check, check.RuleId, check.Title);
+    /// <summary>Title for a check (see <see cref="Title(AssessmentCheck?, string, string)"/>).</summary>
+    public static string Title(AssessmentCheck check) => Title(check, check.RuleId, check.Title);
 
     /// <summary>Recommendation for a check, with the same update-pack precedence as titles.</summary>
-    public static string Recommendation(ActiveRoles.Dashboard.Models.AssessmentCheck check) =>
+    public static string Recommendation(AssessmentCheck check) =>
         PackText(check, t => t.Recommendation)
         ?? (check.RecommendationFromUpdate ? check.Recommendation : Recommendation(check.RuleId, check.Recommendation));
 
-    private static string? PackText(ActiveRoles.Dashboard.Models.AssessmentCheck check, Func<ActiveRoles.Dashboard.Models.AssessmentUpdates.AssessmentRuleText, string?> pick)
+    private static string? PackText(AssessmentCheck check, Func<AssessmentRuleText, string?> pick)
     {
         if (check.LocalizedText is not { Count: > 0 } texts)
             return null;

@@ -64,17 +64,17 @@
                 @if (Model.History.Count > 0)
                 {
                     <span class="snap-action-divider" aria-hidden="true"></span>
-                    <button type="button" class="chart-visibility-toggle" aria-pressed="true" aria-controls="asmtTrendCard" title="@Localizer["ScoreTrend", Models.AssessmentTypeInfo.DisplayName(Model.Type)]" aria-label="@Localizer["ScoreTrend", Models.AssessmentTypeInfo.DisplayName(Model.Type)]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m5 16 5-5 4 3 6-7"/><circle cx="20" cy="7" r="1"/></svg></button>
-                    <button type="button" class="chart-visibility-toggle" aria-pressed="true" aria-controls="asmtCompositionCard" title="@Localizer["CheckComposition", Models.AssessmentTypeInfo.DisplayName(Model.Type)]" aria-label="@Localizer["CheckComposition", Models.AssessmentTypeInfo.DisplayName(Model.Type)]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M6 17v-4h3v4zM11 17V9h3v8zM16 17V5h3v12z"/><path d="M6 15h3M11 14h3M16 12h3"/></svg></button>
+                    <button type="button" class="chart-visibility-toggle" aria-pressed="true" aria-controls="asmtTrendCard" title="@Localizer["ScoreTrend", AssessmentTypeInfo.DisplayName(Model.Type)]" aria-label="@Localizer["ScoreTrend", AssessmentTypeInfo.DisplayName(Model.Type)]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m5 16 5-5 4 3 6-7"/><circle cx="20" cy="7" r="1"/></svg></button>
+                    <button type="button" class="chart-visibility-toggle" aria-pressed="true" aria-controls="asmtCompositionCard" title="@Localizer["CheckComposition", AssessmentTypeInfo.DisplayName(Model.Type)]" aria-label="@Localizer["CheckComposition", AssessmentTypeInfo.DisplayName(Model.Type)]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M6 17v-4h3v4zM11 17V9h3v8zM16 17V5h3v12z"/><path d="M6 15h3M11 14h3M16 12h3"/></svg></button>
                 }
             </div>
         </div>
         <label class="asmt-type-field">
             <span>@Localizer["AssessmentType"]</span>
             <select class="snap-input" id="asmtTypeSelect" data-base="@(pathBase)/Assessments" data-membership-pending="@(Model.EntraMembershipDataPending ? "true" : "false")">
-                @foreach (var t in Models.AssessmentTypeInfo.All.OrderBy(x => Models.AssessmentTypeInfo.DisplayName(x), StringComparer.OrdinalIgnoreCase))
+                @foreach (var t in AssessmentTypeInfo.All.OrderBy(x => AssessmentTypeInfo.DisplayName(x), StringComparer.OrdinalIgnoreCase))
                 {
-                    <option value="@t" selected="@(t == Model.Type)" data-entra-dependent="@(Models.AssessmentRuleLibrary.DependsOnEntraGroupMembership(t) ? "true" : "false")">@Models.AssessmentTypeInfo.DisplayName(t)</option>
+                    <option value="@t" selected="@(t == Model.Type)" data-entra-dependent="@(AssessmentRuleLibrary.DependsOnEntraGroupMembership(t) ? "true" : "false")">@AssessmentTypeInfo.DisplayName(t)</option>
                 }
             </select>
         </label>
@@ -117,7 +117,7 @@
             <input type="hidden" name="Type" value="@Model.Type" />
             <div class="iris-sidesheet-header"><h2 id="asmtRunTitle">@Localizer["RunAssessment"]</h2><button type="button" class="iris-sidesheet-close" data-sheet-close aria-label="@Localizer["Cancel"]">&times;</button></div>
             <div class="iris-sidesheet-body">
-                <p>@Localizer["AssessmentType"]: @Models.AssessmentTypeInfo.DisplayName(Model.Type)</p>
+                <p>@Localizer["AssessmentType"]: @AssessmentTypeInfo.DisplayName(Model.Type)</p>
                 <label class="snap-field"><span>@Localizer["LabelOptional"]</span><input type="text" name="label" maxlength="80" placeholder="@Localizer["LabelPlaceholder"]" class="snap-input" /></label>
             </div>
             <div class="iris-sidesheet-footer"><button type="button" class="snap-btn" data-sheet-close>@Localizer["Cancel"]</button><button type="submit" class="snap-btn snap-btn-primary" id="asmtRunBtn" disabled="@(!Model.CanRunAndSaveAssessments)">@Localizer["RunAssessment"]</button></div>
@@ -140,7 +140,7 @@
     }
 
     @{
-        var asmtScopeNote = Models.AssessmentTypeInfo.Description(Model.Type);
+        var asmtScopeNote = AssessmentTypeInfo.Description(Model.Type);
     }
     @if (!string.IsNullOrWhiteSpace(asmtScopeNote))
     {
@@ -158,7 +158,7 @@
         var trendPass = System.Text.Json.JsonSerializer.Serialize(trend.Select(h => h.PassCount));
         var trendWarn = System.Text.Json.JsonSerializer.Serialize(trend.Select(h => h.WarnCount));
         <section class="asmt-card" id="asmtTrendCard">
-            <h2>@Localizer["ScoreTrend", Models.AssessmentTypeInfo.DisplayName(Model.Type)]</h2>
+            <h2>@Localizer["ScoreTrend", AssessmentTypeInfo.DisplayName(Model.Type)]</h2>
             <p class="snap-hint">@Localizer["ScoreTrendHint", trend.Count]</p>
             <div class="asmt-trend-wrap">
                 <canvas id="assessmentTrendChart"
@@ -168,7 +168,7 @@
             </div>
         </section>
         <section class="asmt-card" id="asmtCompositionCard">
-            <h2>@Localizer["CheckComposition", Models.AssessmentTypeInfo.DisplayName(Model.Type)]</h2>
+            <h2>@Localizer["CheckComposition", AssessmentTypeInfo.DisplayName(Model.Type)]</h2>
             <p class="snap-hint">@Localizer["CheckCompositionHint"]</p>
             <div class="asmt-trend-wrap">
                 <canvas id="assessmentCompositionChart"
@@ -217,7 +217,7 @@
 
             @foreach (var category in cmp.Categories)
             {
-                <h4 class="snap-cmp-category">@Services.AssessmentLocalizer.Category(category.Name)</h4>
+                <h4 class="snap-cmp-category">@AssessmentLocalizer.Category(category.Name)</h4>
                 <table class="snap-table snap-cmp-table">
                     <thead>
                         <tr>
@@ -232,7 +232,7 @@
                         @foreach (var row in category.Rows)
                         {
                             <tr class="@AssessmentsModel_RowClass(row.Sentiment)">
-                                <td>@Services.AssessmentLocalizer.Title(row.Source, row.RuleId, row.Title)</td>
+                                <td>@AssessmentLocalizer.Title(row.Source, row.RuleId, row.Title)</td>
                                 <td><span class="asmt-status-badge @AssessmentsModel_StatusClass(row.FromStatus)">@AssessmentsModel_StatusText(row.FromStatus, Localizer)</span></td>
                                 <td><span class="asmt-status-badge @AssessmentsModel_StatusClass(row.ToStatus)">@AssessmentsModel_StatusText(row.ToStatus, Localizer)</span></td>
                                 <td class="snap-num">
@@ -241,10 +241,10 @@
                                 <td>
                                     @switch (row.Delta)
                                     {
-                                        case Models.CheckDelta.Improved: <span class="snap-good">@Localizer["Delta_Improved"]</span> break;
-                                        case Models.CheckDelta.Worsened: <span class="snap-bad">@Localizer["Delta_Regressed"]</span> break;
-                                        case Models.CheckDelta.Added: <span>@Localizer["Delta_Added"]</span> break;
-                                        case Models.CheckDelta.Removed: <span>@Localizer["Delta_Removed"]</span> break;
+                                        case CheckDelta.Improved: <span class="snap-good">@Localizer["Delta_Improved"]</span> break;
+                                        case CheckDelta.Worsened: <span class="snap-bad">@Localizer["Delta_Regressed"]</span> break;
+                                        case CheckDelta.Added: <span>@Localizer["Delta_Added"]</span> break;
+                                        case CheckDelta.Removed: <span>@Localizer["Delta_Removed"]</span> break;
                                         default: <span class="snap-muted">@Localizer["Delta_NoChange"]</span> break;
                                     }
                                 </td>
@@ -268,7 +268,7 @@
             <div class="asmt-grade asmt-grade-@a.Grade.ToLowerInvariant()">@a.Grade</div>
             <div class="asmt-score-body">
                 <div class="asmt-score-line"><span class="asmt-score-num">@a.Score</span><span class="asmt-score-max">/ 100</span></div>
-                <div class="asmt-score-caption">@Localizer["ScoreCaption", Models.AssessmentTypeInfo.DisplayName(a.Type), a.TotalChecks, a.GeneratedUtc.ToString("yyyy-MM-dd HH:mm")]</div>
+                <div class="asmt-score-caption">@Localizer["ScoreCaption", AssessmentTypeInfo.DisplayName(a.Type), a.TotalChecks, a.GeneratedUtc.ToString("yyyy-MM-dd HH:mm")]</div>
                 <div class="snap-summary">
                     <span class="snap-pill snap-pill-good">@a.PassCount @Localizer["Passed"]</span>
                     <span class="asmt-pill asmt-pill-warn">@a.WarnCount @Localizer["Warnings"]</span>
@@ -309,7 +309,7 @@
         {
             <section class="asmt-card">
                 <h2 class="asmt-cat-title">
-                    @Services.AssessmentLocalizer.Category(category.Name)
+                    @AssessmentLocalizer.Category(category.Name)
                     <span class="asmt-cat-counts">
                         @if (category.FailCount > 0) { <span class="asmt-tag asmt-tag-fail">@category.FailCount @Localizer["Tag_Fail"]</span> }
                         @if (category.WarnCount > 0) { <span class="asmt-tag asmt-tag-warn">@category.WarnCount @Localizer["Tag_Warn"]</span> }
@@ -337,12 +337,12 @@
                         @foreach (var c in category.Checks)
                         {
                             <tr class="asmt-row asmt-row-@c.Status.ToString().ToLowerInvariant()">
-                                <td>@Services.AssessmentLocalizer.Title(c)</td>
+                                <td>@AssessmentLocalizer.Title(c)</td>
                                 <td><span class="asmt-sev asmt-sev-@c.Severity.ToString().ToLowerInvariant()">@c.Severity</span></td>
                                 <td class="snap-num">@(c.Error != null ? "—" : c.Count.ToString())</td>
                                 <td>
                                     <span class="asmt-status asmt-status-@c.Status.ToString().ToLowerInvariant()">
-                                        @(c.Status == Models.AssessmentStatus.NotApplicable ? Localizer["Status_Na"].Value : c.Status.ToString())
+                                        @(c.Status == AssessmentStatus.NotApplicable ? Localizer["Status_Na"].Value : c.Status.ToString())
                                     </span>
                                 </td>
                                 <td class="asmt-reco">
@@ -350,9 +350,9 @@
                                     {
                                         <span class="asmt-err">@c.Error</span>
                                     }
-                                    else if (c.Status != Models.AssessmentStatus.Pass)
+                                    else if (c.Status != AssessmentStatus.Pass)
                                     {
-                                        @Services.AssessmentLocalizer.Recommendation(c)
+                                        @AssessmentLocalizer.Recommendation(c)
                                     }
                                     else
                                     {
@@ -767,33 +767,33 @@
 </html>
 
 @functions {
-    static string AssessmentsModel_Label(Models.AssessmentHeader h, Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer loc)
+    static string AssessmentsModel_Label(AssessmentHeader h, Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer loc)
     {
         var label = string.IsNullOrWhiteSpace(h.Label) ? loc["Unlabelled"].Value : h.Label;
         return $"{label} \u2014 {h.GeneratedUtc:yyyy-MM-dd HH:mm}";
     }
 
-    static string AssessmentsModel_RowClass(Models.CheckDeltaSentiment sentiment) => sentiment switch
+    static string AssessmentsModel_RowClass(CheckDeltaSentiment sentiment) => sentiment switch
     {
-        Models.CheckDeltaSentiment.Good => "snap-good",
-        Models.CheckDeltaSentiment.Bad => "snap-bad",
+        CheckDeltaSentiment.Good => "snap-good",
+        CheckDeltaSentiment.Bad => "snap-bad",
         _ => ""
     };
 
-    static string AssessmentsModel_StatusText(Models.AssessmentStatus? status, Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer loc) => status switch
+    static string AssessmentsModel_StatusText(AssessmentStatus? status, Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer loc) => status switch
     {
-        Models.AssessmentStatus.Pass => loc["Status_Pass"].Value,
-        Models.AssessmentStatus.Warning => loc["Status_Warn"].Value,
-        Models.AssessmentStatus.Fail => loc["Status_Fail"].Value,
-        Models.AssessmentStatus.NotApplicable => loc["Status_Na"].Value,
+        AssessmentStatus.Pass => loc["Status_Pass"].Value,
+        AssessmentStatus.Warning => loc["Status_Warn"].Value,
+        AssessmentStatus.Fail => loc["Status_Fail"].Value,
+        AssessmentStatus.NotApplicable => loc["Status_Na"].Value,
         _ => "\u2014"
     };
 
-    static string AssessmentsModel_StatusClass(Models.AssessmentStatus? status) => status switch
+    static string AssessmentsModel_StatusClass(AssessmentStatus? status) => status switch
     {
-        Models.AssessmentStatus.Pass => "asmt-st-pass",
-        Models.AssessmentStatus.Warning => "asmt-st-warn",
-        Models.AssessmentStatus.Fail => "asmt-st-fail",
+        AssessmentStatus.Pass => "asmt-st-pass",
+        AssessmentStatus.Warning => "asmt-st-warn",
+        AssessmentStatus.Fail => "asmt-st-fail",
         _ => "asmt-st-na"
     };
 }

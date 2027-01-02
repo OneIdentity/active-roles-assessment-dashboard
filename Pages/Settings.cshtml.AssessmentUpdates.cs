@@ -1,4 +1,5 @@
-﻿using ActiveRoles.Dashboard.Services;
+﻿using ActiveRoles.Dashboard.Assessments;
+using ActiveRoles.Dashboard.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ActiveRoles.Dashboard.Pages;
@@ -9,7 +10,7 @@ public partial class SettingsModel
     public IReadOnlyList<AssessmentUpdatePackInfo> AssessmentUpdatePacks { get; private set; } = [];
 
     /// <summary>Validation result of the last uploaded pack (preview or import).</summary>
-    public ActiveRoles.Dashboard.Models.AssessmentUpdates.AssessmentUpdateValidationResult? AssessmentUpdateResult { get; private set; }
+    public ActiveRoles.Dashboard.Assessments.AssessmentUpdateValidationResult? AssessmentUpdateResult { get; private set; }
 
     /// <summary>True when the last upload was only previewed (not installed).</summary>
     public bool AssessmentUpdatePreviewOnly { get; private set; }
@@ -32,7 +33,7 @@ public partial class SettingsModel
         {
             AssessmentUpdateMessage = _localizer["Updates_NoFile"];
         }
-        else if (packFile.Length > ActiveRoles.Dashboard.Models.AssessmentUpdates.AssessmentUpdateValidator.MaxPackBytes)
+        else if (packFile.Length > ActiveRoles.Dashboard.Assessments.AssessmentUpdateValidator.MaxPackBytes)
         {
             AssessmentUpdateMessage = _localizer["Updates_TooLarge"];
         }

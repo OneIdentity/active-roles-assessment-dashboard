@@ -1,6 +1,6 @@
+using ActiveRoles.Dashboard.Assessments;
 using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models;
-using ActiveRoles.Dashboard.Models.AssessmentUpdates;
 using ActiveRoles.Dashboard.Services;
 using ActiveRoles.Dashboard.Tests.Infrastructure;
 

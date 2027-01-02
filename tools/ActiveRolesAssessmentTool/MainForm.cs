@@ -1,5 +1,6 @@
 using ActiveRoles.Dashboard.AssessmentTool.Engine;
 using ActiveRoles.Dashboard.AssessmentTool.UI;
+using ActiveRoles.Dashboard.Assessments;
 using ActiveRoles.Dashboard.Models;
 
 namespace ActiveRoles.Dashboard.AssessmentTool;

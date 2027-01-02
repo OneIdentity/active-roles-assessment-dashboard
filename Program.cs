@@ -1,4 +1,5 @@
 ﻿using System.Security.Claims;
+using ActiveRoles.Dashboard.Assessments;
 using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models;
 using ActiveRoles.Dashboard.Services;
@@ -284,11 +285,11 @@ ActiveRoles.Dashboard.Core.KpiLocalizer.Initialize(
 
 // Wire the static assessment localizer so persisted rule titles/recommendations/categories
 // (identified by RuleId) resolve from resources at render-time in the current UI culture.
-ActiveRoles.Dashboard.Services.AssessmentLocalizer.Initialize(
+ActiveRoles.Dashboard.Assessments.AssessmentLocalizer.Initialize(
     app.Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizerFactory>());
 
 // Wire the static MITRE localizer so tactic/technique text resolves in the current UI culture.
-ActiveRoles.Dashboard.Services.MitreLocalizer.Initialize(
+ActiveRoles.Dashboard.Assessments.MitreLocalizer.Initialize(
     app.Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizerFactory>());
 
 // PathBase: set manually for reverse-proxy/Kestrel scenarios.

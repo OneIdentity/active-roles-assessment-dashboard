@@ -1,10 +1,8 @@
 using System.Reflection;
 using System.Text.Json;
 using ActiveRoles.Dashboard.Core;
-using ActiveRoles.Dashboard.Models;
-using ActiveRoles.Dashboard.Models.AssessmentUpdates;
 
-namespace ActiveRoles.Dashboard.Services;
+namespace ActiveRoles.Dashboard.Assessments;
 
 /// <summary>Status of an installed update pack after evaluation against the current rule set.</summary>
 public enum AssessmentUpdatePackStatus

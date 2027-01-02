@@ -1,6 +1,6 @@
 using ActiveRoles.Dashboard.Core;
 
-namespace ActiveRoles.Dashboard.Models;
+namespace ActiveRoles.Dashboard.Assessments;
 
 /// <summary>Built-in defaults used by the threshold resolver.</summary>
 public static class KpiThresholdDefaults

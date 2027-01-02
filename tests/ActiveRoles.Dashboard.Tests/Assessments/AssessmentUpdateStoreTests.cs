@@ -1,5 +1,5 @@
+using ActiveRoles.Dashboard.Assessments;
 using ActiveRoles.Dashboard.Models;
-using ActiveRoles.Dashboard.Models.AssessmentUpdates;
 using ActiveRoles.Dashboard.Services;
 
 namespace ActiveRoles.Dashboard.Tests.Assessments;

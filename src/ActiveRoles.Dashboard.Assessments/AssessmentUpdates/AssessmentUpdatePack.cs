@@ -5,7 +5,7 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
-namespace ActiveRoles.Dashboard.Models.AssessmentUpdates;
+namespace ActiveRoles.Dashboard.Assessments;
 
 /// <summary>Kind of change an update operation makes to the assessment rule set.</summary>
 public enum AssessmentUpdateOperationKind

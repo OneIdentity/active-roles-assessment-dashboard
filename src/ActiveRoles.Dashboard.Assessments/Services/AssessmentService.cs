@@ -1,7 +1,6 @@
 using ActiveRoles.Dashboard.Core;
-using ActiveRoles.Dashboard.Models;
 
-namespace ActiveRoles.Dashboard.Services;
+namespace ActiveRoles.Dashboard.Assessments;
 
 /// <summary>
 /// Evaluates the <see cref="AssessmentRuleLibrary"/> against a populated
@@ -100,7 +99,7 @@ public class AssessmentService
                 TitleFromUpdate = original == null || original.Title != rule.Title,
                 RecommendationFromUpdate = original == null || original.Recommendation != rule.Recommendation,
                 LocalizedText = packText is { Count: > 0 }
-                    ? packText.ToDictionary(k => k.Key, v => new Models.AssessmentUpdates.AssessmentRuleText
+                    ? packText.ToDictionary(k => k.Key, v => new AssessmentRuleText
                     {
                         Title = v.Value.Title,
                         Recommendation = v.Value.Recommendation?.Replace("{StaleThresholdDays}", staleThresholdDays.ToString())
