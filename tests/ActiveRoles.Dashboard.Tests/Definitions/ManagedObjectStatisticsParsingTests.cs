@@ -71,7 +71,7 @@ public class ManagedObjectStatisticsParsingTests
 
         var statistics = summary.ManagedObjectStatistics;
         Assert.Equal(1, statistics.InvalidRunCount);
-        var result = ActiveRoles.Dashboard.Services.LicensingSourceExclusions.Project(statistics, new Dictionary<string, string>());
+        var result = ActiveRoles.Dashboard.Sources.Licensing.LicensingSourceExclusions.Project(statistics, new Dictionary<string, string>());
         Assert.Empty(result.Sources);
         Assert.Contains(result.Issues, issue => issue.Contains("could not be parsed"));
         Assert.Null(result.Totals(false));
@@ -89,7 +89,7 @@ public class ManagedObjectStatisticsParsingTests
         var summary = new DashboardSummary { CollectedDatasets = new() { ["ManagedObjects"] = new DatasetResult([valid, invalid], null) } };
         var stats = summary.ManagedObjectStatistics;
         Assert.Single(stats.DataPoints, run => run.HasInvalidRunTime);
-        var result = ActiveRoles.Dashboard.Services.LicensingSourceExclusions.Project(stats, new Dictionary<string, string>());
+        var result = ActiveRoles.Dashboard.Sources.Licensing.LicensingSourceExclusions.Project(stats, new Dictionary<string, string>());
         Assert.Empty(result.Sources);
         Assert.Contains(result.Issues, issue => issue.Contains("timestamp"));
         Assert.Null(result.Totals(false));
@@ -103,7 +103,7 @@ public class ManagedObjectStatisticsParsingTests
         var run = Assert.Single(stats.DataPoints);
         Assert.False(run.HasInvalidRunTime);
         Assert.Equal(new DateTime(2026, 12, 21, 12, 0, 0, DateTimeKind.Utc), run.RunTime);
-        var result = ActiveRoles.Dashboard.Services.LicensingSourceExclusions.Project(stats, new Dictionary<string, string>());
+        var result = ActiveRoles.Dashboard.Sources.Licensing.LicensingSourceExclusions.Project(stats, new Dictionary<string, string>());
         Assert.Empty(result.Issues);
         Assert.Equal(2, Assert.Single(result.Sources).Total);
     }
@@ -113,7 +113,7 @@ public class ManagedObjectStatisticsParsingTests
     {
         var stats = SummaryWithXml("<Statistics runTime='9223372036854775807' />").ManagedObjectStatistics;
         Assert.Equal(1, stats.InvalidRunCount);
-        var result = ActiveRoles.Dashboard.Services.LicensingSourceExclusions.Project(stats, new Dictionary<string, string>());
+        var result = ActiveRoles.Dashboard.Sources.Licensing.LicensingSourceExclusions.Project(stats, new Dictionary<string, string>());
         Assert.Contains(result.Issues, issue => issue.Contains("could not be parsed"));
         Assert.Null(result.Totals(false));
     }

@@ -1,8 +1,7 @@
 using System.Text.Json;
 using ActiveRoles.Dashboard.Core;
-using ActiveRoles.Dashboard.Models;
 
-namespace ActiveRoles.Dashboard.Services;
+namespace ActiveRoles.Dashboard.Sources.Licensing;
 
 public sealed record LicensingIdentityResult(bool Available, long? Total, long? Domain, long? Partition,
     long? Entra, long Correlated, long Unresolved, IReadOnlyList<string> Issues, LicensingIdentityDiagnostics? Diagnostics,

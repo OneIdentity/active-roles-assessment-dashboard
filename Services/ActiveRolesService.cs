@@ -9,6 +9,7 @@ using ActiveRoles.Dashboard.Models;
 using static ActiveRoles.Dashboard.Core.ActiveRolesValueParser;
 using ActiveRoles.Dashboard.Security;
 using ActiveRoles.Dashboard.Sources.AdLds;
+using ActiveRoles.Dashboard.Sources.Licensing;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 

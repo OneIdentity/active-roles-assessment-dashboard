@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models;
 using ActiveRoles.Dashboard.Services;
+using ActiveRoles.Dashboard.Sources.Licensing;
 using Microsoft.Extensions.Configuration;
 
 namespace ActiveRoles.Dashboard.Tests.Definitions;

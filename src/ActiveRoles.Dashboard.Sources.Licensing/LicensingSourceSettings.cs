@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-namespace ActiveRoles.Dashboard.Services;
+namespace ActiveRoles.Dashboard.Sources.Licensing;
 
 /// <summary>Writes validated licensing source selections into the existing configuration document.</summary>
 public static class LicensingSourceSettings

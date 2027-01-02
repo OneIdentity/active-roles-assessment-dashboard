@@ -1,4 +1,5 @@
 ﻿using ActiveRoles.Dashboard.Services;
+using ActiveRoles.Dashboard.Sources.Licensing;
 
 namespace ActiveRoles.Dashboard.Controllers;
 

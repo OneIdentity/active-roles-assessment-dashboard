@@ -1,7 +1,6 @@
 using ActiveRoles.Dashboard.Core;
-using ActiveRoles.Dashboard.Models;
 
-namespace ActiveRoles.Dashboard.Services;
+namespace ActiveRoles.Dashboard.Sources.Licensing;
 
 /// <summary>Matches licensing source exclusions by source category and statistics GUID.</summary>
 public static class LicensingSourceExclusions

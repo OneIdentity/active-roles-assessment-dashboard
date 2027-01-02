@@ -5,6 +5,7 @@ using ActiveRoles.Dashboard.Models;
 using ActiveRoles.Dashboard.Security;
 using ActiveRoles.Dashboard.Services;
 using ActiveRoles.Dashboard.Services.Reporting;
+using ActiveRoles.Dashboard.Sources.Licensing;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
