@@ -3,7 +3,7 @@ using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 
-namespace ActiveRoles.Dashboard.Services.Reporting;
+namespace ActiveRoles.Dashboard.Reporting;
 
 /// <summary>
 /// Renders a <see cref="ReportModel"/> to a styled PDF using QuestPDF.

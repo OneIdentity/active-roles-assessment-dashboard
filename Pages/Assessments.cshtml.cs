@@ -1,8 +1,8 @@
 using ActiveRoles.Dashboard.Assessments;
 using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Reporting;
 using ActiveRoles.Dashboard.Services;
-using ActiveRoles.Dashboard.Services.Reporting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 

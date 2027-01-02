@@ -1,7 +1,7 @@
 using System.Text;
 using System.Xml;
 
-namespace ActiveRoles.Dashboard.Services.Reporting;
+namespace ActiveRoles.Dashboard.Reporting;
 
 /// <summary>
 /// Removes characters that are not legal in XML 1.0 (e.g. U+0001) so directory data containing

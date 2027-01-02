@@ -1,7 +1,7 @@
 ﻿using System.Net;
 using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models;
-using ActiveRoles.Dashboard.Services.Reporting;
+using ActiveRoles.Dashboard.Reporting;
 using ActiveRoles.Dashboard.Tests.Infrastructure;
 using DocumentFormat.OpenXml.Packaging;
 using Microsoft.AspNetCore.Hosting;

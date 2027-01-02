@@ -4,7 +4,7 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 
-namespace ActiveRoles.Dashboard.Services.Reporting;
+namespace ActiveRoles.Dashboard.Reporting;
 
 /// <summary>
 /// Renders a <see cref="ReportModel"/> to a Microsoft Excel (.xlsx) workbook using the

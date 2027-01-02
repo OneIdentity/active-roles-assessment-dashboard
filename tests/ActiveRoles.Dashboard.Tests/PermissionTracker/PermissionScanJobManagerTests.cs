@@ -132,8 +132,8 @@ public class PermissionScanJobManagerTests
         Assert.All(adTable.Rows, r => Assert.Equal("Help Desk", r[1]));
         Assert.NotEmpty(model.Sections[1].Tables[0].Rows);
 
-        Assert.NotEmpty(new ActiveRoles.Dashboard.Services.Reporting.ExcelReportExporter().Export(model));
-        Assert.NotEmpty(new ActiveRoles.Dashboard.Services.Reporting.WordReportExporter().Export(model));
+        Assert.NotEmpty(new ActiveRoles.Dashboard.Reporting.ExcelReportExporter().Export(model));
+        Assert.NotEmpty(new ActiveRoles.Dashboard.Reporting.WordReportExporter().Export(model));
     }
 
     [Fact]

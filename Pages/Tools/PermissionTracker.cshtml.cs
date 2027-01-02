@@ -15,7 +15,7 @@ namespace ActiveRoles.Dashboard.Pages.Tools;
 public class PermissionTrackerModel : DashboardPageModel
 {
     private readonly PermissionScanJobManager _scans;
-    private readonly ActiveRoles.Dashboard.Services.Reporting.ReportExporterFactory _exporters;
+    private readonly ActiveRoles.Dashboard.Reporting.ReportExporterFactory _exporters;
 
     private static readonly System.Resources.ResourceManager Text = new(
         "ActiveRoles.Dashboard.Resources.Pages.Tools.PermissionTracker", typeof(PermissionTrackerModel).Assembly);
@@ -25,7 +25,7 @@ public class PermissionTrackerModel : DashboardPageModel
         UserSettingsService userSettingsService,
         IOptionsMonitor<ActiveRolesConfig> arConfig,
         PermissionScanJobManager scans,
-        ActiveRoles.Dashboard.Services.Reporting.ReportExporterFactory exporters)
+        ActiveRoles.Dashboard.Reporting.ReportExporterFactory exporters)
         : base(arService, userSettingsService, arConfig)
     {
         _scans = scans;
