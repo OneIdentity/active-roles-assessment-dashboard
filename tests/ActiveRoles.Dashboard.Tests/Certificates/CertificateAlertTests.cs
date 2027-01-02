@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Scheduling;
 using ActiveRoles.Dashboard.Services.Certificates;
 using ActiveRoles.Dashboard.Services.Notifications;
 using ActiveRoles.Dashboard.Services.Scheduling;

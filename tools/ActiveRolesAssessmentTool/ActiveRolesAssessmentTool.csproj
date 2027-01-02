@@ -27,7 +27,6 @@
 	<Compile Include="$(SharedRoot)src\ActiveRoles.Dashboard.Assessments\**\*.cs" Exclude="$(SharedRoot)src\ActiveRoles.Dashboard.Assessments\Services\MitreExposureService.cs;$(SharedRoot)src\ActiveRoles.Dashboard.Assessments\Services\MitreLocalizer.cs;$(SharedRoot)src\ActiveRoles.Dashboard.Assessments\Reporting\AssessmentReportBuilder.cs" Link="Shared\Assessments\%(RecursiveDir)%(Filename)%(Extension)" />
 	<Compile Include="$(SharedRoot)src\ActiveRoles.Dashboard.Definitions\**\*.cs" Link="Shared\Definitions\%(RecursiveDir)%(Filename)%(Extension)" />
 	<Compile Include="$(SharedRoot)Models\Users\**\*.cs" Link="Shared\Models\Users\%(RecursiveDir)%(Filename)%(Extension)" />
-	<Compile Include="$(SharedRoot)Models\ScheduledTaskModels.cs" Link="Shared\Models\ScheduledTaskModels.cs" />
 	<Compile Include="$(SharedRoot)Models\CertificateMonitoringModels.cs" Link="Shared\Models\CertificateMonitoringModels.cs" />
 	<Compile Include="$(SharedRoot)Services\Certificates\CertificateInspector.cs" Link="Shared\Services\Certificates\CertificateInspector.cs" />
   </ItemGroup>

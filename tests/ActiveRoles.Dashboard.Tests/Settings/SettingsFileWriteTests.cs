@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Scheduling;
 using ActiveRoles.Dashboard.Security;
 using ActiveRoles.Dashboard.Services;
 using ActiveRoles.Dashboard.Tests.Infrastructure;
@@ -171,7 +172,7 @@ public class SettingsFileWriteTests
         var live = app.Services.GetRequiredService<IOptionsMonitor<ActiveRolesConfig>>().CurrentValue;
         Assert.Equal(loadOnStartup, live.DataRefresh.LoadOnStartup);
         Assert.Equal(hasScheduledTime ? "04:45" : "03:15",
-            ActiveRoles.Dashboard.Services.Scheduling.ScheduledTaskConfiguration.ResolveDataRefreshTime(
+            ActiveRoles.Dashboard.Scheduling.ScheduledTaskConfiguration.ResolveDataRefreshTime(
                 app.Services.GetRequiredService<IOptionsMonitor<ScheduledTasksConfig>>().CurrentValue, live.DataRefresh));
         if (hasEnvironmentFile)
             Assert.Equal(baseBefore, File.ReadAllText(app.ContentRoot.AppSettingsPath));

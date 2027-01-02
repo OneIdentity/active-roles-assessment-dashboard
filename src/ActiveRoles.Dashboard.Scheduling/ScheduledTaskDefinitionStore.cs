@@ -1,9 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using ActiveRoles.Dashboard.Core;
-using ActiveRoles.Dashboard.Models;
 
-namespace ActiveRoles.Dashboard.Services.Scheduling;
+namespace ActiveRoles.Dashboard.Scheduling;
 
 /// <summary>
 /// Adds, updates and removes user-defined task definitions in the active appsettings file

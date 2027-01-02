@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Scheduling;
 using ActiveRoles.Dashboard.Services.Certificates;
 using ActiveRoles.Dashboard.Services.Scheduling;
 using Microsoft.Extensions.Logging.Abstractions;

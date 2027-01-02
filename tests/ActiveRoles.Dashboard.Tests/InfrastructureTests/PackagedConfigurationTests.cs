@@ -1,6 +1,7 @@
 using System.Net;
 using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Scheduling;
 using ActiveRoles.Dashboard.Tests.Infrastructure;
 using Microsoft.Extensions.Configuration;
 

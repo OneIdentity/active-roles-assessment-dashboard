@@ -1,4 +1,4 @@
-namespace ActiveRoles.Dashboard.Services.Scheduling;
+namespace ActiveRoles.Dashboard.Scheduling;
 
 /// <summary>
 /// Signals completion of a successful shared-superset rebuild (startup, scheduled or manual) to

@@ -1,7 +1,7 @@
 using System.Text.Json.Serialization;
 using ActiveRoles.Dashboard.Core;
 
-namespace ActiveRoles.Dashboard.Models;
+namespace ActiveRoles.Dashboard.Scheduling;
 
 /// <summary>How often a schedule recurs.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter))]

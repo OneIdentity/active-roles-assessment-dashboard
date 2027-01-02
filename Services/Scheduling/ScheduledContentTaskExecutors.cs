@@ -1,6 +1,7 @@
 using ActiveRoles.Dashboard.Assessments;
 using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Scheduling;
 using Microsoft.Extensions.Options;
 
 namespace ActiveRoles.Dashboard.Services.Scheduling;
@@ -97,17 +98,5 @@ public sealed class ScheduledAssessmentTaskExecutor : IScheduledTaskExecutor
         await _assessments.SaveAsync(result);
 
         return $"{AssessmentTypeInfo.DisplayName(type)} assessment {result.Id} saved (grade {result.Grade}).";
-    }
-}
-
-internal static class ScheduledTaskParameters
-{
-    public static string? Get(ScheduledTaskDefinition task, string key)
-    {
-        if (task.Parameters == null) return null;
-        foreach (var (k, v) in task.Parameters)
-            if (string.Equals(k, key, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(v))
-                return v.Trim();
-        return null;
     }
 }

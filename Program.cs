@@ -3,6 +3,7 @@ using ActiveRoles.Dashboard.Assessments;
 using ActiveRoles.Dashboard.Connector;
 using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Scheduling;
 using ActiveRoles.Dashboard.Security;
 using ActiveRoles.Dashboard.Services;
 using ActiveRoles.Dashboard.Services.Reporting;
@@ -155,16 +156,16 @@ builder.Services.AddSingleton<ServiceAccountTokenProvider>();
 builder.Services.AddSingleton<ArPermissionModelService>();
 builder.Services.AddSingleton<PerUserDashboardFilter>();
 builder.Services.AddSingleton<FilterValidationHarness>();
-builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Scheduling.ScheduledTaskRunStore>();
-builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Scheduling.SupersetRebuildNotifier>();
+builder.Services.AddSingleton<ActiveRoles.Dashboard.Scheduling.ScheduledTaskRunStore>();
+builder.Services.AddSingleton<ActiveRoles.Dashboard.Scheduling.SupersetRebuildNotifier>();
 builder.Services.AddSingleton<SupersetLoaderHostedService>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<SupersetLoaderHostedService>());
 
 // General scheduled tasks (definitions in appsettings, run history under App_Data\ScheduledTasks).
-builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Scheduling.ScheduledTaskDefinitionStore>();
-builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Scheduling.IScheduledTaskExecutor, ActiveRoles.Dashboard.Services.Scheduling.ScheduledSnapshotTaskExecutor>();
-builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Scheduling.IScheduledTaskExecutor, ActiveRoles.Dashboard.Services.Scheduling.ScheduledAssessmentTaskExecutor>();
-builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Scheduling.IScheduledTaskExecutor>(sp => new ActiveRoles.Dashboard.Services.Scheduling.ScheduledCleanupTaskExecutor(
+builder.Services.AddSingleton<ActiveRoles.Dashboard.Scheduling.ScheduledTaskDefinitionStore>();
+builder.Services.AddSingleton<ActiveRoles.Dashboard.Scheduling.IScheduledTaskExecutor, ActiveRoles.Dashboard.Services.Scheduling.ScheduledSnapshotTaskExecutor>();
+builder.Services.AddSingleton<ActiveRoles.Dashboard.Scheduling.IScheduledTaskExecutor, ActiveRoles.Dashboard.Services.Scheduling.ScheduledAssessmentTaskExecutor>();
+builder.Services.AddSingleton<ActiveRoles.Dashboard.Scheduling.IScheduledTaskExecutor>(sp => new ActiveRoles.Dashboard.Services.Scheduling.ScheduledCleanupTaskExecutor(
     sp.GetRequiredService<SnapshotService>(), sp.GetRequiredService<AssessmentService>()));
 builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Certificates.CertificateEndpointStore>();
 builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Certificates.CertificateResultStore>();
@@ -172,15 +173,15 @@ builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Notifications.SmtpS
 builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Notifications.SmtpEmailSender>();
 builder.Services.AddSingleton<ActiveRoles.Dashboard.Core.IEmailSender>(sp => sp.GetRequiredService<ActiveRoles.Dashboard.Services.Notifications.SmtpEmailSender>());
 builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Certificates.CertificateAlertService>();
-builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Scheduling.IScheduledTaskExecutor, ActiveRoles.Dashboard.Services.Scheduling.ScheduledCertificateCheckTaskExecutor>();
-builder.Services.AddSingleton(sp => new ActiveRoles.Dashboard.Services.Scheduling.ScheduledTaskSchedulerService(
+builder.Services.AddSingleton<ActiveRoles.Dashboard.Scheduling.IScheduledTaskExecutor, ActiveRoles.Dashboard.Services.Scheduling.ScheduledCertificateCheckTaskExecutor>();
+builder.Services.AddSingleton(sp => new ActiveRoles.Dashboard.Scheduling.ScheduledTaskSchedulerService(
     sp.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<ScheduledTasksConfig>>(),
-    sp.GetRequiredService<ActiveRoles.Dashboard.Services.Scheduling.ScheduledTaskRunStore>(),
-    sp.GetServices<ActiveRoles.Dashboard.Services.Scheduling.IScheduledTaskExecutor>(),
-    sp.GetRequiredService<ActiveRoles.Dashboard.Services.Scheduling.SupersetRebuildNotifier>(),
-    sp.GetRequiredService<ILogger<ActiveRoles.Dashboard.Services.Scheduling.ScheduledTaskSchedulerService>>(),
+    sp.GetRequiredService<ActiveRoles.Dashboard.Scheduling.ScheduledTaskRunStore>(),
+    sp.GetServices<ActiveRoles.Dashboard.Scheduling.IScheduledTaskExecutor>(),
+    sp.GetRequiredService<ActiveRoles.Dashboard.Scheduling.SupersetRebuildNotifier>(),
+    sp.GetRequiredService<ILogger<ActiveRoles.Dashboard.Scheduling.ScheduledTaskSchedulerService>>(),
     sp.GetService<TimeProvider>()));
-builder.Services.AddHostedService(sp => sp.GetRequiredService<ActiveRoles.Dashboard.Services.Scheduling.ScheduledTaskSchedulerService>());
+builder.Services.AddHostedService(sp => sp.GetRequiredService<ActiveRoles.Dashboard.Scheduling.ScheduledTaskSchedulerService>());
 
 // Permission Tracker background scans (in-memory jobs, bounded concurrency, cancelled on shutdown).
 builder.Services.Configure<ActiveRoles.Dashboard.Services.PermissionTracker.PermissionTrackerOptions>(builder.Configuration.GetSection("PermissionTracker"));

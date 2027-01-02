@@ -1,10 +1,9 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
 using ActiveRoles.Dashboard.Core;
-using ActiveRoles.Dashboard.Models;
 using Microsoft.Extensions.Options;
 
-namespace ActiveRoles.Dashboard.Services.Scheduling;
+namespace ActiveRoles.Dashboard.Scheduling;
 
 /// <summary>
 /// Background scheduler for user-defined scheduled tasks (ActiveRoles:ScheduledTasks:Tasks).
@@ -12,7 +11,7 @@ namespace ActiveRoles.Dashboard.Services.Scheduling;
 /// its schedule's next occurrence, optionally after every successful superset rebuild, and
 /// optionally once at startup when an occurrence was missed while the app was down. Tasks
 /// assigned to another server (ExecutingServer) are ignored. The built-in daily data refresh is
-/// driven by <see cref="SupersetLoaderHostedService"/>, which shares the same calculator and
+/// driven by <c>SupersetLoaderHostedService</c>, which shares the same calculator and
 /// run history.
 /// </summary>
 public class ScheduledTaskSchedulerService : BackgroundService

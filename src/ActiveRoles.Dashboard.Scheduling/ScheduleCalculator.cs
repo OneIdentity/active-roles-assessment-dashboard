@@ -1,7 +1,6 @@
 using System.Globalization;
-using ActiveRoles.Dashboard.Models;
 
-namespace ActiveRoles.Dashboard.Services.Scheduling;
+namespace ActiveRoles.Dashboard.Scheduling;
 
 /// <summary>
 /// Pure next-occurrence calculator for <see cref="ScheduleDefinition"/>. Candidate times are
