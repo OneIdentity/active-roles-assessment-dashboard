@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Text.Json;
+using ActiveRoles.Dashboard.Connector;
 using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Definitions;
 using ActiveRoles.Dashboard.Models;

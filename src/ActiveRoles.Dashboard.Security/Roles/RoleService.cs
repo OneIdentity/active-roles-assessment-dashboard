@@ -1,4 +1,5 @@
 using System.Text.Json;
+using ActiveRoles.Dashboard.Connector;
 using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Services;
 using Microsoft.Extensions.Options;

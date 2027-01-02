@@ -1,5 +1,6 @@
 ﻿using System.Security.Claims;
 using ActiveRoles.Dashboard.Assessments;
+using ActiveRoles.Dashboard.Connector;
 using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models;
 using ActiveRoles.Dashboard.Security;
@@ -88,7 +89,7 @@ builder.Services.AddDataProtection()
     .SetApplicationName("ActiveRoles.Dashboard")
     .PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeysPath));
 
-builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.ServiceAccountSecretProtector>();
+builder.Services.AddSingleton<ActiveRoles.Dashboard.Connector.ServiceAccountSecretProtector>();
 builder.Services.AddSingleton<ActiveRoles.Dashboard.Security.RolePermissionProtector>();
 
 var arConfig = builder.Configuration.GetSection("ActiveRoles").Get<ActiveRolesConfig>()!;

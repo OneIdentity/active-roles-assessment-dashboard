@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using ActiveRoles.Dashboard.Connector;
 using ActiveRoles.Dashboard.Services;
 using Microsoft.AspNetCore.DataProtection;
 

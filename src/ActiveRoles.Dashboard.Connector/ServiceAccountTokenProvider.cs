@@ -1,8 +1,7 @@
 using ActiveRoles.Dashboard.Core;
-using ActiveRoles.Dashboard.Models;
 using Microsoft.Extensions.Options;
 
-namespace ActiveRoles.Dashboard.Services;
+namespace ActiveRoles.Dashboard.Connector;
 
 /// <summary>
 /// Acquires and caches an Active Roles access token for the collection SERVICE ACCOUNT

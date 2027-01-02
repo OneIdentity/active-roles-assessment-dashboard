@@ -1,5 +1,6 @@
 using System.Security.AccessControl;
 using System.Text.Json;
+using ActiveRoles.Dashboard.Connector;
 using ActiveRoles.Dashboard.Security;
 
 namespace ActiveRoles.Dashboard.Services.PermissionTracker;
