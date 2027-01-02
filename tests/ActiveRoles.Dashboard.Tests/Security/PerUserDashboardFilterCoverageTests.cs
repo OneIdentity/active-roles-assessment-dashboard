@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Text.Json;
 using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Security;
 using ActiveRoles.Dashboard.Services;
 
 namespace ActiveRoles.Dashboard.Tests.Security;

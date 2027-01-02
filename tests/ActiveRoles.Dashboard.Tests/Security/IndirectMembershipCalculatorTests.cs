@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json;
+using ActiveRoles.Dashboard.Security;
 using ActiveRoles.Dashboard.Services;
 
 namespace ActiveRoles.Dashboard.Tests.Security;

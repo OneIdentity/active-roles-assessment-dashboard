@@ -2,6 +2,7 @@
 using ActiveRoles.Dashboard.Assessments;
 using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Security;
 using ActiveRoles.Dashboard.Services;
 using ActiveRoles.Dashboard.Services.Reporting;
 using Microsoft.AspNetCore.Authentication;
@@ -88,7 +89,7 @@ builder.Services.AddDataProtection()
     .PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeysPath));
 
 builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.ServiceAccountSecretProtector>();
-builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.RolePermissionProtector>();
+builder.Services.AddSingleton<ActiveRoles.Dashboard.Security.RolePermissionProtector>();
 
 var arConfig = builder.Configuration.GetSection("ActiveRoles").Get<ActiveRolesConfig>()!;
 

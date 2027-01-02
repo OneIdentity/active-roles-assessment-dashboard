@@ -1,4 +1,4 @@
-namespace ActiveRoles.Dashboard.Services;
+namespace ActiveRoles.Dashboard.Security;
 
 /// <summary>
 /// Validates the syntax of effective Access Template permission entries. A template whose entries

@@ -1,13 +1,13 @@
 using Microsoft.AspNetCore.DataProtection;
 
-namespace ActiveRoles.Dashboard.Services;
+namespace ActiveRoles.Dashboard.Security;
 
 /// <summary>
 /// Encrypts and decrypts the editable role/permission matrix using ASP.NET Core Data
 /// Protection. The matrix is serialized to JSON and the resulting string is protected into a
 /// single portable payload stored in appsettings under
 /// <c>ActiveRoles:Roles:ProtectedMatrix</c>, so the assignments are never persisted in
-/// plaintext. Mirrors <see cref="ServiceAccountSecretProtector"/> but uses its own dedicated,
+/// plaintext. Mirrors <c>ServiceAccountSecretProtector</c> but uses its own dedicated,
 /// stable purpose string so the two payloads are not interchangeable.
 /// </summary>
 public class RolePermissionProtector

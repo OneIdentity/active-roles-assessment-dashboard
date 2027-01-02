@@ -1,4 +1,5 @@
 using System.Security.AccessControl;
+using ActiveRoles.Dashboard.Security;
 using ActiveRoles.Dashboard.Services.PermissionTracker;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;

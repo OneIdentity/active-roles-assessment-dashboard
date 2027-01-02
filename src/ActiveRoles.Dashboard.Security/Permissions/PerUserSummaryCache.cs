@@ -1,9 +1,8 @@
 using System.Text.Json;
 using ActiveRoles.Dashboard.Core;
-using ActiveRoles.Dashboard.Models;
 using Microsoft.Extensions.Caching.Memory;
 
-namespace ActiveRoles.Dashboard.Services;
+namespace ActiveRoles.Dashboard.Security;
 
 /// <summary>
 /// Per-user, server-side (in-process) cache for the two large dashboard blobs that used to be
@@ -19,7 +18,7 @@ namespace ActiveRoles.Dashboard.Services;
 /// session idle timeout, so an idle user's entry simply rebuilds from the shared superset on the
 /// next request rather than causing a sign-out.
 ///
-/// NOTE: like <see cref="DashboardCacheHolder"/>, this is an in-process store and assumes a
+/// NOTE: like <c>DashboardCacheHolder</c>, this is an in-process store and assumes a
 /// single application instance (no web farm).
 /// </summary>
 public sealed class PerUserSummaryCache

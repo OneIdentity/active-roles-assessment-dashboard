@@ -1,9 +1,8 @@
 ﻿using System.Text.Json;
 using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Definitions;
-using ActiveRoles.Dashboard.Models;
 
-namespace ActiveRoles.Dashboard.Services;
+namespace ActiveRoles.Dashboard.Security;
 
 /// <summary>
 /// Projects the shared, service-account-collected superset <see cref="DashboardSummary"/> down to

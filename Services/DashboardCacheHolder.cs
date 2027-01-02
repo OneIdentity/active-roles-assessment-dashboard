@@ -1,5 +1,6 @@
 using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Security;
 
 namespace ActiveRoles.Dashboard.Services;
 

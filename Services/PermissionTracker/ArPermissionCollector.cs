@@ -1,15 +1,7 @@
 using System.Security.AccessControl;
+using ActiveRoles.Dashboard.Security;
 
 namespace ActiveRoles.Dashboard.Services.PermissionTracker;
-
-/// <summary>A raw Access Template Link: the secured object, its trustees and the template's edsaATEList tokens.</summary>
-public sealed record ArTemplateLinkRecord(
-    string LinkName,
-    string SecuredObjectDn,
-    string AccessTemplateDn,
-    string AccessTemplateName,
-    IReadOnlyList<string> TrusteeSids,
-    IReadOnlyList<string> AceTokens);
 
 /// <summary>One Active Roles delegated permission: a trustee granted (or denied) rights on an object via an Access Template.</summary>
 public sealed record ArPermissionEntry(

@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using ActiveRoles.Dashboard.Definitions;
 using ActiveRoles.Dashboard.Pages;
+using ActiveRoles.Dashboard.Security;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -236,10 +237,10 @@ public sealed class DefinitionAdminServiceTests : IDisposable
         Assert.Empty(admin.Save(DefinitionKind.Category, CustomCategory(), null));
         var options = Substitute.For<IOptionsMonitor<Core.ActiveRolesConfig>>();
         options.CurrentValue.Returns(new Core.ActiveRolesConfig());
-        var roles = new Services.RoleService(null!, options, null!, null!, NullLogger<Services.RoleService>.Instance);
+        var roles = new RoleService(null!, options, null!, null!, NullLogger<RoleService>.Instance);
         using var cache = new MemoryCache(new MemoryCacheOptions());
-        var summaryCache = new Services.PerUserSummaryCache(cache);
-        var facts = new Services.DirectoryFactsResolver(roles, summaryCache, NullLogger<Services.DirectoryFactsResolver>.Instance);
+        var summaryCache = new PerUserSummaryCache(cache);
+        var facts = new DirectoryFactsResolver(roles, summaryCache, NullLogger<DirectoryFactsResolver>.Instance);
         var http = new DefaultHttpContext { Session = Substitute.For<ISession>() };
         var page = new SettingsModel(options, null!, null!, null!, summaryCache, null!, roles, facts,
             null!, null!, admin, null!, null!, null!,

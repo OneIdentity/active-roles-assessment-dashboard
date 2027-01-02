@@ -1,10 +1,9 @@
 ﻿using System.Net.Http.Headers;
 using System.Text.Json;
 using ActiveRoles.Dashboard.Core;
-using ActiveRoles.Dashboard.Models;
 using Microsoft.Extensions.Options;
 
-namespace ActiveRoles.Dashboard.Services;
+namespace ActiveRoles.Dashboard.Security;
 
 /// <summary>
 /// List Object grant summary for a single Access Template, reduced to what the visibility
@@ -449,7 +448,7 @@ public class ArPermissionModelService
             var attribute = WellKnownTrustees.OwnerAttributeOf(placeholder)!;
             var complete = true;
             var byDn = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase);
-            foreach (var baseDn in new[] { DirectoryDn, AdLdsPartitionDiscovery.BaseDn })
+            foreach (var baseDn in new[] { DirectoryDn, ActiveRolesRootDns.AdLds })
             {
                 try
                 {
@@ -512,14 +511,14 @@ public class ArPermissionModelService
     /// <c>edsaATEList</c> entries, for the Permission Tracker. Uses the SERVICE-ACCOUNT token because
     /// end-user tokens cannot read the Active Roles configuration.
     /// </summary>
-    public async Task<IReadOnlyList<ActiveRoles.Dashboard.Services.PermissionTracker.ArTemplateLinkRecord>> LoadAccessTemplateLinksAsync(string serviceToken, CancellationToken ct = default)
+    public async Task<IReadOnlyList<ArTemplateLinkRecord>> LoadAccessTemplateLinksAsync(string serviceToken, CancellationToken ct = default)
     {
         var linkItems = await SearchAsync(
             serviceToken, ConfigDn, "(edsaTrusteeSID=*)", "sub",
             new[] { "name", "objectGUID", "edsaTrusteeSID", "edsvaAccessTemplateDN", "edsvaSecObjectDN" }, ct);
 
         var templates = new Dictionary<string, (string Name, IReadOnlyList<string> Aces)>(StringComparer.OrdinalIgnoreCase);
-        var records = new List<ActiveRoles.Dashboard.Services.PermissionTracker.ArTemplateLinkRecord>(linkItems.Count);
+        var records = new List<ArTemplateLinkRecord>(linkItems.Count);
 
         foreach (var item in linkItems)
         {
@@ -538,7 +537,7 @@ public class ArPermissionModelService
             }
 
             var trustees = GetMulti(item, "edsaTrusteeSID").Select(SidToString).Where(s => s.Length > 0).ToList();
-            records.Add(new ActiveRoles.Dashboard.Services.PermissionTracker.ArTemplateLinkRecord(
+            records.Add(new ArTemplateLinkRecord(
                 GetAttr(item, "name"), securedDn, templateDn, template.Name, trustees, template.Aces));
         }
 

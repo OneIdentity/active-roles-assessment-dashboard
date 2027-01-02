@@ -1,3 +1,4 @@
+using ActiveRoles.Dashboard.Security;
 using ActiveRoles.Dashboard.Services;
 
 namespace ActiveRoles.Dashboard.Pages;

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using ActiveRoles.Dashboard.Core;
 
 namespace ActiveRoles.Dashboard.Services;
 
@@ -16,7 +17,7 @@ public sealed record AdLdsPartitionReference(
 /// <summary>Discovers application naming contexts exposed by the Active Roles AD LDS container.</summary>
 public static class AdLdsPartitionDiscovery
 {
-    public const string BaseDn = "CN=AD LDS (ADAM)";
+    public const string BaseDn = ActiveRolesRootDns.AdLds;
     public const string Filter = "(objectClass=crossRef)";
     public const string Attributes = "distinguishedName,nCName,msDS-NC-Replica-Locations";
 
