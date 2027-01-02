@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using ActiveRoles.Dashboard.Connector;
 using ActiveRoles.Dashboard.Security;
 using ActiveRoles.Dashboard.Services;
+using ActiveRoles.Dashboard.Sources.AdLds;
 using ActiveRoles.Dashboard.Tests.Infrastructure;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Configuration;

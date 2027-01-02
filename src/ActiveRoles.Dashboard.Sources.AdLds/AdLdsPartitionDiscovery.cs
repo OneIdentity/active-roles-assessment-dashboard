@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using ActiveRoles.Dashboard.Core;
 
-namespace ActiveRoles.Dashboard.Services;
+namespace ActiveRoles.Dashboard.Sources.AdLds;
 
 public sealed record AdLdsPartitionReference(
     string NamingContext,

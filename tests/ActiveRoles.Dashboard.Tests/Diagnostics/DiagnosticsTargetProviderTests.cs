@@ -1,6 +1,7 @@
 using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models;
 using ActiveRoles.Dashboard.Services;
+using ActiveRoles.Dashboard.Sources.AdLds;
 using ActiveRoles.Dashboard.Tests.Infrastructure;
 
 namespace ActiveRoles.Dashboard.Tests.Diagnostics;

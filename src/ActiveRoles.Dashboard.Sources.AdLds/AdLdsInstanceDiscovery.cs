@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 
-namespace ActiveRoles.Dashboard.Services;
+namespace ActiveRoles.Dashboard.Sources.AdLds;
 
 /// <summary>An instance referenced by one or more selected application partitions.</summary>
 public sealed record AdLdsInstance(

@@ -4,6 +4,7 @@ using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Definitions;
 using ActiveRoles.Dashboard.Models;
 using ActiveRoles.Dashboard.Services;
+using ActiveRoles.Dashboard.Sources.AdLds;
 using ActiveRoles.Dashboard.Tests.Infrastructure;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;

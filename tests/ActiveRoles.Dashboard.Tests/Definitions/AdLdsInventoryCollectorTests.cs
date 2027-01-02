@@ -1,5 +1,6 @@
 using System.Text.Json;
 using ActiveRoles.Dashboard.Services;
+using ActiveRoles.Dashboard.Sources.AdLds;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace ActiveRoles.Dashboard.Tests.Definitions;

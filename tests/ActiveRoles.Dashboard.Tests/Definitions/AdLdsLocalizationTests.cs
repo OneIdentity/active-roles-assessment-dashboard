@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Definitions;
 using ActiveRoles.Dashboard.Services;
+using ActiveRoles.Dashboard.Sources.AdLds;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace ActiveRoles.Dashboard.Tests.Definitions;

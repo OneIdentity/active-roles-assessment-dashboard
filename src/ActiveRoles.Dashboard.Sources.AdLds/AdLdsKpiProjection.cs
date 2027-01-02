@@ -3,7 +3,7 @@ using System.Text.Json;
 using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Definitions;
 
-namespace ActiveRoles.Dashboard.Services;
+namespace ActiveRoles.Dashboard.Sources.AdLds;
 
 /// <summary>Projects a complete AD LDS application-partition inventory into dashboard-ready values and detail tables.</summary>
 public static class AdLdsKpiProjection

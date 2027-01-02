@@ -1,10 +1,9 @@
 using System.Text.Json;
 using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Definitions;
-using ActiveRoles.Dashboard.Models;
 using ActiveRoles.Dashboard.Security;
 
-namespace ActiveRoles.Dashboard.Services;
+namespace ActiveRoles.Dashboard.Sources.AdLds;
 
 /// <summary>
 /// Projects a service-account AD LDS inventory onto what a delegated viewer may see, using the same

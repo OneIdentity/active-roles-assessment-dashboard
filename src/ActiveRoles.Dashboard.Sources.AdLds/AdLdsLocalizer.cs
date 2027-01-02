@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Resources;
 
-namespace ActiveRoles.Dashboard.Services;
+namespace ActiveRoles.Dashboard.Sources.AdLds;
 
 internal static class AdLdsLocalizer
 {

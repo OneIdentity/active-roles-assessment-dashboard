@@ -8,6 +8,7 @@ using System.Runtime.Versioning;
 using ActiveRoles.Dashboard.Connector;
 using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models;
+using ActiveRoles.Dashboard.Sources.AdLds;
 using Microsoft.Extensions.Options;
 
 namespace ActiveRoles.Dashboard.Services;

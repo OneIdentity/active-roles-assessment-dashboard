@@ -1,5 +1,6 @@
 using System.Text.Json;
 using ActiveRoles.Dashboard.Services;
+using ActiveRoles.Dashboard.Sources.AdLds;
 
 namespace ActiveRoles.Dashboard.Tests.Definitions;
 
