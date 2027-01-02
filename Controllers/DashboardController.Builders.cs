@@ -1,4 +1,5 @@
-﻿using ActiveRoles.Dashboard.Core;
+﻿using ActiveRoles.Dashboard.Collection;
+using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models;
 using ActiveRoles.Dashboard.Services;
 

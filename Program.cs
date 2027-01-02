@@ -1,5 +1,6 @@
 ﻿using System.Security.Claims;
 using ActiveRoles.Dashboard.Assessments;
+using ActiveRoles.Dashboard.Collection;
 using ActiveRoles.Dashboard.Connector;
 using ActiveRoles.Dashboard.Core;
 using ActiveRoles.Dashboard.Models;
@@ -163,9 +164,9 @@ builder.Services.AddHostedService(sp => sp.GetRequiredService<SupersetLoaderHost
 
 // General scheduled tasks (definitions in appsettings, run history under App_Data\ScheduledTasks).
 builder.Services.AddSingleton<ActiveRoles.Dashboard.Scheduling.ScheduledTaskDefinitionStore>();
-builder.Services.AddSingleton<ActiveRoles.Dashboard.Scheduling.IScheduledTaskExecutor, ActiveRoles.Dashboard.Services.Scheduling.ScheduledSnapshotTaskExecutor>();
-builder.Services.AddSingleton<ActiveRoles.Dashboard.Scheduling.IScheduledTaskExecutor, ActiveRoles.Dashboard.Services.Scheduling.ScheduledAssessmentTaskExecutor>();
-builder.Services.AddSingleton<ActiveRoles.Dashboard.Scheduling.IScheduledTaskExecutor>(sp => new ActiveRoles.Dashboard.Services.Scheduling.ScheduledCleanupTaskExecutor(
+builder.Services.AddSingleton<ActiveRoles.Dashboard.Scheduling.IScheduledTaskExecutor, ActiveRoles.Dashboard.Collection.ScheduledSnapshotTaskExecutor>();
+builder.Services.AddSingleton<ActiveRoles.Dashboard.Scheduling.IScheduledTaskExecutor, ActiveRoles.Dashboard.Collection.ScheduledAssessmentTaskExecutor>();
+builder.Services.AddSingleton<ActiveRoles.Dashboard.Scheduling.IScheduledTaskExecutor>(sp => new ActiveRoles.Dashboard.Collection.ScheduledCleanupTaskExecutor(
     sp.GetRequiredService<SnapshotService>(), sp.GetRequiredService<AssessmentService>()));
 builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Certificates.CertificateEndpointStore>();
 builder.Services.AddSingleton<ActiveRoles.Dashboard.Services.Certificates.CertificateResultStore>();

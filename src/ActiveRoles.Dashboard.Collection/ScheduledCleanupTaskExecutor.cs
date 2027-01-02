@@ -1,9 +1,8 @@
 using ActiveRoles.Dashboard.Assessments;
 using ActiveRoles.Dashboard.Core;
-using ActiveRoles.Dashboard.Models;
 using ActiveRoles.Dashboard.Scheduling;
 
-namespace ActiveRoles.Dashboard.Services.Scheduling;
+namespace ActiveRoles.Dashboard.Collection;
 
 /// <summary>
 /// Retention cleanup for saved snapshots and assessments.

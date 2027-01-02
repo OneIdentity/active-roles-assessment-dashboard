@@ -1,9 +1,8 @@
 using System.Text.Json;
 using ActiveRoles.Dashboard.Core;
-using ActiveRoles.Dashboard.Models;
 using Microsoft.Extensions.Options;
 
-namespace ActiveRoles.Dashboard.Services;
+namespace ActiveRoles.Dashboard.Collection;
 
 /// <summary>
 /// Captures, persists, lists, deletes and compares KPI snapshots. Snapshots are

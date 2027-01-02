@@ -1,9 +1,8 @@
 using ActiveRoles.Dashboard.Core;
-using ActiveRoles.Dashboard.Models;
 using ActiveRoles.Dashboard.Security;
 using ActiveRoles.Dashboard.Sources.AdLds;
 
-namespace ActiveRoles.Dashboard.Services;
+namespace ActiveRoles.Dashboard.Collection;
 
 /// <summary>
 /// Lifecycle state of the shared dashboard superset cache. Surfaced to the login/wait

@@ -1,13 +1,12 @@
 using ActiveRoles.Dashboard.Connector;
 using ActiveRoles.Dashboard.Core;
-using ActiveRoles.Dashboard.Models;
 using ActiveRoles.Dashboard.Scheduling;
 using ActiveRoles.Dashboard.Security;
-using ActiveRoles.Dashboard.Services.Scheduling;
+using ActiveRoles.Dashboard.Services;
 using ActiveRoles.Dashboard.Sources.AdLds;
 using Microsoft.Extensions.Options;
 
-namespace ActiveRoles.Dashboard.Services;
+namespace ActiveRoles.Dashboard.Collection;
 
 /// <summary>
 /// Background service that owns the lifecycle of the shared dashboard superset. It performs the
